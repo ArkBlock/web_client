@@ -1,0 +1,31 @@
+SvelteKit +
+file path : +page.server.js
+
+Advenced Louting
+SvelteKit은 파일 기반 라우팅을 사용합니다.
+
++page.svelte
+실제 페이지 컴포넌트.
++layout.svelte
+여러 페이지에서 공통으로 사용되는 레이아웃.
++page.js / +page.server.js
+페이지에 필요한 데이터를 로드하는 파일.
+
+동적 라우팅
+대괄호[] 사용.
+
+1. 선택적 매개변수 (Optional parameters)
+이중 대괄호 [[param]]을 사용.
+
+2. 나머지 매개변수 ( Rest parameters )
+세 개의 점 [...param]을 사용.
+
+3. param matchers ( 매개변수 매처 )
+동적 라우트 매개변수가 특정 조건을 만족할 때만 해당 라우트를 매칭시키는 기능.
+특정 패턴에 맞는 값만 허용 가능.
+
+4. route groups ( 라우트(경로) 그룹 )
+괄호(group)로 폴더를 감싸면 URL에 포함되지 않습니다.
+
+5. Breaking out of layout ( 레이아웃 내보내기 )
+특정 페이지에서 상위 레이아웃을 무시하고 자체적인 레이아웃을 사용하는 기능.
