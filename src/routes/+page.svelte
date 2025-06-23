@@ -2,8 +2,6 @@
   import { Button } from "$lib/components/ui/button/index.js";
   import { onMount } from "svelte";
 
-  export const ssr = false;
-
   let message = $state("");
   let connected = $state(false);
 

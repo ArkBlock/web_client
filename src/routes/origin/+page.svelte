@@ -2,6 +2,10 @@
   import "$lib/assets/styles/style.css";
 </script>
 
+<svelte:head>
+  <script src="/assets/scripts/script.js"></script>
+</svelte:head>
+
 <header>DeepLearning with Block</header>
 
 <aside class="sidebar-left">
