@@ -50,7 +50,7 @@ const testProject = `
     "metrics": ["accuracy"]
   }
 }
-`
+`;
 
 /**
  * Fetch API 테스트 POSTS
@@ -67,7 +67,7 @@ export const testRun = async () => {
         "Content-type": "application/json; charset=UTF-8"
       }
     });
-    
+
     const data = await response.json();
 
     return data;
