@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "inputs": [
+    {
+      "id": 1
+    }
+  ],
+  "layers": [
+    {
+      "id": 1,
+      "type": "conv2D",
+      "options": {
+        "filters": null,
+        "kernel_size": [3, 3],
+        "activation": "relu"
+      }
+    },
+
+    {
+      "id": 2,
+      "type": "maxPooling2D",
+      "options": {
+        "pool_size": [2, 2]
+      }
+    },
+
+    {
+      "id": 3,
+      "type": "flatten",
+      "options": {}
+    },
+
+    {
+      "id": 4,
+      "type": "dense",
+
+      "options": {
+        "units": 10,
+        "activation": "softmax"
+      }
+    }
+  ],
+  "compile": {
+    "optimizer": "adam",
+    "loss": "sparse_categorical_crossentropy",
+    "metrics": ["accuracy"]
+  }
+}
