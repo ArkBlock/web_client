@@ -4,12 +4,12 @@
 
   export const ssr = false;
 
-  let message = "";
-  let connected = false;
+  let message = $state("");
+  let connected = $state(false);
+
+  let socket = new WebSocket("wss://api-dev.bit41.net/ws/train");
 
   onMount(() => {
-    let socket = new WebSocket("wss://api-dev.bit41.net/ws/train");
-
     socket.addEventListener("open", () => {
       connected = true;
       console.log("WebSocket connected");
@@ -29,12 +29,12 @@
       console.error("WebSocket error:", error);
     });
   });
-  
-  // const sendMessage = () => {
-  //   if (socket && socket.readyState === WebSocket.OPEN) {
-  //     socket.send(text);
-  //   }
-  // };
+
+  const sendMessage = (text: string) => {
+    if (socket && socket.readyState === WebSocket.OPEN) {
+      socket.send(text);
+    }
+  };
 
   // svelte에서 웹소켓 예제 - 수정중
   //document.addEventListener('DOMContentLoaded', onSockLoaded);
@@ -83,7 +83,8 @@
 {#if connected}
   <p>Connected to WebSocket server</p>
   <p>Last message: {message}</p>
-  <!-- <button on:click={() => sendMessage('Hello from SvelteKit!')}>Send Message</button> -->
+
+  <button onclick={() => sendMessage("Hello from SvelteKit!")}>Send Message</button>
 {:else}
   <p>Connecting to WebSocket server...</p>
 {/if}
