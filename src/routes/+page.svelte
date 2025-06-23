@@ -1,38 +1,35 @@
 <script lang="ts">
   import { Button } from "$lib/components/ui/button/index.js";
   import { onMount } from "svelte";
-  import { browser } from "$app/environment";
 
   export const ssr = false;
-  //export const csr = false;
 
-  let message = '';
+  let message = "";
   let connected = false;
 
   onMount(() => {
-    if (browser) {
-      let socket = new WebSocket("wss://www-dev.bit41.net/ws/train"); 
+    let socket = new WebSocket("wss://api-dev.bit41.net/ws/train");
 
-      socket.addEventListener('open', () => {
-        connected = true;
-        console.log('WebSocket connected');
-      });
+    socket.addEventListener("open", () => {
+      connected = true;
+      console.log("WebSocket connected");
+    });
 
-      socket.addEventListener('message', (event) => {
-        message = event.data;
-        console.log('Received message:', message);
-      });
+    socket.addEventListener("message", (event) => {
+      message = event.data;
+      console.log("Received message:", message);
+    });
 
-      socket.addEventListener('close', () => {
-        connected = false;
-        console.log('WebSocket closed');
-      });
+    socket.addEventListener("close", () => {
+      connected = false;
+      console.log("WebSocket closed");
+    });
 
-      socket.addEventListener('error', (error) => {
-        console.error('WebSocket error:', error);
-      });
-    }
+    socket.addEventListener("error", (error) => {
+      console.error("WebSocket error:", error);
+    });
   });
+  
   // const sendMessage = () => {
   //   if (socket && socket.readyState === WebSocket.OPEN) {
   //     socket.send(text);

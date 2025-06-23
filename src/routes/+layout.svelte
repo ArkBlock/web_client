@@ -1,9 +1,7 @@
 <script lang="ts">
-  import "../app.css";
-  import "../style.css";
+  import "$lib/assets/styles/app.css";
 
   let { children } = $props();
 </script>
 
 {@render children()}
-
