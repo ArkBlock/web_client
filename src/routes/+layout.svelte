@@ -1,6 +1,6 @@
 <script lang="ts">
   import "../app.css";
-  import "../stlye.css";
+  import "../style.css";
 
   let { children } = $props();
 </script>
