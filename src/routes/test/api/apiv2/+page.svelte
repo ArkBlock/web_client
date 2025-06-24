@@ -1,5 +1,5 @@
-<!-- +page.svelte - WebSocket API & 실시간 학습 모니터링 
-테스트 버전v2 - 활용 예정
+<!-- +page.svelte - 메인 페이지
+ WebSocket API 테스트 버전v2 - 활용 예정
 -->
 <script lang="ts">
   import { onMount } from "svelte";
@@ -13,7 +13,7 @@
     x: number;
     y: number;
     options: Record<string, any>;
-  }
+    }
 
   interface Connection {
     from: number;
