@@ -4,4 +4,6 @@
   let { children } = $props();
 </script>
 
-{@render children()}
+<main class="flex flex-col">
+  {@render children()}
+</main>
