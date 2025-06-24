@@ -6,8 +6,10 @@
   <Sidebar.Header />
 
   <Sidebar.Content>
-    <Sidebar.Group />
-    <Sidebar.Group />
+    <Sidebar.Group>
+      <Sidebar.GroupLabel>Application</Sidebar.GroupLabel>
+      <Sidebar.GroupContent></Sidebar.GroupContent>
+    </Sidebar.Group>
   </Sidebar.Content>
 
   <Sidebar.Footer />

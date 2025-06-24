@@ -10,7 +10,6 @@
 
   <Sidebar.Inset>
     <main class="h-full">
-      <!-- <Sidebar.Trigger class="absolute top-0 left-0" /> -->
       {@render children?.()}
     </main>
   </Sidebar.Inset>
