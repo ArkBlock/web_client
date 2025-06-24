@@ -46,7 +46,7 @@
   let batchSize = 128;
 
   // WebSocket API 엔드포인트
-  const WS_URL = "wss://api-dev.bit41.net";
+  const WS_URL = "wss://api-dev.bit41.net/ws/train";
 
   // ============= 블록 템플릿 =============
   const blockTemplates: Record<
