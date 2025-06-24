@@ -6,7 +6,7 @@
 
   /* eslint-disable */
 
-  // ============= 타입 정의 =============
+  // ============= 1. 타입 정의 =============
   interface Block {
     id: number;
     type: string;
@@ -41,7 +41,7 @@
     val_acc: number[];
   }
 
-  // ============= 상태 변수 =============
+  // ============= 2. 상태 변수 =============
   let blocks: Block[] = [];
   let connections: Connection[] = [];
   let selectedBlock: Block | null = null;
@@ -54,7 +54,7 @@
   let runId: string | null = null;
 
   // 학습 상태
-  let trainingStatus: 'waiting' | 'initializing' | 'training' | 'completed' | 'error' = 'waiting';
+  let trainingStatus: "waiting" | "initializing" | "training" | "completed" | "error" = "waiting";
   let currentProgress: ProgressData | null = null;
   let finalResults: EndData | null = null;
 
@@ -72,7 +72,7 @@
   // WebSocket API 엔드포인트
   const WS_URL = "wss://api-dev.bit41.net/ws/train";
 
-  // ============= 블록 템플릿 =============
+  // ============= 3. 블록 템플릿 =============
   const blockTemplates: Record<
     string,
     {
@@ -134,7 +134,7 @@
     }
   };
 
-  // ============= 블록 관리 함수 =============
+  // ============= 4. 블록 관리 함수 =============
   function addBlock(type: string) {
     const template = blockTemplates[type];
     if (!template) return;
@@ -173,7 +173,7 @@
     blockCounter = 0;
   }
 
-  // ============= JSON 코드 생성 =============
+  // ============= 5. JSON 코드 생성 =============
   function generateBlockJSON() {
     if (blocks.length === 0) {
       throw new Error("생성할 블록이 없습니다");
@@ -233,7 +233,7 @@
         optimizer: optimizer,
         loss: lossFunction,
         metrics: [metrics]
-      },
+      }
       // fit: {
       //   epochs: epochs,
       //   batch_size: batchSize
@@ -243,7 +243,7 @@
     return codeJson;
   }
 
-  // ============= WebSocket 통신 =============
+  // ============= 6. WebSocket 통신 =============
   function connectWebSocket() {
     if (socket && socket.readyState === WebSocket.OPEN) {
       apiResponse = "이미 웹소켓에 연결되어 있습니다";
@@ -252,7 +252,7 @@
 
     try {
       apiResponse = "웹소켓 연결 중...";
-      trainingStatus = 'waiting';
+      trainingStatus = "waiting";
       socket = new WebSocket(WS_URL);
 
       // 15초 타임아웃 설정
@@ -284,7 +284,7 @@
         clearTimeout(initTimer);
         isConnected = false;
         runId = null;
-        trainingStatus = 'waiting';
+        trainingStatus = "waiting";
 
         let closeReason = "";
         if (event.code === 1000) {
@@ -301,12 +301,12 @@
 
       socket.onerror = function (error) {
         isConnected = false;
-        trainingStatus = 'error';
+        trainingStatus = "error";
         apiResponse = "웹소켓 연결 오류 - 서버 상태를 확인해주세요";
         console.error("WebSocket 오류:", error);
       };
     } catch (error) {
-      trainingStatus = 'error';
+      trainingStatus = "error";
       apiResponse = `웹소켓 초기화 오류: ${error}`;
       console.error("WebSocket 초기화 오류:", error);
     }
@@ -318,7 +318,7 @@
       socket = null;
       isConnected = false;
       runId = null;
-      trainingStatus = 'waiting';
+      trainingStatus = "waiting";
       currentProgress = null;
       finalResults = null;
       apiResponse = "웹소켓 연결 해제됨";
@@ -331,18 +331,18 @@
     switch (data.id) {
       case "InitAck":
         runId = data.run_id;
-        trainingStatus = 'initializing';
+        trainingStatus = "initializing";
         apiResponse = `학습 초기화 완료 (Run ID: ${runId})`;
         break;
 
       case "ProgressAck":
-        trainingStatus = 'training';
+        trainingStatus = "training";
         currentProgress = data as ProgressData;
         apiResponse = `학습 진행 중... 에포크 ${data.epochs}/${data.total_epochs}`;
         break;
 
       case "EndAck":
-        trainingStatus = 'completed';
+        trainingStatus = "completed";
         finalResults = data as EndData;
         apiResponse = `학습 완료! 총 소요 시간: ${(data.duration / 1000).toFixed(2)}초`;
         break;
@@ -368,18 +368,18 @@
       };
 
       socket.send(JSON.stringify(initPacket));
-      trainingStatus = 'initializing';
+      trainingStatus = "initializing";
       currentProgress = null;
       finalResults = null;
       apiResponse = "블록 데이터 전송됨 - 학습 시작 요청 전송";
       console.log("전송된 블록 데이터:", blockData);
     } catch (error) {
-      trainingStatus = 'error';
+      trainingStatus = "error";
       apiResponse = `블록 전송 오류: ${(error as Error).message}`;
     }
   }
 
-  // ============= 유틸리티 함수 =============
+  // ============= 7. 유틸리티 함수 =============
   function validateBlocks(): string | null {
     if (blocks.length === 0) {
       return "생성할 블록이 없습니다";
@@ -441,7 +441,7 @@
     return `${(ms / 60000).toFixed(1)}분`;
   }
 
-  // ============= 컴포넌트 마운트 =============
+  // ============= 8. 컴포넌트 마운트 =============
   onMount(() => {
     console.log("컴포넌트 초기화 완료");
 
@@ -453,14 +453,18 @@
   });
 </script>
 
-<!-- ============= HTML 템플릿 ============= -->
-<div class="container mx-auto p-4 max-w-7xl">
+<!-- ============= 9. HTML 템플릿 ============= -->
+<div class="container mx-auto max-w-7xl p-4">
   <h1 class="mb-6 text-3xl font-bold">🧠 딥러닝 블록 코딩 & 실시간 학습 모니터링</h1>
 
   <!-- 연결 상태 및 학습 상태 -->
-  <div class="mb-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+  <div class="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
     <!-- WebSocket 연결 상태 -->
-    <div class="rounded-lg border p-4 {isConnected ? 'border-green-300 bg-green-50' : 'border-gray-300 bg-gray-50'}">
+    <div
+      class="rounded-lg border p-4 {isConnected
+        ? 'border-green-300 bg-green-50'
+        : 'border-gray-300 bg-gray-50'}"
+    >
       <div class="flex items-center gap-3">
         <div class="h-3 w-3 rounded-full {isConnected ? 'bg-green-500' : 'bg-red-500'}"></div>
         <span class="font-medium">웹소켓: {isConnected ? "연결됨" : "연결 안됨"}</span>
@@ -471,20 +475,37 @@
     </div>
 
     <!-- 학습 상태 -->
-    <div class="rounded-lg border p-4 
-      {trainingStatus === 'training' ? 'border-blue-300 bg-blue-50' : 
-       trainingStatus === 'completed' ? 'border-green-300 bg-green-50' :
-       trainingStatus === 'error' ? 'border-red-300 bg-red-50' : 'border-gray-300 bg-gray-50'}">
+    <div
+      class="rounded-lg border p-4
+      {trainingStatus === 'training'
+        ? 'border-blue-300 bg-blue-50'
+        : trainingStatus === 'completed'
+          ? 'border-green-300 bg-green-50'
+          : trainingStatus === 'error'
+            ? 'border-red-300 bg-red-50'
+            : 'border-gray-300 bg-gray-50'}"
+    >
       <div class="flex items-center gap-3">
-        <div class="h-3 w-3 rounded-full 
-          {trainingStatus === 'training' ? 'bg-blue-500 animate-pulse' : 
-           trainingStatus === 'completed' ? 'bg-green-500' :
-           trainingStatus === 'error' ? 'bg-red-500' : 'bg-gray-500'}"></div>
+        <div
+          class="h-3 w-3 rounded-full
+          {trainingStatus === 'training'
+            ? 'animate-pulse bg-blue-500'
+            : trainingStatus === 'completed'
+              ? 'bg-green-500'
+              : trainingStatus === 'error'
+                ? 'bg-red-500'
+                : 'bg-gray-500'}"
+        ></div>
         <span class="font-medium">
-          {trainingStatus === 'waiting' ? '대기 중' :
-           trainingStatus === 'initializing' ? '초기화 중' :
-           trainingStatus === 'training' ? '학습 중' :
-           trainingStatus === 'completed' ? '학습 완료' : '오류'}
+          {trainingStatus === "waiting"
+            ? "대기 중"
+            : trainingStatus === "initializing"
+              ? "초기화 중"
+              : trainingStatus === "training"
+                ? "학습 중"
+                : trainingStatus === "completed"
+                  ? "학습 완료"
+                  : "오류"}
         </span>
       </div>
     </div>
@@ -493,68 +514,79 @@
   <!-- 실시간 학습 진행도 -->
   {#if currentProgress}
     <div class="mb-6 rounded-lg border bg-white p-6">
-      <h2 class="mb-4 text-xl font-semibold flex items-center gap-2">
+      <h2 class="mb-4 flex items-center gap-2 text-xl font-semibold">
         📊 실시간 학습 진행도
-        <button 
-          class="text-sm px-3 py-1 bg-gray-100 rounded hover:bg-gray-200"
-          on:click={() => showDetailedMetrics = !showDetailedMetrics}
+        <button
+          class="rounded bg-gray-100 px-3 py-1 text-sm hover:bg-gray-200"
+          on:click={() => (showDetailedMetrics = !showDetailedMetrics)}
         >
-          {showDetailedMetrics ? '간단히' : '상세히'}
+          {showDetailedMetrics ? "간단히" : "상세히"}
         </button>
       </h2>
-      
+
       <!-- 에포크 진행도 -->
       <div class="mb-4">
-        <div class="flex justify-between items-center mb-2">
+        <div class="mb-2 flex items-center justify-between">
           <span class="font-medium">에포크 진행도</span>
           <span class="text-sm text-gray-600">
-            {currentProgress.epochs}/{currentProgress.total_epochs} ({getProgressPercentage().toFixed(1)}%)
+            {currentProgress.epochs}/{currentProgress.total_epochs} ({getProgressPercentage().toFixed(
+              1
+            )}%)
           </span>
         </div>
-        <div class="w-full bg-gray-200 rounded-full h-2">
-          <div class="bg-blue-500 h-2 rounded-full transition-all duration-300" 
-               style="width: {getProgressPercentage()}%"></div>
+        <div class="h-2 w-full rounded-full bg-gray-200">
+          <div
+            class="h-2 rounded-full bg-blue-500 transition-all duration-300"
+            style="width: {getProgressPercentage()}%"
+          ></div>
         </div>
       </div>
 
       <!-- 배치 진행도 -->
       <div class="mb-4">
-        <div class="flex justify-between items-center mb-2">
+        <div class="mb-2 flex items-center justify-between">
           <span class="font-medium">현재 에포크 배치 진행도</span>
           <span class="text-sm text-gray-600">
-            {currentProgress.batches[currentProgress.epochs - 1] || 0}/{currentProgress.total_batches} ({getBatchProgress().toFixed(1)}%)
+            {currentProgress.batches[currentProgress.epochs - 1] ||
+              0}/{currentProgress.total_batches} ({getBatchProgress().toFixed(1)}%)
           </span>
         </div>
-        <div class="w-full bg-gray-200 rounded-full h-2">
-          <div class="bg-green-500 h-2 rounded-full transition-all duration-300" 
-               style="width: {getBatchProgress()}%"></div>
+        <div class="h-2 w-full rounded-full bg-gray-200">
+          <div
+            class="h-2 rounded-full bg-green-500 transition-all duration-300"
+            style="width: {getBatchProgress()}%"
+          ></div>
         </div>
       </div>
 
       <!-- 현재 메트릭 -->
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-        <div class="text-center p-3 bg-gray-50 rounded">
+      <div class="mb-4 grid grid-cols-2 gap-4 md:grid-cols-4">
+        <div class="rounded bg-gray-50 p-3 text-center">
           <div class="text-sm text-gray-600">손실 (Loss)</div>
           <div class="text-lg font-bold text-red-600">
-            {currentProgress.loss[currentProgress.epochs - 1]?.toFixed(4) || 'N/A'}
+            {currentProgress.loss[currentProgress.epochs - 1]?.toFixed(4) || "N/A"}
           </div>
         </div>
-        <div class="text-center p-3 bg-gray-50 rounded">
+        <div class="rounded bg-gray-50 p-3 text-center">
           <div class="text-sm text-gray-600">정확도 (Acc)</div>
           <div class="text-lg font-bold text-blue-600">
-            {currentProgress.acc[currentProgress.epochs - 1] ? (currentProgress.acc[currentProgress.epochs - 1]! * 100).toFixed(2) + '%' : 'N/A'}
+            {currentProgress.acc[currentProgress.epochs - 1]
+              ? (currentProgress.acc[currentProgress.epochs - 1]! * 100).toFixed(2) + "%"
+              : "N/A"}
           </div>
         </div>
-        <div class="text-center p-3 bg-gray-50 rounded">
+        <div class="rounded bg-gray-50 p-3 text-center">
           <div class="text-sm text-gray-600">검증 손실</div>
           <div class="text-lg font-bold text-orange-600">
-            {currentProgress.val_loss[currentProgress.epochs - 1]?.toFixed(4) || 'N/A'}
+            {currentProgress.val_loss[currentProgress.epochs - 1]?.toFixed(4) || "N/A"}
           </div>
         </div>
-        <div class="text-center p-3 bg-gray-50 rounded">
+        <div class="rounded bg-gray-50 p-3 text-center">
           <div class="text-sm text-gray-600">검증 정확도</div>
           <div class="text-lg font-bold text-green-600">
-            {currentProgress.val_acc[currentProgress.epochs - 1] ? (currentProgress.val_acc[currentProgress.epochs - 1]! * 100).toFixed(2) + '%' : 'N/A'}
+            {currentProgress.val_acc[currentProgress.epochs - 1]
+              ? (currentProgress.val_acc[currentProgress.epochs - 1]! * 100).toFixed(2) + "%"
+              : "N/A"}
           </div>
         </div>
       </div>
@@ -562,7 +594,7 @@
       <!-- 상세 메트릭 테이블 -->
       {#if showDetailedMetrics}
         <div class="mt-4 overflow-x-auto">
-          <table class="w-full text-sm border-collapse border border-gray-300">
+          <table class="w-full border-collapse border border-gray-300 text-sm">
             <thead>
               <tr class="bg-gray-100">
                 <th class="border border-gray-300 px-2 py-1">에포크</th>
@@ -576,25 +608,29 @@
             </thead>
             <tbody>
               {#each Array(currentProgress.total_epochs) as _, i}
-                <tr class="{i < currentProgress.epochs ? 'bg-white' : 'bg-gray-50'}">
+                <tr class={i < currentProgress.epochs ? "bg-white" : "bg-gray-50"}>
                   <td class="border border-gray-300 px-2 py-1 text-center">{i + 1}</td>
                   <td class="border border-gray-300 px-2 py-1 text-center">
-                    {currentProgress.batches[i] || '-'}/{currentProgress.total_batches}
+                    {currentProgress.batches[i] || "-"}/{currentProgress.total_batches}
                   </td>
                   <td class="border border-gray-300 px-2 py-1 text-center">
-                    {currentProgress.loss[i]?.toFixed(4) || '-'}
+                    {currentProgress.loss[i]?.toFixed(4) || "-"}
                   </td>
                   <td class="border border-gray-300 px-2 py-1 text-center">
-                    {currentProgress.acc[i] ? (currentProgress.acc[i] * 100).toFixed(2) + '%' : '-'}
+                    {currentProgress.acc[i] ? (currentProgress.acc[i] * 100).toFixed(2) + "%" : "-"}
                   </td>
                   <td class="border border-gray-300 px-2 py-1 text-center">
-                    {currentProgress.val_loss[i]?.toFixed(4) || '-'}
+                    {currentProgress.val_loss[i]?.toFixed(4) || "-"}
                   </td>
                   <td class="border border-gray-300 px-2 py-1 text-center">
-                    {currentProgress.val_acc[i] ? (currentProgress.val_acc[i] * 100).toFixed(2) + '%' : '-'}
+                    {currentProgress.val_acc[i]
+                      ? (currentProgress.val_acc[i] * 100).toFixed(2) + "%"
+                      : "-"}
                   </td>
                   <td class="border border-gray-300 px-2 py-1 text-center">
-                    {currentProgress.epoch_total_durations[i] ? formatDuration(currentProgress.epoch_total_durations[i]) : '-'}
+                    {currentProgress.epoch_total_durations[i]
+                      ? formatDuration(currentProgress.epoch_total_durations[i])
+                      : "-"}
                   </td>
                 </tr>
               {/each}
@@ -607,35 +643,35 @@
 
   <!-- 최종 결과 -->
   {#if finalResults}
-    <div class="mb-6 rounded-lg border bg-green-50 border-green-300 p-6">
+    <div class="mb-6 rounded-lg border border-green-300 bg-green-50 p-6">
       <h2 class="mb-4 text-xl font-semibold text-green-800">🎉 학습 완료 결과</h2>
-      
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-4">
-        <div class="text-center p-3 bg-white rounded border">
+
+      <div class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
+        <div class="rounded border bg-white p-3 text-center">
           <div class="text-sm text-gray-600">총 소요 시간</div>
           <div class="text-lg font-bold text-gray-800">
             {formatDuration(finalResults.duration)}
           </div>
         </div>
-        <div class="text-center p-3 bg-white rounded border">
+        <div class="rounded border bg-white p-3 text-center">
           <div class="text-sm text-gray-600">최종 손실</div>
           <div class="text-lg font-bold text-red-600">
             {finalResults.loss[finalResults.loss.length - 1]?.toFixed(4)}
           </div>
         </div>
-        <div class="text-center p-3 bg-white rounded border">
+        <div class="rounded border bg-white p-3 text-center">
           <div class="text-sm text-gray-600">최종 정확도</div>
           <div class="text-lg font-bold text-blue-600">
             {(finalResults.acc[finalResults.acc.length - 1] * 100).toFixed(2)}%
           </div>
         </div>
-        <div class="text-center p-3 bg-white rounded border">
+        <div class="rounded border bg-white p-3 text-center">
           <div class="text-sm text-gray-600">최종 검증 손실</div>
           <div class="text-lg font-bold text-orange-600">
             {finalResults.val_loss[finalResults.val_loss.length - 1]?.toFixed(4)}
           </div>
         </div>
-        <div class="text-center p-3 bg-white rounded border">
+        <div class="rounded border bg-white p-3 text-center">
           <div class="text-sm text-gray-600">최종 검증 정확도</div>
           <div class="text-lg font-bold text-green-600">
             {(finalResults.val_acc[finalResults.val_acc.length - 1] * 100).toFixed(2)}%
@@ -645,8 +681,8 @@
 
       <!-- 에포크별 결과 -->
       <div class="mt-4 overflow-x-auto">
-        <h3 class="text-lg font-medium mb-2">에포크별 상세 결과</h3>
-        <table class="w-full text-sm border-collapse border border-gray-300">
+        <h3 class="mb-2 text-lg font-medium">에포크별 상세 결과</h3>
+        <table class="w-full border-collapse border border-gray-300 text-sm">
           <thead>
             <tr class="bg-gray-100">
               <th class="border border-gray-300 px-2 py-1">에포크</th>
@@ -661,9 +697,15 @@
               <tr class="bg-white">
                 <td class="border border-gray-300 px-2 py-1 text-center">{i + 1}</td>
                 <td class="border border-gray-300 px-2 py-1 text-center">{loss.toFixed(4)}</td>
-                <td class="border border-gray-300 px-2 py-1 text-center">{(finalResults.acc[i] * 100).toFixed(2)}%</td>
-                <td class="border border-gray-300 px-2 py-1 text-center">{finalResults.val_loss[i].toFixed(4)}</td>
-                <td class="border border-gray-300 px-2 py-1 text-center">{(finalResults.val_acc[i] * 100).toFixed(2)}%</td>
+                <td class="border border-gray-300 px-2 py-1 text-center"
+                  >{(finalResults.acc[i] * 100).toFixed(2)}%</td
+                >
+                <td class="border border-gray-300 px-2 py-1 text-center"
+                  >{finalResults.val_loss[i].toFixed(4)}</td
+                >
+                <td class="border border-gray-300 px-2 py-1 text-center"
+                  >{(finalResults.val_acc[i] * 100).toFixed(2)}%</td
+                >
               </tr>
             {/each}
           </tbody>
@@ -678,14 +720,14 @@
     <div class="flex flex-wrap gap-2">
       {#each Object.entries(blockTemplates) as [type, template]}
         <button
-          class="rounded bg-blue-500 px-4 py-2 text-white hover:bg-blue-600 transition-colors"
+          class="rounded bg-blue-500 px-4 py-2 text-white transition-colors hover:bg-blue-600"
           on:click={() => addBlock(type)}
         >
           {template.title}
         </button>
       {/each}
       <button
-        class="rounded bg-red-500 px-4 py-2 text-white hover:bg-red-600 transition-colors"
+        class="rounded bg-red-500 px-4 py-2 text-white transition-colors hover:bg-red-600"
         on:click={clearAllBlocks}
       >
         🗑️ 모두 삭제
@@ -699,16 +741,23 @@
     <div class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
       {#each blocks as block}
         <div
-          class="cursor-pointer rounded-lg border p-3 hover:bg-gray-50 transition-colors {selectedBlock?.id === block.id ? 'border-blue-500 bg-blue-50' : 'border-gray-300'}"
+          class="cursor-pointer rounded-lg border p-3 transition-colors hover:bg-gray-50 {selectedBlock?.id ===
+          block.id
+            ? 'border-blue-500 bg-blue-50'
+            : 'border-gray-300'}"
           role="button"
           tabindex="0"
           on:click={() => selectBlock(block)}
-          on:keydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { selectBlock(block); } }}
+          on:keydown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              selectBlock(block);
+            }
+          }}
         >
           <div class="flex items-center justify-between">
             <span class="font-medium">{blockTemplates[block.type]?.title || block.type}</span>
             <button
-              class="ml-2 p-1 text-red-500 hover:text-red-700 transition-colors"
+              class="ml-2 p-1 text-red-500 transition-colors hover:text-red-700"
               on:click|stopPropagation={() => removeBlock(block.id)}
               title="블록 삭제"
             >
@@ -776,7 +825,7 @@
     <h2 class="mb-3 text-xl font-semibold">🚀 WebSocket API 제어</h2>
     <div class="flex flex-wrap gap-3">
       <button
-        class="rounded bg-blue-500 px-4 py-2 text-white hover:bg-blue-600 disabled:opacity-50 transition-colors"
+        class="rounded bg-blue-500 px-4 py-2 text-white transition-colors hover:bg-blue-600 disabled:opacity-50"
         on:click={connectWebSocket}
         disabled={isConnected}
       >
@@ -784,7 +833,7 @@
       </button>
 
       <button
-        class="rounded bg-red-500 px-4 py-2 text-white hover:bg-red-600 disabled:opacity-50 transition-colors"
+        class="rounded bg-red-500 px-4 py-2 text-white transition-colors hover:bg-red-600 disabled:opacity-50"
         on:click={disconnectWebSocket}
         disabled={!isConnected}
       >
@@ -792,16 +841,16 @@
       </button>
 
       <button
-        class="rounded bg-gray-500 px-4 py-2 text-white hover:bg-gray-600 transition-colors"
+        class="rounded bg-gray-500 px-4 py-2 text-white transition-colors hover:bg-gray-600"
         on:click={previewJSON}
       >
         📋 JSON 미리보기
       </button>
 
       <button
-        class="rounded bg-green-500 px-4 py-2 text-white hover:bg-green-600 disabled:opacity-50 transition-colors"
+        class="rounded bg-green-500 px-4 py-2 text-white transition-colors hover:bg-green-600 disabled:opacity-50"
         on:click={sendBlocksToServer}
-        disabled={!isConnected || isLoading || trainingStatus === 'training'}
+        disabled={!isConnected || isLoading || trainingStatus === "training"}
       >
         🚀 블록 전송 & 학습 시작
       </button>
@@ -820,7 +869,7 @@
   <div class="mb-6">
     <h2 class="mb-3 text-xl font-semibold">📄 생성된 JSON 구조</h2>
     <div class="rounded-lg border bg-gray-100 p-4">
-      <pre class="overflow-auto text-sm whitespace-pre-wrap max-h-96">{getJSONPreview()}</pre>
+      <pre class="max-h-96 overflow-auto text-sm whitespace-pre-wrap">{getJSONPreview()}</pre>
     </div>
   </div>
 </div>

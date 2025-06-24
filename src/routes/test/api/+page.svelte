@@ -1,7 +1,6 @@
 <!-- +page.svelte - 완전한 REST API & JSON 전송 예제 
 테스트 버전 1
 -->
-
 <script lang="ts">
   import { onMount } from "svelte";
 
