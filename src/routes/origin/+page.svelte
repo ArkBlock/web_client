@@ -1,644 +1,642 @@
 <script lang="ts">
   import "$lib/assets/styles/style.css";
 
-  /* eslint-disable */
-
-  // 전역 변수들
-  let socket = null;
-  let runId = null;
-  let initTimer = null;
-  let blockCounter = 0;
-  let selectedBlock = null;
-  let blocks = [];
-  let connections = [];
-  let isConnecting = false;
-
-  // 웹소켓 서버 URL
-  const WS_SERVER_URL = "wss://api-dev.bit41.net";
-
-  // 블록 템플릿 설정 (문서 기준으로 업데이트)
-  const blockTemplates = {
-    input: {
-      title: "📥 입력",
-      options: {
-        dataset_id: { type: "number", default: 1, label: "데이터셋 ID" }
-      }
-    },
-    conv_2d: {
-      title: "🔍 Conv2D",
-      options: {
-        filters: { type: "number", default: 32, label: "필터 수" },
-        kernel_size: { type: "text", default: "3,3", label: "커널 크기" },
-        strides: { type: "text", default: "1,1", label: "스트라이드" },
-        padding: { type: "select", default: "valid", options: ["valid", "same"], label: "패딩" },
-        activation: {
-          type: "select",
-          default: "relu",
-          options: ["relu", "sigmoid", "tanh", "softmax", "none"],
-          label: "활성화 함수"
-        }
-      }
-    },
-    max_pooling_2d: {
-      title: "📉 MaxPool2D",
-      options: {
-        pool_size: { type: "text", default: "2,2", label: "풀 크기" },
-        strides: { type: "text", default: "2,2", label: "스트라이드" },
-        padding: { type: "select", default: "valid", options: ["valid", "same"], label: "패딩" }
-      }
-    },
-    flatten: {
-      title: "📏 Flatten",
-      options: {}
-    },
-    dense: {
-      title: "🔗 Dense",
-      options: {
-        units: { type: "number", default: 128, label: "뉴런 수" },
-        activation: {
-          type: "select",
-          default: "relu",
-          options: ["relu", "sigmoid", "tanh", "softmax", "linear", "none"],
-          label: "활성화 함수"
-        }
-      }
-    }
-  };
-
-  // 초기화
-  document.addEventListener("DOMContentLoaded", function () {
-    initDragAndDrop();
-    addLog("블록 코딩 시스템 준비 완료", "info");
-  });
-
-  // 드래그 앤 드롭 초기화
-  function initDragAndDrop() {
-    const templates = document.querySelectorAll(".block-template");
-    templates.forEach((template) => {
-      template.draggable = true;
-      template.addEventListener("dragstart", handleDragStart);
-    });
-  }
-
-  // 드래그 시작
-  function handleDragStart(e) {
-    e.dataTransfer.setData("text/plain", e.target.dataset.type);
-  }
-
-  // 드롭 허용
-  function allowDrop(e) {
-    e.preventDefault();
-  }
-
-  // 드롭 처리
-  function drop(e) {
-    e.preventDefault();
-    const blockType = e.dataTransfer.getData("text/plain");
-    const canvas = document.getElementById("canvas");
-    const rect = canvas.getBoundingClientRect();
-
-    const x = e.clientX - rect.left - 75; // 블록 중심 조정
-    const y = e.clientY - rect.top - 50;
-
-    createBlock(blockType, x, y);
-  }
-
-  // 블록 생성
-  function createBlock(type, x, y) {
-    const template = blockTemplates[type];
-    if (!template) return;
-
-    const blockId = ++blockCounter;
-    const block = {
-      id: blockId,
-      type: type,
-      x: x,
-      y: y,
-      options: {}
-    };
-
-    // 기본 옵션 설정
-    Object.keys(template.options).forEach((key) => {
-      block.options[key] = template.options[key].default;
-    });
-
-    blocks.push(block);
-    renderBlock(block);
-    addLog(`${template.title} 블록이 추가되었습니다`, "info");
-  }
-
-  // 블록 렌더링
-  function renderBlock(block) {
-    const template = blockTemplates[block.type];
-    const canvas = document.getElementById("canvas");
-
-    const blockElement = document.createElement("div");
-    blockElement.className = "canvas-block";
-    blockElement.id = `block-${block.id}`;
-    blockElement.style.left = block.x + "px";
-    blockElement.style.top = block.y + "px";
-
-    let optionsHtml = "";
-    Object.keys(template.options).forEach((key) => {
-      const option = template.options[key];
-      const value = block.options[key];
-
-      optionsHtml += `<div class="option-group">`;
-      optionsHtml += `<div class="option-label">${option.label}:</div>`;
-
-      if (option.type === "select") {
-        optionsHtml += `<select class="option-select" onchange="updateBlockOption(${block.id}, '${key}', this.value)">`;
-        option.options.forEach((opt) => {
-          optionsHtml += `<option value="${opt}" ${opt === value ? "selected" : ""}>${opt}</option>`;
-        });
-        optionsHtml += `</select>`;
-      } else if (option.type === "number") {
-        const step = option.step || 1;
-        const min = option.min !== undefined ? option.min : "";
-        const max = option.max !== undefined ? option.max : "";
-        optionsHtml += `<input type="number" class="option-input" value="${value}" 
-                                   step="${step}" min="${min}" max="${max}"
-                                   onchange="updateBlockOption(${block.id}, '${key}', this.value)">`;
-      } else {
-        optionsHtml += `<input type="text" class="option-input" value="${value}" 
-                                   onchange="updateBlockOption(${block.id}, '${key}', this.value)">`;
-      }
-
-      optionsHtml += `</div>`;
-    });
-
-    blockElement.innerHTML = `
-                <button class="delete-btn" onclick="deleteBlock(${block.id})">×</button>
-                <div class="block-title">${template.title}</div>
-                ${Object.keys(template.options).length > 0 ? `<div class="block-options">${optionsHtml}</div>` : ""}
-                <div class="block-connections">
-                    <span>입력</span>
-                    <span>출력</span>
-                </div>
-                <div class="connection-point input" onclick="connectBlocks(${block.id}, 'input')"></div>
-                <div class="connection-point output" onclick="connectBlocks(${block.id}, 'output')"></div>
-            `;
-
-    // 드래그 기능 추가
-    makeDraggable(blockElement, block);
-
-    canvas.appendChild(blockElement);
-  }
-
-  // 블록 옵션 업데이트
-  function updateBlockOption(blockId, key, value) {
-    const block = blocks.find((b) => b.id === blockId);
-    if (block) {
-      block.options[key] = value;
-      addLog(`블록 ${blockId}의 ${key} 옵션이 ${value}로 변경되었습니다`, "info");
-    }
-  }
-
-  // 블록 삭제
-  function deleteBlock(blockId) {
-    blocks = blocks.filter((b) => b.id !== blockId);
-    connections = connections.filter((c) => c.from !== blockId && c.to !== blockId);
-
-    const blockElement = document.getElementById(`block-${blockId}`);
-    if (blockElement) {
-      blockElement.remove();
-    }
-
-    renderConnections();
-    addLog(`블록 ${blockId}가 삭제되었습니다`, "warning");
-  }
-
-  // 전체 캔버스 삭제
-  function clearCanvas() {
-    if (confirm("모든 블록을 삭제하시겠습니까?")) {
-      blocks = [];
-      connections = [];
-      blockCounter = 0;
-
-      const canvas = document.getElementById("canvas");
-      const canvasBlocks = canvas.querySelectorAll(".canvas-block");
-      canvasBlocks.forEach((block) => block.remove());
-
-      renderConnections();
-      addLog("모든 블록이 삭제되었습니다", "warning");
-    }
-  }
-
-  // 블록 드래그 기능
-  function makeDraggable(element, block) {
-    let isDragging = false;
-    let startX, startY, initialX, initialY;
-
-    element.addEventListener("mousedown", (e) => {
-      if (
-        e.target.classList.contains("delete-btn") ||
-        e.target.classList.contains("option-input") ||
-        e.target.classList.contains("option-select") ||
-        e.target.classList.contains("connection-point")
-      ) {
-        return;
-      }
-
-      isDragging = true;
-      startX = e.clientX;
-      startY = e.clientY;
-      initialX = block.x;
-      initialY = block.y;
-
-      element.classList.add("selected");
-      selectedBlock = block;
-    });
-
-    document.addEventListener("mousemove", (e) => {
-      if (!isDragging) return;
-
-      e.preventDefault();
-      const deltaX = e.clientX - startX;
-      const deltaY = e.clientY - startY;
-
-      block.x = initialX + deltaX;
-      block.y = initialY + deltaY;
-
-      element.style.left = block.x + "px";
-      element.style.top = block.y + "px";
-
-      renderConnections();
-    });
-
-    document.addEventListener("mouseup", () => {
-      if (isDragging) {
-        isDragging = false;
-        element.classList.remove("selected");
-      }
-    });
-  }
-
-  // 연결 렌더링 (현재는 기본 구현)
-  function renderConnections() {
-    const svg = document.getElementById("connections-svg");
-    svg.innerHTML = "";
-
-    connections.forEach((connection) => {
-      const fromBlock = blocks.find((b) => b.id === connection.from);
-      const toBlock = blocks.find((b) => b.id === connection.to);
-
-      if (fromBlock && toBlock) {
-        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        line.setAttribute("x1", fromBlock.x + 150);
-        line.setAttribute("y1", fromBlock.y + 50);
-        line.setAttribute("x2", toBlock.x);
-        line.setAttribute("y2", toBlock.y + 50);
-        line.setAttribute("stroke", "#667eea");
-        line.setAttribute("stroke-width", "2");
-        line.setAttribute("marker-end", "url(#arrowhead)");
-
-        svg.appendChild(line);
-      }
-    });
-  }
-
-  // 블록 코드 생성 (새로운 JSON 구조에 맞게 수정)
-  function generateCode() {
-    if (blocks.length === 0) {
-      addLog("생성할 블록이 없습니다", "error");
-      return;
-    }
-
-    const inputBlocks = blocks.filter((b) => b.type === "input");
-    const layerBlocks = blocks.filter((b) => b.type !== "input");
-
-    if (inputBlocks.length === 0) {
-      addLog("입력 블록이 필요합니다", "error");
-      return;
-    }
-
-    if (layerBlocks.length === 0) {
-      addLog("최소 하나의 레이어 블록이 필요합니다", "error");
-      return;
-    }
-
-    // JSON 구조 생성 (문서 기준)
-    const codeJson = {
-      version: 1,
-      inputs: inputBlocks.map((block) => ({
-        id: parseInt(block.options.dataset_id) || 1
-      })),
-      layers: layerBlocks.map((block) => {
-        const layer = {
-          id: block.id,
-          type: block.type,
-          options: {}
-        };
-
-        // 각 레이어 타입별 옵션 처리
-        Object.keys(block.options).forEach((key) => {
-          let value = block.options[key];
-
-          // 리스트 형태 옵션 처리
-          if (["kernel_size", "pool_size", "strides"].includes(key)) {
-            if (typeof value === "string" && value.includes(",")) {
-              value = value.split(",").map((s) => parseInt(s.trim()));
-            } else if (typeof value === "string") {
-              const num = parseInt(value);
-              value = isNaN(num) ? null : [num, num];
-            }
-          }
-
-          // 숫자 타입 처리
-          if (["filters", "units"].includes(key)) {
-            value = parseInt(value) || null;
-          }
-
-          // activation이 'none'이면 null로 처리
-          if (key === "activation" && value === "none") {
-            value = null;
-          }
-
-          layer.options[key] = value;
-        });
-
-        return layer;
-      }),
-      compile: {
-        optimizer: document.getElementById("optimizer-select").value,
-        loss: document.getElementById("loss-select").value,
-        metrics: [document.getElementById("metrics-select").value]
-      },
-      fit: {
-        epochs: parseInt(document.getElementById("epochs-input").value) || 10,
-        batch_size: parseInt(document.getElementById("batch-size-input").value) || 128
-      }
-    };
-
-    addLog("코드 생성 완료", "success");
-    addLog(`입력 수: ${codeJson.inputs.length}`, "info");
-    addLog(`레이어 수: ${codeJson.layers.length}`, "info");
-    addLog(`에포크: ${codeJson.fit.epochs}, 배치 크기: ${codeJson.fit.batch_size}`, "info");
-
-    // 생성된 JSON을 로그에 출력 (디버깅용)
-    console.log("Generated JSON:", JSON.stringify(codeJson, null, 2));
-
-    return codeJson;
-  }
-
-  // 학습 시작
-  function startTraining() {
-    const codeJson = generateCode();
-    if (!codeJson) return;
-
-    if (!socket || socket.readyState !== WebSocket.OPEN) {
-      addLog("먼저 서버에 연결해주세요", "error");
-      return;
-    }
-
-    const initPacket = {
-      id: "Init",
-      code_lang: "Keras",
-      code: JSON.stringify(codeJson)
-    };
-
-    socket.send(JSON.stringify(initPacket));
-    addLog("학습 시작 요청을 보냈습니다", "success");
-
-    document.getElementById("train-btn").disabled = true;
-    document.getElementById("train-btn").textContent = "🔄 학습 중...";
-  }
-
-  // 웹소켓 연결
-  function connectWebSocket() {
-    if (isConnecting) return;
-
-    try {
-      isConnecting = true;
-      addLog(`서버 연결 시도: ${WS_SERVER_URL}`, "info");
-      socket = new WebSocket(WS_SERVER_URL);
-      updateStatus("연결 중");
-      updateButtons(true);
-
-      // 30초 타이머 시작
-      initTimer = setTimeout(() => {
-        if (socket && socket.readyState !== WebSocket.CLOSED) {
-          addLog("30초 내에 Init 패킷을 보내지 못했습니다. 연결을 종료합니다.", "error");
-          socket.close();
-        }
-      }, 30000);
-
-      socket.onopen = function (event) {
-        isConnecting = false;
-        updateStatus("연결됨");
-        addLog("웹소켓 연결 성공", "success");
-        addLog('학습을 시작하려면 "🚀 학습 시작" 버튼을 클릭하세요', "info");
-      };
-
-      socket.onmessage = function (event) {
-        try {
-          const data = JSON.parse(event.data);
-          handleMessage(data);
-        } catch (error) {
-          addLog(`메시지 파싱 오류: ${error.message}`, "error");
-          console.error("Message parsing error:", error, "Raw data:", event.data);
-        }
-      };
-
-      socket.onclose = function (event) {
-        isConnecting = false;
-        updateStatus("연결 끊김");
-        updateButtons(false);
-        if (initTimer) {
-          clearTimeout(initTimer);
-          initTimer = null;
-        }
-
-        let closeReason = "";
-        if (event.code === 1000) {
-          closeReason = "정상 종료";
-        } else if (event.code === 1001) {
-          closeReason = "페이지 이동 또는 새로고침";
-        } else if (event.code === 1006) {
-          closeReason = "비정상 종료 (서버 연결 실패)";
-        } else {
-          closeReason = `종료 코드: ${event.code}`;
-        }
-
-        addLog(`웹소켓 연결 종료 - ${closeReason}`, "warning");
-        if (event.reason) {
-          addLog(`종료 사유: ${event.reason}`, "warning");
-        }
-
-        document.getElementById("run-id").textContent = "없음";
-        runId = null;
-
-        // 학습 버튼 상태 복원
-        document.getElementById("train-btn").disabled = false;
-        document.getElementById("train-btn").textContent = "🚀 학습 시작";
-      };
-
-      socket.onerror = function (error) {
-        isConnecting = false;
-        addLog("웹소켓 연결 오류가 발생했습니다", "error");
-        addLog("서버 상태 또는 네트워크 연결을 확인해주세요", "error");
-        console.error("WebSocket error:", error);
-        updateButtons(false);
-      };
-    } catch (error) {
-      isConnecting = false;
-      addLog(`연결 초기화 오류: ${error.message}`, "error");
-      console.error("Connection initialization error:", error);
-      updateButtons(false);
-    }
-  }
-
-  // 웹소켓 연결 해제
-  function disconnectWebSocket() {
-    if (socket) {
-      socket.close();
-      socket = null;
-    }
-  }
-
-  // 메시지 처리
-  function handleMessage(data) {
-    switch (data.id) {
-      case "InitAck":
-        handleInitAck(data);
-        break;
-      case "ProgressAck":
-        handleProgressAck(data);
-        break;
-      case "EndAck":
-        handleEndAck(data);
-        break;
-      default:
-        addLog(`알 수 없는 패킷: ${data.id}`, "warning");
-    }
-  }
-
-  // InitAck 처리
-  function handleInitAck(data) {
-    runId = data.run_id;
-    document.getElementById("run-id").textContent = runId;
-    addLog(`학습 초기화 완료 (Run ID: ${runId})`, "success");
-
-    if (initTimer) {
-      clearTimeout(initTimer);
-      initTimer = null;
-    }
-  }
-
-  // ProgressAck 처리
-  function handleProgressAck(data) {
-    updateProgress(data);
-
-    const currentEpoch = data.epochs;
-    const totalEpochs = data.total_epochs;
-    const currentBatch = data.batches[currentEpoch - 1] || 0;
-    const totalBatches = data.total_batches;
-
-    addLog(`에포크 ${currentEpoch}/${totalEpochs}, 배치 ${currentBatch}/${totalBatches}`, "info");
-  }
-
-  // EndAck 처리
-  function handleEndAck(data) {
-    addLog(`학습 완료! 총 소요시간: ${data.duration}ms`, "success");
-    addLog(`최종 훈련 정확도: ${(data.acc[data.acc.length - 1] * 100).toFixed(2)}%`, "success");
-    addLog(
-      `최종 검증 정확도: ${(data.val_acc[data.val_acc.length - 1] * 100).toFixed(2)}%`,
-      "success"
-    );
-
-    // 학습 버튼 상태 복원
-    document.getElementById("train-btn").disabled = false;
-    document.getElementById("train-btn").textContent = "🚀 학습 시작";
-
-    // 최종 메트릭 업데이트
-    updateFinalMetrics(data);
-  }
-
-  // 최종 메트릭 업데이트
-  function updateFinalMetrics(data) {
-    const finalIndex = data.loss.length - 1;
-
-    document.getElementById("loss-value").textContent = data.loss[finalIndex].toFixed(4);
-    document.getElementById("acc-value").textContent =
-      (data.acc[finalIndex] * 100).toFixed(2) + "%";
-    document.getElementById("val-loss-value").textContent = data.val_loss[finalIndex].toFixed(4);
-    document.getElementById("val-acc-value").textContent =
-      (data.val_acc[finalIndex] * 100).toFixed(2) + "%";
-
-    document.getElementById("progress-text").textContent = "학습 완료!";
-    document.getElementById("epoch-progress").style.width = "100%";
-  }
-
-  // 진행도 업데이트
-  function updateProgress(data) {
-    const currentEpoch = data.epochs;
-    const totalEpochs = data.total_epochs;
-    const epochProgress = (currentEpoch / totalEpochs) * 100;
-
-    document.getElementById("current-epoch").textContent = currentEpoch;
-    document.getElementById("total-epochs").textContent = totalEpochs;
-    document.getElementById("epoch-progress").style.width = epochProgress + "%";
-
-    // 배치 진행도
-    const currentBatch = data.batches[currentEpoch - 1] || 0;
-    const totalBatches = data.total_batches;
-
-    document.getElementById("current-batch").textContent = currentBatch;
-    document.getElementById("total-batches").textContent = totalBatches;
-
-    // 메트릭 업데이트
-    const currentIndex = currentEpoch - 1;
-    if (data.loss[currentIndex] !== null) {
-      document.getElementById("loss-value").textContent = data.loss[currentIndex].toFixed(4);
-    }
-    if (data.acc[currentIndex] !== null) {
-      document.getElementById("acc-value").textContent =
-        (data.acc[currentIndex] * 100).toFixed(2) + "%";
-    }
-    if (data.val_loss[currentIndex] !== null) {
-      document.getElementById("val-loss-value").textContent =
-        data.val_loss[currentIndex].toFixed(4);
-    }
-    if (data.val_acc[currentIndex] !== null) {
-      document.getElementById("val-acc-value").textContent =
-        (data.val_acc[currentIndex] * 100).toFixed(2) + "%";
-    }
-
-    // 진행도 텍스트
-    document.getElementById("progress-text").textContent =
-      `에포크 ${currentEpoch}/${totalEpochs} (${epochProgress.toFixed(1)}%)`;
-  }
-
-  // 상태 업데이트
-  function updateStatus(status) {
-    const statusElement = document.getElementById("connection-status");
-    statusElement.textContent = status;
-
-    if (status === "연결됨") {
-      statusElement.className = "status-connected";
-    } else if (status === "연결 중") {
-      statusElement.className = "status-connecting";
-    } else {
-      statusElement.className = "status-disconnected";
-    }
-  }
-
-  // 버튼 상태 업데이트
-  function updateButtons(connected) {
-    document.getElementById("connect-btn").disabled = connected;
-    document.getElementById("disconnect-btn").disabled = !connected;
-  }
-
-  // 로그 추가
-  function addLog(message, type = "info") {
-    const logContainer = document.getElementById("log-container");
-    const timestamp = new Date().toLocaleTimeString();
-    const logEntry = document.createElement("div");
-    logEntry.className = `log-entry log-${type}`;
-    logEntry.textContent = `[${timestamp}] ${message}`;
-    logContainer.appendChild(logEntry);
-    logContainer.scrollTop = logContainer.scrollHeight;
-  }
+  // // 전역 변수들
+  // let socket = null;
+  // let runId = null;
+  // let initTimer = null;
+  // let blockCounter = 0;
+  // let selectedBlock = null;
+  // let blocks = [];
+  // let connections = [];
+  // let isConnecting = false;
+
+  // // 웹소켓 서버 URL
+  // const WS_SERVER_URL = "wss://api-dev.bit41.net";
+
+  // // 블록 템플릿 설정 (문서 기준으로 업데이트)
+  // const blockTemplates = {
+  //   input: {
+  //     title: "📥 입력",
+  //     options: {
+  //       dataset_id: { type: "number", default: 1, label: "데이터셋 ID" }
+  //     }
+  //   },
+  //   conv_2d: {
+  //     title: "🔍 Conv2D",
+  //     options: {
+  //       filters: { type: "number", default: 32, label: "필터 수" },
+  //       kernel_size: { type: "text", default: "3,3", label: "커널 크기" },
+  //       strides: { type: "text", default: "1,1", label: "스트라이드" },
+  //       padding: { type: "select", default: "valid", options: ["valid", "same"], label: "패딩" },
+  //       activation: {
+  //         type: "select",
+  //         default: "relu",
+  //         options: ["relu", "sigmoid", "tanh", "softmax", "none"],
+  //         label: "활성화 함수"
+  //       }
+  //     }
+  //   },
+  //   max_pooling_2d: {
+  //     title: "📉 MaxPool2D",
+  //     options: {
+  //       pool_size: { type: "text", default: "2,2", label: "풀 크기" },
+  //       strides: { type: "text", default: "2,2", label: "스트라이드" },
+  //       padding: { type: "select", default: "valid", options: ["valid", "same"], label: "패딩" }
+  //     }
+  //   },
+  //   flatten: {
+  //     title: "📏 Flatten",
+  //     options: {}
+  //   },
+  //   dense: {
+  //     title: "🔗 Dense",
+  //     options: {
+  //       units: { type: "number", default: 128, label: "뉴런 수" },
+  //       activation: {
+  //         type: "select",
+  //         default: "relu",
+  //         options: ["relu", "sigmoid", "tanh", "softmax", "linear", "none"],
+  //         label: "활성화 함수"
+  //       }
+  //     }
+  //   }
+  // };
+
+  // // 초기화
+  // document.addEventListener("DOMContentLoaded", function () {
+  //   initDragAndDrop();
+  //   addLog("블록 코딩 시스템 준비 완료", "info");
+  // });
+
+  // // 드래그 앤 드롭 초기화
+  // function initDragAndDrop() {
+  //   const templates = document.querySelectorAll(".block-template");
+  //   templates.forEach((template) => {
+  //     template.draggable = true;
+  //     template.addEventListener("dragstart", handleDragStart);
+  //   });
+  // }
+
+  // // 드래그 시작
+  // function handleDragStart(e) {
+  //   e.dataTransfer.setData("text/plain", e.target.dataset.type);
+  // }
+
+  // // 드롭 허용
+  // function allowDrop(e) {
+  //   e.preventDefault();
+  // }
+
+  // // 드롭 처리
+  // function drop(e) {
+  //   e.preventDefault();
+  //   const blockType = e.dataTransfer.getData("text/plain");
+  //   const canvas = document.getElementById("canvas");
+  //   const rect = canvas.getBoundingClientRect();
+
+  //   const x = e.clientX - rect.left - 75; // 블록 중심 조정
+  //   const y = e.clientY - rect.top - 50;
+
+  //   createBlock(blockType, x, y);
+  // }
+
+  // // 블록 생성
+  // function createBlock(type, x, y) {
+  //   const template = blockTemplates[type];
+  //   if (!template) return;
+
+  //   const blockId = ++blockCounter;
+  //   const block = {
+  //     id: blockId,
+  //     type: type,
+  //     x: x,
+  //     y: y,
+  //     options: {}
+  //   };
+
+  //   // 기본 옵션 설정
+  //   Object.keys(template.options).forEach((key) => {
+  //     block.options[key] = template.options[key].default;
+  //   });
+
+  //   blocks.push(block);
+  //   renderBlock(block);
+  //   addLog(`${template.title} 블록이 추가되었습니다`, "info");
+  // }
+
+  // // 블록 렌더링
+  // function renderBlock(block) {
+  //   const template = blockTemplates[block.type];
+  //   const canvas = document.getElementById("canvas");
+
+  //   const blockElement = document.createElement("div");
+  //   blockElement.className = "canvas-block";
+  //   blockElement.id = `block-${block.id}`;
+  //   blockElement.style.left = block.x + "px";
+  //   blockElement.style.top = block.y + "px";
+
+  //   let optionsHtml = "";
+  //   Object.keys(template.options).forEach((key) => {
+  //     const option = template.options[key];
+  //     const value = block.options[key];
+
+  //     optionsHtml += `<div class="option-group">`;
+  //     optionsHtml += `<div class="option-label">${option.label}:</div>`;
+
+  //     if (option.type === "select") {
+  //       optionsHtml += `<select class="option-select" onchange="updateBlockOption(${block.id}, '${key}', this.value)">`;
+  //       option.options.forEach((opt) => {
+  //         optionsHtml += `<option value="${opt}" ${opt === value ? "selected" : ""}>${opt}</option>`;
+  //       });
+  //       optionsHtml += `</select>`;
+  //     } else if (option.type === "number") {
+  //       const step = option.step || 1;
+  //       const min = option.min !== undefined ? option.min : "";
+  //       const max = option.max !== undefined ? option.max : "";
+  //       optionsHtml += `<input type="number" class="option-input" value="${value}"
+  //                                  step="${step}" min="${min}" max="${max}"
+  //                                  onchange="updateBlockOption(${block.id}, '${key}', this.value)">`;
+  //     } else {
+  //       optionsHtml += `<input type="text" class="option-input" value="${value}"
+  //                                  onchange="updateBlockOption(${block.id}, '${key}', this.value)">`;
+  //     }
+
+  //     optionsHtml += `</div>`;
+  //   });
+
+  //   blockElement.innerHTML = `
+  //               <button class="delete-btn" onclick="deleteBlock(${block.id})">×</button>
+  //               <div class="block-title">${template.title}</div>
+  //               ${Object.keys(template.options).length > 0 ? `<div class="block-options">${optionsHtml}</div>` : ""}
+  //               <div class="block-connections">
+  //                   <span>입력</span>
+  //                   <span>출력</span>
+  //               </div>
+  //               <div class="connection-point input" onclick="connectBlocks(${block.id}, 'input')"></div>
+  //               <div class="connection-point output" onclick="connectBlocks(${block.id}, 'output')"></div>
+  //           `;
+
+  //   // 드래그 기능 추가
+  //   makeDraggable(blockElement, block);
+
+  //   canvas.appendChild(blockElement);
+  // }
+
+  // // 블록 옵션 업데이트
+  // function updateBlockOption(blockId, key, value) {
+  //   const block = blocks.find((b) => b.id === blockId);
+  //   if (block) {
+  //     block.options[key] = value;
+  //     addLog(`블록 ${blockId}의 ${key} 옵션이 ${value}로 변경되었습니다`, "info");
+  //   }
+  // }
+
+  // // 블록 삭제
+  // function deleteBlock(blockId) {
+  //   blocks = blocks.filter((b) => b.id !== blockId);
+  //   connections = connections.filter((c) => c.from !== blockId && c.to !== blockId);
+
+  //   const blockElement = document.getElementById(`block-${blockId}`);
+  //   if (blockElement) {
+  //     blockElement.remove();
+  //   }
+
+  //   renderConnections();
+  //   addLog(`블록 ${blockId}가 삭제되었습니다`, "warning");
+  // }
+
+  // // 전체 캔버스 삭제
+  // function clearCanvas() {
+  //   if (confirm("모든 블록을 삭제하시겠습니까?")) {
+  //     blocks = [];
+  //     connections = [];
+  //     blockCounter = 0;
+
+  //     const canvas = document.getElementById("canvas");
+  //     const canvasBlocks = canvas.querySelectorAll(".canvas-block");
+  //     canvasBlocks.forEach((block) => block.remove());
+
+  //     renderConnections();
+  //     addLog("모든 블록이 삭제되었습니다", "warning");
+  //   }
+  // }
+
+  // // 블록 드래그 기능
+  // function makeDraggable(element, block) {
+  //   let isDragging = false;
+  //   let startX, startY, initialX, initialY;
+
+  //   element.addEventListener("mousedown", (e) => {
+  //     if (
+  //       e.target.classList.contains("delete-btn") ||
+  //       e.target.classList.contains("option-input") ||
+  //       e.target.classList.contains("option-select") ||
+  //       e.target.classList.contains("connection-point")
+  //     ) {
+  //       return;
+  //     }
+
+  //     isDragging = true;
+  //     startX = e.clientX;
+  //     startY = e.clientY;
+  //     initialX = block.x;
+  //     initialY = block.y;
+
+  //     element.classList.add("selected");
+  //     selectedBlock = block;
+  //   });
+
+  //   document.addEventListener("mousemove", (e) => {
+  //     if (!isDragging) return;
+
+  //     e.preventDefault();
+  //     const deltaX = e.clientX - startX;
+  //     const deltaY = e.clientY - startY;
+
+  //     block.x = initialX + deltaX;
+  //     block.y = initialY + deltaY;
+
+  //     element.style.left = block.x + "px";
+  //     element.style.top = block.y + "px";
+
+  //     renderConnections();
+  //   });
+
+  //   document.addEventListener("mouseup", () => {
+  //     if (isDragging) {
+  //       isDragging = false;
+  //       element.classList.remove("selected");
+  //     }
+  //   });
+  // }
+
+  // // 연결 렌더링 (현재는 기본 구현)
+  // function renderConnections() {
+  //   const svg = document.getElementById("connections-svg");
+  //   svg.innerHTML = "";
+
+  //   connections.forEach((connection) => {
+  //     const fromBlock = blocks.find((b) => b.id === connection.from);
+  //     const toBlock = blocks.find((b) => b.id === connection.to);
+
+  //     if (fromBlock && toBlock) {
+  //       const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+  //       line.setAttribute("x1", fromBlock.x + 150);
+  //       line.setAttribute("y1", fromBlock.y + 50);
+  //       line.setAttribute("x2", toBlock.x);
+  //       line.setAttribute("y2", toBlock.y + 50);
+  //       line.setAttribute("stroke", "#667eea");
+  //       line.setAttribute("stroke-width", "2");
+  //       line.setAttribute("marker-end", "url(#arrowhead)");
+
+  //       svg.appendChild(line);
+  //     }
+  //   });
+  // }
+
+  // // 블록 코드 생성 (새로운 JSON 구조에 맞게 수정)
+  // function generateCode() {
+  //   if (blocks.length === 0) {
+  //     addLog("생성할 블록이 없습니다", "error");
+  //     return;
+  //   }
+
+  //   const inputBlocks = blocks.filter((b) => b.type === "input");
+  //   const layerBlocks = blocks.filter((b) => b.type !== "input");
+
+  //   if (inputBlocks.length === 0) {
+  //     addLog("입력 블록이 필요합니다", "error");
+  //     return;
+  //   }
+
+  //   if (layerBlocks.length === 0) {
+  //     addLog("최소 하나의 레이어 블록이 필요합니다", "error");
+  //     return;
+  //   }
+
+  //   // JSON 구조 생성 (문서 기준)
+  //   const codeJson = {
+  //     version: 1,
+  //     inputs: inputBlocks.map((block) => ({
+  //       id: parseInt(block.options.dataset_id) || 1
+  //     })),
+  //     layers: layerBlocks.map((block) => {
+  //       const layer = {
+  //         id: block.id,
+  //         type: block.type,
+  //         options: {}
+  //       };
+
+  //       // 각 레이어 타입별 옵션 처리
+  //       Object.keys(block.options).forEach((key) => {
+  //         let value = block.options[key];
+
+  //         // 리스트 형태 옵션 처리
+  //         if (["kernel_size", "pool_size", "strides"].includes(key)) {
+  //           if (typeof value === "string" && value.includes(",")) {
+  //             value = value.split(",").map((s) => parseInt(s.trim()));
+  //           } else if (typeof value === "string") {
+  //             const num = parseInt(value);
+  //             value = isNaN(num) ? null : [num, num];
+  //           }
+  //         }
+
+  //         // 숫자 타입 처리
+  //         if (["filters", "units"].includes(key)) {
+  //           value = parseInt(value) || null;
+  //         }
+
+  //         // activation이 'none'이면 null로 처리
+  //         if (key === "activation" && value === "none") {
+  //           value = null;
+  //         }
+
+  //         layer.options[key] = value;
+  //       });
+
+  //       return layer;
+  //     }),
+  //     compile: {
+  //       optimizer: document.getElementById("optimizer-select").value,
+  //       loss: document.getElementById("loss-select").value,
+  //       metrics: [document.getElementById("metrics-select").value]
+  //     },
+  //     fit: {
+  //       epochs: parseInt(document.getElementById("epochs-input").value) || 10,
+  //       batch_size: parseInt(document.getElementById("batch-size-input").value) || 128
+  //     }
+  //   };
+
+  //   addLog("코드 생성 완료", "success");
+  //   addLog(`입력 수: ${codeJson.inputs.length}`, "info");
+  //   addLog(`레이어 수: ${codeJson.layers.length}`, "info");
+  //   addLog(`에포크: ${codeJson.fit.epochs}, 배치 크기: ${codeJson.fit.batch_size}`, "info");
+
+  //   // 생성된 JSON을 로그에 출력 (디버깅용)
+  //   console.log("Generated JSON:", JSON.stringify(codeJson, null, 2));
+
+  //   return codeJson;
+  // }
+
+  // // 학습 시작
+  // function startTraining() {
+  //   const codeJson = generateCode();
+  //   if (!codeJson) return;
+
+  //   if (!socket || socket.readyState !== WebSocket.OPEN) {
+  //     addLog("먼저 서버에 연결해주세요", "error");
+  //     return;
+  //   }
+
+  //   const initPacket = {
+  //     id: "Init",
+  //     code_lang: "Keras",
+  //     code: JSON.stringify(codeJson)
+  //   };
+
+  //   socket.send(JSON.stringify(initPacket));
+  //   addLog("학습 시작 요청을 보냈습니다", "success");
+
+  //   document.getElementById("train-btn").disabled = true;
+  //   document.getElementById("train-btn").textContent = "🔄 학습 중...";
+  // }
+
+  // // 웹소켓 연결
+  // function connectWebSocket() {
+  //   if (isConnecting) return;
+
+  //   try {
+  //     isConnecting = true;
+  //     addLog(`서버 연결 시도: ${WS_SERVER_URL}`, "info");
+  //     socket = new WebSocket(WS_SERVER_URL);
+  //     updateStatus("연결 중");
+  //     updateButtons(true);
+
+  //     // 30초 타이머 시작
+  //     initTimer = setTimeout(() => {
+  //       if (socket && socket.readyState !== WebSocket.CLOSED) {
+  //         addLog("30초 내에 Init 패킷을 보내지 못했습니다. 연결을 종료합니다.", "error");
+  //         socket.close();
+  //       }
+  //     }, 30000);
+
+  //     socket.onopen = function (event) {
+  //       isConnecting = false;
+  //       updateStatus("연결됨");
+  //       addLog("웹소켓 연결 성공", "success");
+  //       addLog('학습을 시작하려면 "🚀 학습 시작" 버튼을 클릭하세요', "info");
+  //     };
+
+  //     socket.onmessage = function (event) {
+  //       try {
+  //         const data = JSON.parse(event.data);
+  //         handleMessage(data);
+  //       } catch (error) {
+  //         addLog(`메시지 파싱 오류: ${error.message}`, "error");
+  //         console.error("Message parsing error:", error, "Raw data:", event.data);
+  //       }
+  //     };
+
+  //     socket.onclose = function (event) {
+  //       isConnecting = false;
+  //       updateStatus("연결 끊김");
+  //       updateButtons(false);
+  //       if (initTimer) {
+  //         clearTimeout(initTimer);
+  //         initTimer = null;
+  //       }
+
+  //       let closeReason = "";
+  //       if (event.code === 1000) {
+  //         closeReason = "정상 종료";
+  //       } else if (event.code === 1001) {
+  //         closeReason = "페이지 이동 또는 새로고침";
+  //       } else if (event.code === 1006) {
+  //         closeReason = "비정상 종료 (서버 연결 실패)";
+  //       } else {
+  //         closeReason = `종료 코드: ${event.code}`;
+  //       }
+
+  //       addLog(`웹소켓 연결 종료 - ${closeReason}`, "warning");
+  //       if (event.reason) {
+  //         addLog(`종료 사유: ${event.reason}`, "warning");
+  //       }
+
+  //       document.getElementById("run-id").textContent = "없음";
+  //       runId = null;
+
+  //       // 학습 버튼 상태 복원
+  //       document.getElementById("train-btn").disabled = false;
+  //       document.getElementById("train-btn").textContent = "🚀 학습 시작";
+  //     };
+
+  //     socket.onerror = function (error) {
+  //       isConnecting = false;
+  //       addLog("웹소켓 연결 오류가 발생했습니다", "error");
+  //       addLog("서버 상태 또는 네트워크 연결을 확인해주세요", "error");
+  //       console.error("WebSocket error:", error);
+  //       updateButtons(false);
+  //     };
+  //   } catch (error) {
+  //     isConnecting = false;
+  //     addLog(`연결 초기화 오류: ${error.message}`, "error");
+  //     console.error("Connection initialization error:", error);
+  //     updateButtons(false);
+  //   }
+  // }
+
+  // // 웹소켓 연결 해제
+  // function disconnectWebSocket() {
+  //   if (socket) {
+  //     socket.close();
+  //     socket = null;
+  //   }
+  // }
+
+  // // 메시지 처리
+  // function handleMessage(data) {
+  //   switch (data.id) {
+  //     case "InitAck":
+  //       handleInitAck(data);
+  //       break;
+  //     case "ProgressAck":
+  //       handleProgressAck(data);
+  //       break;
+  //     case "EndAck":
+  //       handleEndAck(data);
+  //       break;
+  //     default:
+  //       addLog(`알 수 없는 패킷: ${data.id}`, "warning");
+  //   }
+  // }
+
+  // // InitAck 처리
+  // function handleInitAck(data) {
+  //   runId = data.run_id;
+  //   document.getElementById("run-id").textContent = runId;
+  //   addLog(`학습 초기화 완료 (Run ID: ${runId})`, "success");
+
+  //   if (initTimer) {
+  //     clearTimeout(initTimer);
+  //     initTimer = null;
+  //   }
+  // }
+
+  // // ProgressAck 처리
+  // function handleProgressAck(data) {
+  //   updateProgress(data);
+
+  //   const currentEpoch = data.epochs;
+  //   const totalEpochs = data.total_epochs;
+  //   const currentBatch = data.batches[currentEpoch - 1] || 0;
+  //   const totalBatches = data.total_batches;
+
+  //   addLog(`에포크 ${currentEpoch}/${totalEpochs}, 배치 ${currentBatch}/${totalBatches}`, "info");
+  // }
+
+  // // EndAck 처리
+  // function handleEndAck(data) {
+  //   addLog(`학습 완료! 총 소요시간: ${data.duration}ms`, "success");
+  //   addLog(`최종 훈련 정확도: ${(data.acc[data.acc.length - 1] * 100).toFixed(2)}%`, "success");
+  //   addLog(
+  //     `최종 검증 정확도: ${(data.val_acc[data.val_acc.length - 1] * 100).toFixed(2)}%`,
+  //     "success"
+  //   );
+
+  //   // 학습 버튼 상태 복원
+  //   document.getElementById("train-btn").disabled = false;
+  //   document.getElementById("train-btn").textContent = "🚀 학습 시작";
+
+  //   // 최종 메트릭 업데이트
+  //   updateFinalMetrics(data);
+  // }
+
+  // // 최종 메트릭 업데이트
+  // function updateFinalMetrics(data) {
+  //   const finalIndex = data.loss.length - 1;
+
+  //   document.getElementById("loss-value").textContent = data.loss[finalIndex].toFixed(4);
+  //   document.getElementById("acc-value").textContent =
+  //     (data.acc[finalIndex] * 100).toFixed(2) + "%";
+  //   document.getElementById("val-loss-value").textContent = data.val_loss[finalIndex].toFixed(4);
+  //   document.getElementById("val-acc-value").textContent =
+  //     (data.val_acc[finalIndex] * 100).toFixed(2) + "%";
+
+  //   document.getElementById("progress-text").textContent = "학습 완료!";
+  //   document.getElementById("epoch-progress").style.width = "100%";
+  // }
+
+  // // 진행도 업데이트
+  // function updateProgress(data) {
+  //   const currentEpoch = data.epochs;
+  //   const totalEpochs = data.total_epochs;
+  //   const epochProgress = (currentEpoch / totalEpochs) * 100;
+
+  //   document.getElementById("current-epoch").textContent = currentEpoch;
+  //   document.getElementById("total-epochs").textContent = totalEpochs;
+  //   document.getElementById("epoch-progress").style.width = epochProgress + "%";
+
+  //   // 배치 진행도
+  //   const currentBatch = data.batches[currentEpoch - 1] || 0;
+  //   const totalBatches = data.total_batches;
+
+  //   document.getElementById("current-batch").textContent = currentBatch;
+  //   document.getElementById("total-batches").textContent = totalBatches;
+
+  //   // 메트릭 업데이트
+  //   const currentIndex = currentEpoch - 1;
+  //   if (data.loss[currentIndex] !== null) {
+  //     document.getElementById("loss-value").textContent = data.loss[currentIndex].toFixed(4);
+  //   }
+  //   if (data.acc[currentIndex] !== null) {
+  //     document.getElementById("acc-value").textContent =
+  //       (data.acc[currentIndex] * 100).toFixed(2) + "%";
+  //   }
+  //   if (data.val_loss[currentIndex] !== null) {
+  //     document.getElementById("val-loss-value").textContent =
+  //       data.val_loss[currentIndex].toFixed(4);
+  //   }
+  //   if (data.val_acc[currentIndex] !== null) {
+  //     document.getElementById("val-acc-value").textContent =
+  //       (data.val_acc[currentIndex] * 100).toFixed(2) + "%";
+  //   }
+
+  //   // 진행도 텍스트
+  //   document.getElementById("progress-text").textContent =
+  //     `에포크 ${currentEpoch}/${totalEpochs} (${epochProgress.toFixed(1)}%)`;
+  // }
+
+  // // 상태 업데이트
+  // function updateStatus(status) {
+  //   const statusElement = document.getElementById("connection-status");
+  //   statusElement.textContent = status;
+
+  //   if (status === "연결됨") {
+  //     statusElement.className = "status-connected";
+  //   } else if (status === "연결 중") {
+  //     statusElement.className = "status-connecting";
+  //   } else {
+  //     statusElement.className = "status-disconnected";
+  //   }
+  // }
+
+  // // 버튼 상태 업데이트
+  // function updateButtons(connected) {
+  //   document.getElementById("connect-btn").disabled = connected;
+  //   document.getElementById("disconnect-btn").disabled = !connected;
+  // }
+
+  // // 로그 추가
+  // function addLog(message, type = "info") {
+  //   const logContainer = document.getElementById("log-container");
+  //   const timestamp = new Date().toLocaleTimeString();
+  //   const logEntry = document.createElement("div");
+  //   logEntry.className = `log-entry log-${type}`;
+  //   logEntry.textContent = `[${timestamp}] ${message}`;
+  //   logContainer.appendChild(logEntry);
+  //   logContainer.scrollTop = logContainer.scrollHeight;
+  // }
 </script>
 
 <svelte:head>
@@ -740,13 +738,12 @@
     <!-- 메인 캔버스 -->
     <div class="canvas-container">
       <div class="canvas-tools">
-        <button class="tool-btn" onclick={clearCanvas}>🗑️ 전체 삭제</button>
-        <button class="tool-btn" onclick={generateCode}>🔄 코드 생성</button>
-        <button class="tool-btn success" onclick={startTraining} id="train-btn">🚀 학습 시작</button
-        >
+        <button class="tool-btn">🗑️ 전체 삭제</button>
+        <button class="tool-btn">🔄 코드 생성</button>
+        <button class="tool-btn success" id="train-btn">🚀 학습 시작</button>
       </div>
 
-      <div class="canvas" id="canvas" ondrop={drop} ondragover={allowDrop}>
+      <div class="canvas" id="canvas">
         <!-- 드롭된 블록들이 여기에 추가됩니다 -->
       </div>
 
@@ -770,8 +767,8 @@
       </div>
 
       <div class="control-section">
-        <button id="connect-btn" onclick={connectWebSocket}>🔌 연결 시작</button>
-        <button id="disconnect-btn" onclick={disconnectWebSocket} disabled>❌ 연결 종료</button>
+        <button id="connect-btn">🔌 연결 시작</button>
+        <button id="disconnect-btn" disabled>❌ 연결 종료</button>
       </div>
 
       <div class="progress-section">
