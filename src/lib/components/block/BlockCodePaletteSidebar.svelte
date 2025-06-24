@@ -1,5 +1,26 @@
 <script lang="ts">
+  import { useDnD } from "$lib/components/block/DnDProvider.svelte";
   import * as Sidebar from "$lib/components/ui/sidebar/index.js";
+  import { cn } from "$lib/utils";
+
+  const layerBlocks = [
+    {
+      type: "dense",
+      label: "Dense"
+    }
+  ];
+
+  const type = useDnD();
+
+  const onDragStart = (event: DragEvent, nodeType: string) => {
+    if (!event.dataTransfer) {
+      return null;
+    }
+
+    type.current = nodeType;
+
+    event.dataTransfer.effectAllowed = "move";
+  };
 </script>
 
 <Sidebar.Root variant="inset">
@@ -7,8 +28,27 @@
 
   <Sidebar.Content>
     <Sidebar.Group>
-      <Sidebar.GroupLabel>Application</Sidebar.GroupLabel>
-      <Sidebar.GroupContent></Sidebar.GroupContent>
+      <Sidebar.GroupLabel>레이어</Sidebar.GroupLabel>
+      <Sidebar.GroupContent>
+        <Sidebar.Menu>
+          {#each layerBlocks as block (block.type)}
+            <Sidebar.MenuItem>
+              <Sidebar.MenuButton>
+                {#snippet child({ props })}
+                  <div
+                    draggable={true}
+                    on:dragstart={(event) => onDragStart(event, "default")}
+                    {...props}
+                    class={cn(props.class as string, "border-2 border-black bg-[#ddd] px-12 py-8")}
+                  >
+                    {block.label}
+                  </div>
+                {/snippet}
+              </Sidebar.MenuButton>
+            </Sidebar.MenuItem>
+          {/each}
+        </Sidebar.Menu>
+      </Sidebar.GroupContent>
     </Sidebar.Group>
   </Sidebar.Content>
 

@@ -1,5 +1,15 @@
 <script lang="ts">
-  import { Background, Controls, Panel, SvelteFlow, type Edge, type Node } from "@xyflow/svelte";
+  import DnDProvider, { useDnD } from "$lib/components/block/DnDProvider.svelte";
+  import {
+    Background,
+    Controls,
+    Panel,
+    SvelteFlow,
+    SvelteFlowProvider,
+    useSvelteFlow,
+    type Edge,
+    type Node
+  } from "@xyflow/svelte";
   import type { Snippet } from "svelte";
 
   import "@xyflow/svelte/dist/style.css";
@@ -18,15 +28,61 @@
   ]);
 
   let edges = $state.raw<Edge[]>([{ id: "1", source: "1", target: "2" }]);
+
+  const { screenToFlowPosition } = useSvelteFlow();
+ 
+  const type = useDnD();
+ 
+  const onDragOver = (event: DragEvent) => {
+    event.preventDefault();
+ 
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = 'move';
+    }
+  };
+ 
+  const onDrop = (event: DragEvent) => {
+    event.preventDefault();
+ 
+    if (!type.current) {
+      return;
+    }
+ 
+    const position = screenToFlowPosition({
+      x: event.clientX,
+      y: event.clientY,
+    });
+ 
+    const newNode = {
+      id: `${Math.random()}`,
+      type: type.current,
+      position,
+      data: { label: `${type.current} node` },
+      origin: [0.5, 0.0],
+    } satisfies Node;
+ 
+    nodes = [...nodes, newNode];
+  };
 </script>
 
-<SvelteFlow class={className} bind:nodes bind:edges fitView proOptions={{ hideAttribution: true }}>
-  <Controls position="bottom-right" />
-  <Background class="!bg-input" />
+<SvelteFlowProvider>
+  <DnDProvider>
+    <SvelteFlow
+      class={className}
+      bind:nodes
+      bind:edges
+      fitView
+      proOptions={{ hideAttribution: true }}
+      ondragover={onDragOver} ondrop={onDrop}
+    >
+      <Controls position="bottom-right" />
+      <Background class="!bg-input" />
 
-  {#if topLeftPanel}
-    <Panel class={className} position="top-left">
-      {@render topLeftPanel()}
-    </Panel>
-  {/if}
-</SvelteFlow>
+      {#if topLeftPanel}
+        <Panel class={className} position="top-left">
+          {@render topLeftPanel()}
+        </Panel>
+      {/if}
+    </SvelteFlow>
+  </DnDProvider>
+</SvelteFlowProvider>
