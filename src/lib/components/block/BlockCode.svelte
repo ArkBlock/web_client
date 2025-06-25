@@ -30,37 +30,37 @@
   let edges = $state.raw<Edge[]>([{ id: "1", source: "1", target: "2" }]);
 
   const { screenToFlowPosition } = useSvelteFlow();
- 
+
   const type = useDnD();
- 
+
   const onDragOver = (event: DragEvent) => {
     event.preventDefault();
- 
+
     if (event.dataTransfer) {
-      event.dataTransfer.dropEffect = 'move';
+      event.dataTransfer.dropEffect = "move";
     }
   };
- 
+
   const onDrop = (event: DragEvent) => {
     event.preventDefault();
- 
+
     if (!type.current) {
       return;
     }
- 
+
     const position = screenToFlowPosition({
       x: event.clientX,
-      y: event.clientY,
+      y: event.clientY
     });
- 
+
     const newNode = {
       id: `${Math.random()}`,
       type: type.current,
       position,
       data: { label: `${type.current} node` },
-      origin: [0.5, 0.0],
+      origin: [0.5, 0.0]
     } satisfies Node;
- 
+
     nodes = [...nodes, newNode];
   };
 </script>
@@ -73,7 +73,8 @@
       bind:edges
       fitView
       proOptions={{ hideAttribution: true }}
-      ondragover={onDragOver} ondrop={onDrop}
+      ondragover={onDragOver}
+      ondrop={onDrop}
     >
       <Controls position="bottom-right" />
       <Background class="!bg-input" />
