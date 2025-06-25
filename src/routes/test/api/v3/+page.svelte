@@ -251,7 +251,7 @@
           const initPacket = {
             id: "Init",
             code_lang: "keras",
-            code: blockData
+            project: blockData
           };
 
           socket!.send(JSON.stringify(initPacket));
@@ -377,8 +377,7 @@
 
     // 예제 블록 추가
     addBlock("input");
-    addBlock("conv_2d");
-    addBlock("flatten");
+    addBlock("dense");
     addBlock("dense");
   });
 </script>
