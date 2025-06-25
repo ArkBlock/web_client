@@ -513,7 +513,7 @@
           ×
         </button>
       </div>
-      
+
       <!-- 모달 내용 -->
       <div class="rounded-lg border bg-gray-50 p-4">
         <pre class="text-sm whitespace-pre-wrap">{modalContent}</pre>
