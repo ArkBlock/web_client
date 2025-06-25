@@ -244,7 +244,7 @@
       socket.onopen = function (event) {
         clearTimeout(initTimer);
         modalContent = "✅ 웹소켓 연결 성공\n🚀 블록 데이터 전송 중...";
-        
+
         // 자동으로 블록 데이터 전송
         try {
           const blockData = generateBlockJSON();
@@ -290,7 +290,7 @@
         if (!modalContent.includes("🎉 학습 완료!")) {
           modalContent += `\n\n🔌 웹소켓 연결 종료 - ${closeReason}`;
         }
-        
+
         console.log("WebSocket 연결 종료:", event);
       };
 
@@ -299,7 +299,6 @@
         isTraining = false;
         console.error("WebSocket 오류:", error);
       };
-
     } catch (error) {
       modalContent = `❌ 웹소켓 초기화 오류: ${error}`;
       isTraining = false;
@@ -353,7 +352,7 @@
           `최종 검증 손실: ${finalValLoss?.toFixed(4) || "N/A"}\n` +
           `최종 검증 정확도: ${finalValAcc?.toFixed(4) || "N/A"}\n\n` +
           `📈 에포크별 상세 결과:\n${epochDetails}`;
-        
+
         isTraining = false;
         break;
 
@@ -420,7 +419,7 @@
           <div class="flex items-center justify-between">
             <span class="font-medium">{blockTemplates[block.type]?.title || block.type}</span>
             <button
-              class="text-red-500 hover:text-red-700 text-xl font-bold"
+              class="text-xl font-bold text-red-500 hover:text-red-700"
               onclick={(e) => {
                 e.stopPropagation();
                 removeBlock(block.id);
@@ -506,28 +505,27 @@
 
 <!-- 모달창 -->
 {#if showModal}
-  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+  <div class="bg-opacity-50 fixed inset-0 z-50 flex items-center justify-center bg-black">
     <div class="relative max-h-[80vh] w-full max-w-lg overflow-auto rounded-lg bg-white p-6">
       <!-- 모달 헤더 -->
       <div class="mb-4 flex items-center justify-between">
         <h3 class="text-lg font-semibold">학습 진행 상황</h3>
-        <button
-          class="text-gray-500 hover:text-gray-700 text-2xl font-bold"
-          onclick={closeModal}
-        >
+        <button class="text-2xl font-bold text-gray-500 hover:text-gray-700" onclick={closeModal}>
           ×
         </button>
       </div>
-      
+
       <!-- 모달 내용 -->
       <div class="rounded-lg border bg-gray-50 p-4">
         <pre class="text-sm whitespace-pre-wrap">{modalContent}</pre>
       </div>
-      
+
       <!-- 로딩 인디케이터 -->
       {#if isTraining}
         <div class="mt-4 flex items-center justify-center">
-          <div class="h-8 w-8 animate-spin rounded-full border-4 border-blue-500 border-t-transparent"></div>
+          <div
+            class="h-8 w-8 animate-spin rounded-full border-4 border-blue-500 border-t-transparent"
+          ></div>
           <span class="ml-2 text-sm text-gray-600">처리 중...</span>
         </div>
       {/if}

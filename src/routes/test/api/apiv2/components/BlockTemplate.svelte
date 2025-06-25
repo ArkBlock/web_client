@@ -1,7 +1,7 @@
 <!-- 블록템플릿UI -->
- <script lang="ts">
-  import { BLOCK_TEMPLATES } from '../lib/constants/blockTemplates.js';
-  
+<script lang="ts">
+  import { BLOCK_TEMPLATES } from "../lib/constants/blockTemplates.js";
+
   export let onAddBlock: (type: string) => void;
   export let onClearAllBlocks: () => void;
 </script>
@@ -11,14 +11,14 @@
   <div class="flex flex-wrap gap-2">
     {#each Object.entries(BLOCK_TEMPLATES) as [type, template]}
       <button
-        class="rounded bg-blue-500 px-4 py-2 text-white hover:bg-blue-600 transition-colors"
+        class="rounded bg-blue-500 px-4 py-2 text-white transition-colors hover:bg-blue-600"
         on:click={() => onAddBlock(type)}
       >
         {template.title}
       </button>
     {/each}
     <button
-      class="rounded bg-red-500 px-4 py-2 text-white hover:bg-red-600 transition-colors"
+      class="rounded bg-red-500 px-4 py-2 text-white transition-colors hover:bg-red-600"
       on:click={onClearAllBlocks}
     >
       🗑️ 모두 삭제

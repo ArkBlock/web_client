@@ -13,7 +13,7 @@
     x: number;
     y: number;
     options: Record<string, any>;
-    }
+  }
 
   interface Connection {
     from: number;
@@ -74,20 +74,20 @@
 
   // ============= 3. 블록 템플릿 =============
   const blockTemplates: Record<
-  string,
-  {
+    string,
+    {
       title: string;
-      options: Record< 
-      string, 
-      {
-        type: string;
-        default: any;
-        label: string;
-        options?: string[];
-        step?: number;
-        min?: number;
-        max?: number;
-      }
+      options: Record<
+        string,
+        {
+          type: string;
+          default: any;
+          label: string;
+          options?: string[];
+          step?: number;
+          min?: number;
+          max?: number;
+        }
       >;
     }
   > = {

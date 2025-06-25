@@ -1,7 +1,7 @@
 /**
  * 블록 템플릿UI
  */
-import type { BlockTemplate } from '../types.js';
+import type { BlockTemplate } from "../types.js";
 
 export const BLOCK_TEMPLATES: Record<string, BlockTemplate> = {
   input: {

@@ -1,7 +1,7 @@
 /**
  * 유틸리티
  */
-import type { ProgressData } from './types.js';
+import type { ProgressData } from "./types.js";
 
 export function formatDuration(ms: number): string {
   if (ms < 1000) return `${ms}ms`;

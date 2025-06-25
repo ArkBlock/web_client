@@ -1,5 +1,5 @@
 // 웹소켓 통신 로직
-import type { AppState, ProgressData, EndData } from '../types.js';
+import type { AppState, ProgressData, EndData } from "../types.js";
 
 export class WebSocketService {
   private static WS_URL = "wss://api-dev.bit41.net/ws/train";
@@ -12,8 +12,8 @@ export class WebSocketService {
 
     try {
       state.apiResponse = "웹소켓 연결 중...";
-      state.trainingStatus = 'waiting';
-      
+      state.trainingStatus = "waiting";
+
       const newSocket = new WebSocket(this.WS_URL);
 
       const initTimer = setTimeout(() => {
@@ -44,11 +44,14 @@ export class WebSocketService {
         clearTimeout(initTimer);
         state.isConnected = false;
         state.runId = null;
-        state.trainingStatus = 'waiting';
+        state.trainingStatus = "waiting";
 
-        const closeReason = event.code === 1000 ? "정상 종료" :
-                           event.code === 1006 ? "비정상 종료 (서버 연결 실패)" :
-                           `종료 코드: ${event.code}`;
+        const closeReason =
+          event.code === 1000
+            ? "정상 종료"
+            : event.code === 1006
+              ? "비정상 종료 (서버 연결 실패)"
+              : `종료 코드: ${event.code}`;
 
         state.apiResponse = `웹소켓 연결 종료 - ${closeReason}`;
         console.log("WebSocket 연결 종료:", event);
@@ -56,14 +59,14 @@ export class WebSocketService {
 
       newSocket.onerror = (error) => {
         state.isConnected = false;
-        state.trainingStatus = 'error';
+        state.trainingStatus = "error";
         state.apiResponse = "웹소켓 연결 오류 - 서버 상태를 확인해주세요";
         console.error("WebSocket 오류:", error);
       };
 
       state.socket = newSocket;
     } catch (error) {
-      state.trainingStatus = 'error';
+      state.trainingStatus = "error";
       state.apiResponse = `웹소켓 초기화 오류: ${error}`;
       console.error("WebSocket 초기화 오류:", error);
     }
@@ -75,7 +78,7 @@ export class WebSocketService {
       state.socket = null;
       state.isConnected = false;
       state.runId = null;
-      state.trainingStatus = 'waiting';
+      state.trainingStatus = "waiting";
       state.currentProgress = null;
       state.finalResults = null;
       state.apiResponse = "웹소켓 연결 해제됨";
@@ -96,13 +99,13 @@ export class WebSocketService {
       };
 
       state.socket.send(JSON.stringify(initPacket));
-      state.trainingStatus = 'initializing';
+      state.trainingStatus = "initializing";
       state.currentProgress = null;
       state.finalResults = null;
       state.apiResponse = "블록 데이터 전송됨 - 학습 시작 요청 전송";
       console.log("전송된 블록 데이터:", blockData);
     } catch (error) {
-      state.trainingStatus = 'error';
+      state.trainingStatus = "error";
       state.apiResponse = `블록 전송 오류: ${error}`;
     }
   }
@@ -113,18 +116,18 @@ export class WebSocketService {
     switch (data.id) {
       case "InitAck":
         state.runId = data.run_id;
-        state.trainingStatus = 'initializing';
+        state.trainingStatus = "initializing";
         state.apiResponse = `학습 초기화 완료 (Run ID: ${data.run_id})`;
         break;
 
       case "ProgressAck":
-        state.trainingStatus = 'training';
+        state.trainingStatus = "training";
         state.currentProgress = data as ProgressData;
         state.apiResponse = `학습 진행 중... 에포크 ${data.epochs}/${data.total_epochs}`;
         break;
 
       case "EndAck":
-        state.trainingStatus = 'completed';
+        state.trainingStatus = "completed";
         state.finalResults = data as EndData;
         state.apiResponse = `학습 완료! 총 소요 시간: ${(data.duration / 1000).toFixed(2)}초`;
         break;

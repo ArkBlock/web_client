@@ -1,6 +1,6 @@
 // 블록 로직
-import { BLOCK_TEMPLATES } from '../constants/blockTemplates.js';
-import type { Block, AppState } from '../types.js';
+import { BLOCK_TEMPLATES } from "../constants/blockTemplates.js";
+import type { Block, AppState } from "../types.js";
 
 export class BlockService {
   static addBlock(state: AppState, type: string): void {
@@ -27,9 +27,9 @@ export class BlockService {
   }
 
   static removeBlock(state: AppState, id: number): void {
-    state.blocks = state.blocks.filter(b => b.id !== id);
-    state.connections = state.connections.filter(c => c.from !== id && c.to !== id);
-    
+    state.blocks = state.blocks.filter((b) => b.id !== id);
+    state.connections = state.connections.filter((c) => c.from !== id && c.to !== id);
+
     if (state.selectedBlock?.id === id) {
       state.selectedBlock = null;
     }
@@ -46,13 +46,18 @@ export class BlockService {
     state.blockCounter = 0;
   }
 
-  static generateBlockJSON(blocks: Block[], optimizer: string, lossFunction: string, metrics: string) {
+  static generateBlockJSON(
+    blocks: Block[],
+    optimizer: string,
+    lossFunction: string,
+    metrics: string
+  ) {
     if (blocks.length === 0) {
       throw new Error("생성할 블록이 없습니다");
     }
 
-    const inputBlocks = blocks.filter(b => b.type === "input");
-    const layerBlocks = blocks.filter(b => b.type !== "input");
+    const inputBlocks = blocks.filter((b) => b.type === "input");
+    const layerBlocks = blocks.filter((b) => b.type !== "input");
 
     if (inputBlocks.length === 0) {
       throw new Error("입력 블록이 필요합니다");
@@ -64,34 +69,34 @@ export class BlockService {
 
     return {
       version: 1,
-      inputs: inputBlocks.map(block => ({
+      inputs: inputBlocks.map((block) => ({
         id: parseInt(block.options.dataset_id) || 1
       })),
-      layers: layerBlocks.map(block => {
+      layers: layerBlocks.map((block) => {
         const layer = {
           id: block.id,
           type: block.type,
           options: {} as Record<string, any>
         };
 
-        Object.keys(block.options).forEach(key => {
-            let value = block.options[key];
+        Object.keys(block.options).forEach((key) => {
+          let value = block.options[key];
 
-            if (["kernel_size", "pool_size", "strides"].includes(key)) {
-                if (typeof value === "string" && value.includes(",")) {
-                value = value.split(",").map((s: string) => parseInt(s.trim()));
-                }
+          if (["kernel_size", "pool_size", "strides"].includes(key)) {
+            if (typeof value === "string" && value.includes(",")) {
+              value = value.split(",").map((s: string) => parseInt(s.trim()));
             }
+          }
 
-            if (["filters", "units"].includes(key)) {
-                value = parseInt(value) || null;
-            }
+          if (["filters", "units"].includes(key)) {
+            value = parseInt(value) || null;
+          }
 
-            if (key === "activation" && value === "none") {
-                value = null;
-            }
+          if (key === "activation" && value === "none") {
+            value = null;
+          }
 
-            layer.options[key] = value;
+          layer.options[key] = value;
         });
 
         return layer;
@@ -109,8 +114,8 @@ export class BlockService {
       return "생성할 블록이 없습니다";
     }
 
-    const inputBlocks = blocks.filter(b => b.type === "input");
-    const layerBlocks = blocks.filter(b => b.type !== "input");
+    const inputBlocks = blocks.filter((b) => b.type === "input");
+    const layerBlocks = blocks.filter((b) => b.type !== "input");
 
     if (inputBlocks.length === 0) {
       return "입력 블록이 필요합니다";

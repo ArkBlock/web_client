@@ -1,12 +1,12 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import ConnectionStatus from './components/ConnectionStatus.svelte';
-  import TrainingProgress from './components/TrainingProgress.svelte';
-  import BlockTemplate from './components/BlockTemplate.svelte';
-  import BlockList from './components/BlockList.svelte';
-  import { BlockService } from './lib/services/blockService.js';
-  import { WebSocketService } from './lib/services/websocketService.js';
-  import type { AppState, Block } from './lib/types.js';
+  import ConnectionStatus from "./components/ConnectionStatus.svelte";
+  import TrainingProgress from "./components/TrainingProgress.svelte";
+  import BlockTemplate from "./components/BlockTemplate.svelte";
+  import BlockList from "./components/BlockList.svelte";
+  import { BlockService } from "./lib/services/blockService.js";
+  import { WebSocketService } from "./lib/services/websocketService.js";
+  import type { AppState, Block } from "./lib/types.js";
 
   // ============= 상태 변수들 =============
   let state: AppState = {
@@ -17,7 +17,7 @@
     isConnected: false,
     socket: null,
     apiResponse: "",
-    trainingStatus: 'waiting',
+    trainingStatus: "waiting",
     currentProgress: null,
     finalResults: null,
     runId: null
@@ -30,11 +30,11 @@
   let showDetailedMetrics = false;
 
   // ============= Reactive Declarations =============
-  $: isTrainingInProgress = state.trainingStatus === 'training';
+  $: isTrainingInProgress = state.trainingStatus === "training";
   $: canSendBlocks = state.isConnected && !isTrainingInProgress;
   $: hasBlocks = state.blocks.length > 0;
-  $: inputBlocks = state.blocks.filter(b => b.type === 'input');
-  $: layerBlocks = state.blocks.filter(b => b.type !== 'input');
+  $: inputBlocks = state.blocks.filter((b) => b.type === "input");
+  $: layerBlocks = state.blocks.filter((b) => b.type !== "input");
   $: validationError = BlockService.validateBlocks(state.blocks);
   $: jsonPreview = hasBlocks ? getJSONPreview() : "블록을 추가해주세요";
 
@@ -71,7 +71,12 @@
 
   function handleSendBlocks() {
     try {
-      const blockData = BlockService.generateBlockJSON(state.blocks, optimizer, lossFunction, metrics);
+      const blockData = BlockService.generateBlockJSON(
+        state.blocks,
+        optimizer,
+        lossFunction,
+        metrics
+      );
       WebSocketService.sendBlocks(state, blockData);
       state = state; // 반응성 트리거
     } catch (error) {
@@ -91,7 +96,12 @@
 
   function getJSONPreview(): string {
     try {
-      const blockData = BlockService.generateBlockJSON(state.blocks, optimizer, lossFunction, metrics);
+      const blockData = BlockService.generateBlockJSON(
+        state.blocks,
+        optimizer,
+        lossFunction,
+        metrics
+      );
       return JSON.stringify(blockData, null, 2);
     } catch (error) {
       return `오류: ${error}`;
@@ -101,7 +111,7 @@
   // ============= 라이프사이클 =============
   onMount(() => {
     console.log("컴포넌트 초기화 완료");
-    
+
     // 예제 블록 추가
     handleAddBlock("input");
     handleAddBlock("conv_2d");
@@ -110,36 +120,30 @@
   });
 </script>
 
-<div class="container mx-auto p-4 max-w-7xl">
+<div class="container mx-auto max-w-7xl p-4">
   <h1 class="mb-6 text-3xl font-bold">🧠 딥러닝 블록 코딩 & 실시간 학습 모니터링</h1>
 
   <!-- 연결 상태 및 학습 상태 -->
-  <ConnectionStatus 
-    isConnected={state.isConnected} 
-    runId={state.runId} 
-    trainingStatus={state.trainingStatus} 
+  <ConnectionStatus
+    isConnected={state.isConnected}
+    runId={state.runId}
+    trainingStatus={state.trainingStatus}
   />
 
   <!-- 실시간 학습 진행도 -->
-  <TrainingProgress 
-    currentProgress={state.currentProgress} 
-    bind:showDetailedMetrics 
-  />
+  <TrainingProgress currentProgress={state.currentProgress} bind:showDetailedMetrics />
 
   <!-- 블록 템플릿 -->
-  <BlockTemplate 
-    onAddBlock={handleAddBlock} 
-    onClearAllBlocks={handleClearAllBlocks} 
-  />
+  <BlockTemplate onAddBlock={handleAddBlock} onClearAllBlocks={handleClearAllBlocks} />
 
   <!-- 현재 블록 목록 -->
-  <BlockList 
-    blocks={state.blocks} 
-    selectedBlock={state.selectedBlock} 
-    onSelectBlock={handleSelectBlock} 
-    onRemoveBlock={handleRemoveBlock} 
+  <BlockList
+    blocks={state.blocks}
+    selectedBlock={state.selectedBlock}
+    onSelectBlock={handleSelectBlock}
+    onRemoveBlock={handleRemoveBlock}
   />
-  
+
   <!-- 설정 -->
   <div class="mb-6 rounded-lg border p-4">
     <h2 class="mb-3 text-xl font-semibold">⚙️ 학습 설정</h2>
@@ -170,7 +174,7 @@
     <h2 class="mb-3 text-xl font-semibold">🚀 WebSocket API 제어</h2>
     <div class="flex flex-wrap gap-3">
       <button
-        class="rounded bg-blue-500 px-4 py-2 text-white hover:bg-blue-600 disabled:opacity-50 transition-colors"
+        class="rounded bg-blue-500 px-4 py-2 text-white transition-colors hover:bg-blue-600 disabled:opacity-50"
         on:click={handleConnectWebSocket}
         disabled={state.isConnected}
       >
@@ -178,7 +182,7 @@
       </button>
 
       <button
-        class="rounded bg-red-500 px-4 py-2 text-white hover:bg-red-600 disabled:opacity-50 transition-colors"
+        class="rounded bg-red-500 px-4 py-2 text-white transition-colors hover:bg-red-600 disabled:opacity-50"
         on:click={handleDisconnectWebSocket}
         disabled={!state.isConnected}
       >
@@ -186,14 +190,14 @@
       </button>
 
       <button
-        class="rounded bg-gray-500 px-4 py-2 text-white hover:bg-gray-600 transition-colors"
+        class="rounded bg-gray-500 px-4 py-2 text-white transition-colors hover:bg-gray-600"
         on:click={handlePreviewJSON}
       >
         📋 JSON 미리보기
       </button>
 
       <button
-        class="rounded bg-green-500 px-4 py-2 text-white hover:bg-green-600 disabled:opacity-50 transition-colors"
+        class="rounded bg-green-500 px-4 py-2 text-white transition-colors hover:bg-green-600 disabled:opacity-50"
         on:click={handleSendBlocks}
         disabled={!canSendBlocks}
       >
@@ -214,7 +218,7 @@
   <div class="mb-6">
     <h2 class="mb-3 text-xl font-semibold">📄 생성된 JSON 구조</h2>
     <div class="rounded-lg border bg-gray-100 p-4">
-      <pre class="overflow-auto text-sm whitespace-pre-wrap max-h-96">{jsonPreview}</pre>
+      <pre class="max-h-96 overflow-auto text-sm whitespace-pre-wrap">{jsonPreview}</pre>
     </div>
   </div>
 </div>

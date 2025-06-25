@@ -1,6 +1,6 @@
 /**
  * 1. 타입 정의
-*/
+ */
 export interface Block {
   id: number;
   type: string;
@@ -35,19 +35,22 @@ export interface EndData {
   val_acc: number[];
 }
 
-export type TrainingStatus = 'waiting' | 'initializing' | 'training' | 'completed' | 'error';
+export type TrainingStatus = "waiting" | "initializing" | "training" | "completed" | "error";
 
 export interface BlockTemplate {
   title: string;
-  options: Record<string, {
-    type: string;
-    default: any;
-    label: string;
-    options?: string[];
-    step?: number;
-    min?: number;
-    max?: number;
-  }>;
+  options: Record<
+    string,
+    {
+      type: string;
+      default: any;
+      label: string;
+      options?: string[];
+      step?: number;
+      min?: number;
+      max?: number;
+    }
+  >;
 }
 
 export interface AppState {
