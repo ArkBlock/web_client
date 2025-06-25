@@ -12,12 +12,12 @@
 
   const type = useDnD();
 
-  const onDragStart = (event: DragEvent, nodeType: string) => {
+  const onDragStart = (event: DragEvent, blockType: string) => {
     if (!event.dataTransfer) {
       return null;
     }
 
-    type.current = nodeType;
+    type.current = blockType;
 
     event.dataTransfer.effectAllowed = "move";
   };
@@ -28,7 +28,7 @@
 
   <Sidebar.Content>
     <Sidebar.Group>
-      <Sidebar.GroupLabel>레이어</Sidebar.GroupLabel>
+      <Sidebar.GroupLabel class="mb-4 text-lg">레이어</Sidebar.GroupLabel>
       <Sidebar.GroupContent>
         <Sidebar.Menu>
           {#each layerBlocks as block (block.type)}
@@ -37,7 +37,7 @@
                 {#snippet child({ props })}
                   <div
                     draggable={true}
-                    on:dragstart={(event) => onDragStart(event, "default")}
+                    on:dragstart={(event) => onDragStart(event, block.type)}
                     {...props}
                     class={cn(props.class as string, "border-2 border-black bg-[#ddd] px-12 py-8")}
                   >
