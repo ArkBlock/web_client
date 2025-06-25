@@ -13,7 +13,7 @@
     x: number;
     y: number;
     options: Record<string, any>;
-    }
+  }
 
   interface Connection {
     from: number;
