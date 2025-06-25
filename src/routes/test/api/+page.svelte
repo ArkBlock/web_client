@@ -1,6 +1,4 @@
-<!-- +page.svelte - 완전한 REST API & JSON 전송 예제 
-테스트 버전 1
--->
+<!-- +page.svelte - 학습하기 버튼과 모달창 시스템 -->
 <script lang="ts">
   import { onMount } from "svelte";
 
@@ -33,10 +31,10 @@
   let selectedBlock: Block | null = null;
   let blockCounter = 0;
 
-  // API 관련 상태
-  let isConnected = false;
-  let isLoading = false;
-  let apiResponse = "";
+  // 모달 및 학습 관련 상태
+  let showModal = false;
+  let isTraining = false;
+  let modalContent = "";
   let socket: WebSocket | null = null;
   let runId: string | null = null;
 
@@ -214,54 +212,55 @@
     return codeJson;
   }
 
-  // ============= WebSocket 통신 전용 =============
-  async function sendBlocksToServer() {
-    if (!socket || socket.readyState !== WebSocket.OPEN) {
-      apiResponse = "먼저 웹소켓에 연결해주세요";
-      return;
-    }
-
+  // ============= 학습 시작 함수 =============
+  async function startTraining() {
+    // 블록 유효성 검사
     try {
-      const blockData = generateBlockJSON();
-
-      const initPacket = {
-        id: "Init",
-        code_lang: "keras",
-        code: JSON.stringify(blockData)
-      };
-
-      socket.send(JSON.stringify(initPacket));
-      apiResponse = "블록 데이터 전송됨 - 학습 시작 요청 전송";
-      console.log("전송된 블록 데이터:", blockData);
+      generateBlockJSON(); // 유효성 검사용
     } catch (error) {
-      apiResponse = `블록 전송 오류: ${(error as Error).message}`;
-    }
-  }
-
-  // ============= WebSocket 통신 =============
-  function connectWebSocket() {
-    if (socket && socket.readyState === WebSocket.OPEN) {
-      apiResponse = "이미 웹소켓에 연결되어 있습니다";
+      alert(`❌ 블록 구성 오류: ${(error as Error).message}`);
       return;
     }
 
+    // 모달 열기 및 상태 초기화
+    showModal = true;
+    isTraining = true;
+    modalContent = "🔄 웹소켓 연결 중...";
+    runId = null;
+
     try {
-      apiResponse = "웹소켓 연결 중...";
+      // 웹소켓 연결
       socket = new WebSocket(WS_URL);
 
       // 30초 타임아웃 설정
       const initTimer = setTimeout(() => {
         if (socket && socket.readyState !== WebSocket.CLOSED) {
-          apiResponse = "30초 내에 연결이 완료되지 않아 종료합니다";
+          modalContent = "❌ 30초 내에 연결이 완료되지 않아 종료합니다";
           socket.close();
+          isTraining = false;
         }
       }, 30000);
 
       socket.onopen = function (event) {
         clearTimeout(initTimer);
-        isConnected = true;
-        apiResponse = "웹소켓 연결 성공 - 블록 데이터를 전송할 수 있습니다";
-        console.log("WebSocket 연결 성공");
+        modalContent = "✅ 웹소켓 연결 성공\n🚀 블록 데이터 전송 중...";
+        
+        // 자동으로 블록 데이터 전송
+        try {
+          const blockData = generateBlockJSON();
+          const initPacket = {
+            id: "Init",
+            code_lang: "keras",
+            code: blockData
+          };
+
+          socket!.send(JSON.stringify(initPacket));
+          modalContent = "✅ 블록 데이터 전송 완료\n⏳ 학습 초기화 대기 중...";
+          console.log("전송된 블록 데이터:", blockData);
+        } catch (error) {
+          modalContent = `❌ 블록 전송 오류: ${(error as Error).message}`;
+          isTraining = false;
+        }
       };
 
       socket.onmessage = function (event) {
@@ -269,15 +268,14 @@
           const data = JSON.parse(event.data);
           handleWebSocketMessage(data);
         } catch (error) {
-          apiResponse = `메시지 파싱 오류: ${error}`;
+          modalContent = `❌ 메시지 파싱 오류: ${error}`;
           console.error("Message parsing error:", error);
         }
       };
 
       socket.onclose = function (event) {
         clearTimeout(initTimer);
-        isConnected = false;
-        runId = null;
+        isTraining = false;
 
         let closeReason = "";
         if (event.code === 1000) {
@@ -288,112 +286,123 @@
           closeReason = `종료 코드: ${event.code}`;
         }
 
-        apiResponse = `웹소켓 연결 종료 - ${closeReason}`;
+        // 학습 완료가 아닌 경우에만 오류 메시지 표시
+        if (!modalContent.includes("🎉 학습 완료!")) {
+          modalContent += `\n\n🔌 웹소켓 연결 종료 - ${closeReason}`;
+        }
+        
         console.log("WebSocket 연결 종료:", event);
       };
 
       socket.onerror = function (error) {
-        isConnected = false;
-        apiResponse = "웹소켓 연결 오류 - 서버 상태를 확인해주세요";
+        modalContent = "❌ 웹소켓 연결 오류 - 서버 상태를 확인해주세요";
+        isTraining = false;
         console.error("WebSocket 오류:", error);
       };
+
     } catch (error) {
-      apiResponse = `웹소켓 초기화 오류: ${error}`;
+      modalContent = `❌ 웹소켓 초기화 오류: ${error}`;
+      isTraining = false;
       console.error("WebSocket 초기화 오류:", error);
     }
   }
 
-  function disconnectWebSocket() {
+  // ============= 모달 닫기 함수 =============
+  function closeModal() {
+    showModal = false;
+    isTraining = false;
+    modalContent = "";
+    runId = null;
+
+    // 웹소켓 연결 해제
     if (socket) {
       socket.close();
       socket = null;
-      isConnected = false;
-      runId = null;
-      apiResponse = "웹소켓 연결 해제됨";
     }
   }
 
+  // ============= 웹소켓 메시지 처리 =============
   function handleWebSocketMessage(data: any) {
     console.log("WebSocket 메시지 수신:", data);
+    console.log("메시지 타입:", data.id);
 
     switch (data.id) {
       case "InitAck":
         runId = data.run_id;
-        apiResponse = `✅ 학습 초기화 완료\nRun ID: ${runId}`;
-        break;
-
-      case "ProgressAck":
-        const currentEpoch = data.epochs;
-        const totalEpochs = data.total_epochs;
-        const currentBatch = data.batches[currentEpoch - 1] || 0;
-        const totalBatches = data.total_batches;
-        const loss = data.loss[currentEpoch - 1];
-        const acc = data.acc[currentEpoch - 1];
-        const valLoss = data.val_loss[currentEpoch - 1];
-        const valAcc = data.val_acc[currentEpoch - 1];
-
-        apiResponse =
-          `📊 학습 진행 중...\n` +
-          `에포크: ${currentEpoch}/${totalEpochs}\n` +
-          `배치: ${currentBatch}/${totalBatches}\n` +
-          `손실: ${loss?.toFixed(4) || "N/A"}\n` +
-          `정확도: ${acc?.toFixed(4) || "N/A"}\n` +
-          `검증 손실: ${valLoss?.toFixed(4) || "N/A"}\n` +
-          `검증 정확도: ${valAcc?.toFixed(4) || "N/A"}`;
+        modalContent = `✅ 학습 초기화 완료\n🆔 Run ID: ${runId}\n⏳ 학습 진행 중...`;
         break;
 
       case "EndAck":
-        const finalLoss = data.loss[data.loss.length - 1];
-        const finalAcc = data.acc[data.acc.length - 1];
-        const finalValLoss = data.val_loss[data.val_loss.length - 1];
-        const finalValAcc = data.val_acc[data.val_acc.length - 1];
+        console.log("EndAck 상세 데이터:", data);
+        console.log("duration:", data.duration);
+        console.log("loss 배열:", data.loss);
+        console.log("acc 배열:", data.acc);
+        console.log("val_loss 배열:", data.val_loss);
+        console.log("val_acc 배열:", data.val_acc);
 
-        apiResponse =
-          `🎉 학습 완료!\n` +
-          `총 시간: ${data.duration}ms\n` +
-          `최종 손실: ${finalLoss?.toFixed(4) || "N/A"}\n` +
-          `최종 정확도: ${finalAcc?.toFixed(4) || "N/A"}\n` +
-          `최종 검증 손실: ${finalValLoss?.toFixed(4) || "N/A"}\n` +
-          `최종 검증 정확도: ${finalValAcc?.toFixed(4) || "N/A"}`;
+        // 데이터 존재 여부 확인
+        const hasLoss = data.loss && Array.isArray(data.loss) && data.loss.length > 0;
+        const hasAcc = data.acc && Array.isArray(data.acc) && data.acc.length > 0;
+        const hasValLoss = data.val_loss && Array.isArray(data.val_loss) && data.val_loss.length > 0;
+        const hasValAcc = data.val_acc && Array.isArray(data.val_acc) && data.val_acc.length > 0;
+
+        console.log("데이터 존재 여부 - loss:", hasLoss, "acc:", hasAcc, "val_loss:", hasValLoss, "val_acc:", hasValAcc);
+
+        // 최종 값 계산
+        const finalLoss = hasLoss ? data.loss[data.loss.length - 1] : null;
+        const finalAcc = hasAcc ? data.acc[data.acc.length - 1] : null;
+        const finalValLoss = hasValLoss ? data.val_loss[data.val_loss.length - 1] : null;
+        const finalValAcc = hasValAcc ? data.val_acc[data.val_acc.length - 1] : null;
+
+        console.log("최종 값들 - finalLoss:", finalLoss, "finalAcc:", finalAcc, "finalValLoss:", finalValLoss, "finalValAcc:", finalValAcc);
+
+        // 에포크별 결과 표시
+        let epochDetails = "";
+        if (hasLoss) {
+          const maxLength = Math.max(
+            data.loss?.length || 0,
+            data.acc?.length || 0,
+            data.val_loss?.length || 0,
+            data.val_acc?.length || 0
+          );
+
+          for (let i = 0; i < maxLength; i++) {
+            const epochLoss = data.loss?.[i];
+            const epochAcc = data.acc?.[i];
+            const epochValLoss = data.val_loss?.[i];
+            const epochValAcc = data.val_acc?.[i];
+
+            epochDetails += `에포크 ${i + 1}: `;
+            epochDetails += `손실=${epochLoss !== undefined ? epochLoss.toFixed(4) : "N/A"}, `;
+            epochDetails += `정확도=${epochAcc !== undefined ? epochAcc.toFixed(4) : "N/A"}, `;
+            epochDetails += `검증손실=${epochValLoss !== undefined ? epochValLoss.toFixed(4) : "N/A"}, `;
+            epochDetails += `검증정확도=${epochValAcc !== undefined ? epochValAcc.toFixed(4) : "N/A"}\n`;
+          }
+        } else {
+          epochDetails = "에포크 데이터를 찾을 수 없습니다.\n";
+        }
+
+        // 원본 데이터 표시 (디버깅용)
+        const rawDataDisplay = `\n🔍 원본 데이터:\n${JSON.stringify(data, null, 2)}\n\n`;
+
+        modalContent =
+          `🎉 학습 완료!\n\n` +
+          `🆔 Run ID: ${runId}\n\n` +
+          `⏱️ 총 소요 시간: ${data.duration || "N/A"}ms\n\n` +
+          `📊 최종 결과:\n` +
+          `최종 손실: ${finalLoss !== null ? finalLoss.toFixed(4) : "N/A"}\n` +
+          `최종 정확도: ${finalAcc !== null ? finalAcc.toFixed(4) : "N/A"}\n` +
+          `최종 검증 손실: ${finalValLoss !== null ? finalValLoss.toFixed(4) : "N/A"}\n` +
+          `최종 검증 정확도: ${finalValAcc !== null ? finalValAcc.toFixed(4) : "N/A"}\n\n` +
+          `📈 에포크별 상세 결과:\n${epochDetails}` +
+          rawDataDisplay;
+        
+        isTraining = false;
         break;
 
       default:
-        apiResponse = `❓ 알 수 없는 메시지: ${data.id}`;
-    }
-  }
-
-  // ============= API 요청 함수들 =============
-  function validateBlocks(): string | null {
-    if (blocks.length === 0) {
-      return "생성할 블록이 없습니다";
-    }
-
-    const inputBlocks = blocks.filter((b) => b.type === "input");
-    const layerBlocks = blocks.filter((b) => b.type !== "input");
-
-    if (inputBlocks.length === 0) {
-      return "입력 블록이 필요합니다";
-    }
-
-    if (layerBlocks.length === 0) {
-      return "최소 하나의 레이어 블록이 필요합니다";
-    }
-
-    return null;
-  }
-
-  function previewJSON() {
-    const error = validateBlocks();
-    if (error) {
-      apiResponse = `❌ 검증 오류: ${error}`;
-      return;
-    }
-
-    try {
-      const blockData = generateBlockJSON();
-      apiResponse = `📋 JSON 미리보기:\n${JSON.stringify(blockData, null, 2)}`;
-    } catch (error) {
-      apiResponse = `❌ JSON 생성 오류: ${(error as Error).message}`;
+        console.log("알 수 없는 메시지 타입:", data.id);
+        modalContent += `\n\n❓ 알 수 없는 메시지: ${data.id}`;
     }
   }
 
@@ -421,24 +430,7 @@
 
 <!-- ============= HTML 템플릿 ============= -->
 <div class="container mx-auto p-4">
-  <h1 class="mb-6 text-3xl font-bold">블록 기반 WebSocket API & JSON 전송 시스템</h1>
-
-  <!-- 연결 상태 표시 -->
-  <div
-    class="mb-4 rounded-lg border p-4 {isConnected
-      ? 'border-green-300 bg-green-50'
-      : 'border-gray-300 bg-gray-50'}"
-  >
-    <div class="flex items-center gap-4">
-      <div class="flex items-center gap-2">
-        <div class="h-3 w-3 rounded-full {isConnected ? 'bg-green-500' : 'bg-red-500'}"></div>
-        <span>웹소켓: {isConnected ? "연결됨" : "연결 안됨"}</span>
-      </div>
-      {#if runId}
-        <span class="text-sm text-gray-600">Run ID: {runId}</span>
-      {/if}
-    </div>
-  </div>
+  <h1 class="mb-6 text-3xl font-bold">블록 기반 머신러닝 학습 시스템</h1>
 
   <!-- 블록 템플릿 -->
   <div class="mb-6">
@@ -471,14 +463,14 @@
         >
           <div class="flex items-center justify-between">
             <span class="font-medium">{blockTemplates[block.type]?.title || block.type}</span>
-            <!-- svelte-ignore a11y_consider_explicit_label -->
             <button
-              class="text-red-500 hover:text-red-700"
+              class="text-red-500 hover:text-red-700 text-xl font-bold"
               onclick={(e) => {
                 e.stopPropagation();
                 removeBlock(block.id);
               }}
             >
+              ×
             </button>
           </div>
           <div class="mt-1 text-sm text-gray-600">
@@ -536,52 +528,15 @@
     </div>
   </div>
 
-  <!-- API 제어 버튼 -->
-  <div class="mb-6">
-    <h2 class="mb-3 text-xl font-semibold">WebSocket API 통신</h2>
-    <div class="flex flex-wrap gap-3">
-      <!-- WebSocket 연결 -->
-      <button
-        class="rounded bg-blue-500 px-4 py-2 text-white hover:bg-blue-600 disabled:opacity-50"
-        onclick={connectWebSocket}
-        disabled={isConnected}
-      >
-        🔌 웹소켓 연결
-      </button>
-
-      <button
-        class="rounded bg-red-500 px-4 py-2 text-white hover:bg-red-600 disabled:opacity-50"
-        onclick={disconnectWebSocket}
-        disabled={!isConnected}
-      >
-        🔌 웹소켓 해제
-      </button>
-
-      <!-- JSON 미리보기 -->
-      <button
-        class="rounded bg-gray-500 px-4 py-2 text-white hover:bg-gray-600"
-        onclick={previewJSON}
-      >
-        📋 JSON 미리보기
-      </button>
-
-      <!-- 블록 전송 및 학습 시작 -->
-      <button
-        class="rounded bg-green-500 px-4 py-2 text-white hover:bg-green-600 disabled:opacity-50"
-        onclick={sendBlocksToServer}
-        disabled={!isConnected || isLoading}
-      >
-        🚀 블록 전송 & 학습 시작
-      </button>
-    </div>
-  </div>
-
-  <!-- API 응답 표시 -->
-  <div class="mb-6">
-    <h2 class="mb-3 text-xl font-semibold">API 응답</h2>
-    <div class="rounded-lg border bg-gray-100 p-4">
-      <pre class="text-sm whitespace-pre-wrap">{apiResponse || "응답 대기 중..."}</pre>
-    </div>
+  <!-- 학습하기 버튼 -->
+  <div class="mb-6 text-center">
+    <button
+      class="rounded-lg bg-green-500 px-8 py-4 text-xl font-bold text-white hover:bg-green-600 disabled:opacity-50"
+      onclick={startTraining}
+      disabled={isTraining}
+    >
+      {isTraining ? "🔄 학습 중..." : "🚀 학습하기"}
+    </button>
   </div>
 
   <!-- 생성된 JSON 미리보기 -->
@@ -592,3 +547,34 @@
     </div>
   </div>
 </div>
+
+<!-- 모달창 -->
+{#if showModal}
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+    <div class="relative max-h-[80vh] w-full max-w-lg overflow-auto rounded-lg bg-white p-6">
+      <!-- 모달 헤더 -->
+      <div class="mb-4 flex items-center justify-between">
+        <h3 class="text-lg font-semibold">학습 진행 상황</h3>
+        <button
+          class="text-gray-500 hover:text-gray-700 text-2xl font-bold"
+          onclick={closeModal}
+        >
+          ×
+        </button>
+      </div>
+      
+      <!-- 모달 내용 -->
+      <div class="rounded-lg border bg-gray-50 p-4">
+        <pre class="text-sm whitespace-pre-wrap">{modalContent}</pre>
+      </div>
+      
+      <!-- 로딩 인디케이터 -->
+      {#if isTraining}
+        <div class="mt-4 flex items-center justify-center">
+          <div class="h-8 w-8 animate-spin rounded-full border-4 border-blue-500 border-t-transparent"></div>
+          <span class="ml-2 text-sm text-gray-600">처리 중...</span>
+        </div>
+      {/if}
+    </div>
+  </div>
+{/if}
