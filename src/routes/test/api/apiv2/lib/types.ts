@@ -6,6 +6,7 @@ export interface Block {
   type: string;
   x: number;
   y: number;
+  // eslint-disable-next-line
   options: Record<string, any>;
 }
 
@@ -43,6 +44,7 @@ export interface BlockTemplate {
     string,
     {
       type: string;
+      // eslint-disable-next-line
       default: any;
       label: string;
       options?: string[];

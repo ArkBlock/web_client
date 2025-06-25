@@ -12,7 +12,7 @@
 <div class="mb-6">
   <h2 class="mb-3 text-xl font-semibold">📦 현재 블록 ({blocks.length}개)</h2>
   <div class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-    {#each blocks as block}
+    {#each blocks as block (block.id)}
       <div
         class="cursor-pointer rounded-lg border p-3 transition-colors hover:bg-gray-50 {selectedBlock?.id ===
         block.id

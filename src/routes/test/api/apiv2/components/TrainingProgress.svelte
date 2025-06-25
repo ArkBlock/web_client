@@ -105,6 +105,7 @@
             </tr>
           </thead>
           <tbody>
+            <!-- eslint-disable -->
             {#each Array(currentProgress.total_epochs) as _, i}
               <tr class={i < currentProgress.epochs ? "bg-white" : "bg-gray-50"}>
                 <td class="border border-gray-300 px-2 py-1 text-center">{i + 1}</td>

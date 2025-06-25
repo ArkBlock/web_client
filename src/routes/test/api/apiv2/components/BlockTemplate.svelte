@@ -9,7 +9,7 @@
 <div class="mb-6">
   <h2 class="mb-3 text-xl font-semibold">🧩 블록 템플릿</h2>
   <div class="flex flex-wrap gap-2">
-    {#each Object.entries(BLOCK_TEMPLATES) as [type, template]}
+    {#each Object.entries(BLOCK_TEMPLATES) as [type, template] (template.title)}
       <button
         class="rounded bg-blue-500 px-4 py-2 text-white transition-colors hover:bg-blue-600"
         on:click={() => onAddBlock(type)}

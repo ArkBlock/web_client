@@ -76,6 +76,7 @@ export class BlockService {
         const layer = {
           id: block.id,
           type: block.type,
+          // eslint-disable-next-line
           options: {} as Record<string, any>
         };
 

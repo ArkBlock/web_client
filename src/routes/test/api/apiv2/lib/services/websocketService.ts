@@ -85,6 +85,7 @@ export class WebSocketService {
     }
   }
 
+  // eslint-disable-next-line
   static sendBlocks(state: AppState, blockData: any): void {
     if (!state.socket || state.socket.readyState !== WebSocket.OPEN) {
       state.apiResponse = "먼저 웹소켓에 연결해주세요";
@@ -110,6 +111,7 @@ export class WebSocketService {
     }
   }
 
+  // eslint-disable-next-line
   private static handleMessage(state: AppState, data: any): void {
     console.log("WebSocket 메시지 수신:", data);
 

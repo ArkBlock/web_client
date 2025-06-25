@@ -33,8 +33,8 @@
   $: isTrainingInProgress = state.trainingStatus === "training";
   $: canSendBlocks = state.isConnected && !isTrainingInProgress;
   $: hasBlocks = state.blocks.length > 0;
-  $: inputBlocks = state.blocks.filter((b) => b.type === "input");
-  $: layerBlocks = state.blocks.filter((b) => b.type !== "input");
+  // $: inputBlocks = state.blocks.filter((b) => b.type === "input");
+  // $: layerBlocks = state.blocks.filter((b) => b.type !== "input");
   $: validationError = BlockService.validateBlocks(state.blocks);
   $: jsonPreview = hasBlocks ? getJSONPreview() : "블록을 추가해주세요";
 
