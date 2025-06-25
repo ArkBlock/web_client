@@ -226,7 +226,7 @@
 
       const initPacket = {
         id: "Init",
-        code_lang: "Keras",
+        code_lang: "keras",
         code: JSON.stringify(blockData)
       };
 
