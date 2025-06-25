@@ -18,12 +18,12 @@
     to: number;
   }
 
-  interface APIResponse {
-    success: boolean;
-    data?: any;
-    error?: string;
-    run_id?: string;
-  }
+  // interface APIResponse {
+  //   success: boolean;
+  //   data?: any;
+  //   error?: string;
+  //   run_id?: string;
+  // }
 
   // ============= 상태 변수 =============
   let blocks: Block[] = [];
@@ -513,7 +513,7 @@
           ×
         </button>
       </div>
-
+      
       <!-- 모달 내용 -->
       <div class="rounded-lg border bg-gray-50 p-4">
         <pre class="text-sm whitespace-pre-wrap">{modalContent}</pre>
