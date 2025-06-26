@@ -30,7 +30,7 @@
   let modalContent = "";
   let socket: WebSocket | null = null;
   let runId: string | null = null;
-  
+
   // 시각화를 위한 추가 상태
   let currentPhase = "connecting"; // connecting, training, completed, error
   let progressData: any = null;
@@ -206,7 +206,7 @@
         batch_size: batchSize
       }
     };
-    
+
     return codeJson;
   }
 
@@ -278,7 +278,7 @@
 
       socket.onclose = function (event) {
         clearTimeout(initTimer);
-        
+
         if (currentPhase !== "completed" && currentPhase !== "error") {
           currentPhase = "error";
           let closeReason = "";
@@ -291,7 +291,7 @@
           }
           modalContent = closeReason;
         }
-        
+
         isTraining = false;
         console.log("WebSocket 연결 종료:", event);
       };
@@ -340,24 +340,27 @@
       case "ProgressAck":
         currentPhase = "training";
         progressData = data;
-        
+
         // 히스토리에 현재 진행 상황 추가 (중복 방지)
         const currentEpoch = data.epochs;
         const currentBatch = data.batches[currentEpoch - 1] || 0;
         const historyKey = `${currentEpoch}-${currentBatch}`;
-        
-        if (!trainingHistory.some(h => h.key === historyKey)) {
-          trainingHistory = [...trainingHistory, {
-            key: historyKey,
-            epoch: currentEpoch,
-            batch: currentBatch,
-            totalBatches: data.total_batches,
-            loss: data.loss[currentEpoch - 1],
-            acc: data.acc[currentEpoch - 1],
-            val_loss: data.val_loss[currentEpoch - 1],
-            val_acc: data.val_acc[currentEpoch - 1],
-            timestamp: Date.now()
-          }];
+
+        if (!trainingHistory.some((h) => h.key === historyKey)) {
+          trainingHistory = [
+            ...trainingHistory,
+            {
+              key: historyKey,
+              epoch: currentEpoch,
+              batch: currentBatch,
+              totalBatches: data.total_batches,
+              loss: data.loss[currentEpoch - 1],
+              acc: data.acc[currentEpoch - 1],
+              val_loss: data.val_loss[currentEpoch - 1],
+              val_acc: data.val_acc[currentEpoch - 1],
+              timestamp: Date.now()
+            }
+          ];
         }
         break;
 
@@ -381,13 +384,20 @@
 
   // ============= 시각화 헬퍼 함수 (수정됨) =============
   function calculateOverallProgress() {
-    if (!progressData || !progressData.epochs || !progressData.total_epochs || !progressData.batches || !progressData.total_batches) {
+    if (
+      !progressData ||
+      !progressData.epochs ||
+      !progressData.total_epochs ||
+      !progressData.batches ||
+      !progressData.total_batches
+    ) {
       return 0;
     }
     const { epochs, total_epochs, batches, total_batches } = progressData;
     const completedEpochs = Math.max(0, epochs - 1);
     const currentBatch = batches[epochs - 1] || 0;
-    const totalProgress = ((completedEpochs * total_batches + currentBatch) / (total_epochs * total_batches)) * 100;
+    const totalProgress =
+      ((completedEpochs * total_batches + currentBatch) / (total_epochs * total_batches)) * 100;
     return Math.min(100, Math.max(0, totalProgress));
   }
 
@@ -399,35 +409,43 @@
   }
 
   function getEstimatedTimeRemaining() {
-    if (!progressData || !progressData.epochs || !progressData.total_epochs || !progressData.batches || !progressData.total_batches) {
+    if (
+      !progressData ||
+      !progressData.epochs ||
+      !progressData.total_epochs ||
+      !progressData.batches ||
+      !progressData.total_batches
+    ) {
       return "N/A";
     }
-    
+
     const { epochs, total_epochs, batches, total_batches, batch_per_mean_durations } = progressData;
     const currentEpoch = epochs;
     const currentBatch = batches[currentEpoch - 1] || 0;
-    const batchMeanDuration = (batch_per_mean_durations && batch_per_mean_durations[currentEpoch - 1]) || 5;
-    
+    const batchMeanDuration =
+      (batch_per_mean_durations && batch_per_mean_durations[currentEpoch - 1]) || 5;
+
     const remainingBatchesInCurrentEpoch = Math.max(0, total_batches - currentBatch);
     const remainingCompleteEpochs = Math.max(0, total_epochs - currentEpoch);
-    const totalRemainingBatches = remainingBatchesInCurrentEpoch + (remainingCompleteEpochs * total_batches);
-    
+    const totalRemainingBatches =
+      remainingBatchesInCurrentEpoch + remainingCompleteEpochs * total_batches;
+
     return formatTime(totalRemainingBatches * batchMeanDuration);
   }
 
   // 안전한 값 가져오기 헬퍼 함수
   function safeGetValue(value: any, defaultValue: any = null) {
-    return (value !== null && value !== undefined) ? value : defaultValue;
+    return value !== null && value !== undefined ? value : defaultValue;
   }
 
   function safeFormatPercentage(value: any): string {
     const numValue = safeGetValue(value);
-    return numValue !== null ? (numValue * 100).toFixed(2) + '%' : 'N/A';
+    return numValue !== null ? (numValue * 100).toFixed(2) + "%" : "N/A";
   }
 
   function safeFormatNumber(value: any, decimals: number = 4): string {
     const numValue = safeGetValue(value);
-    return numValue !== null ? numValue.toFixed(decimals) : 'N/A';
+    return numValue !== null ? numValue.toFixed(decimals) : "N/A";
   }
 
   // JSON 미리보기를 위한 함수
@@ -574,82 +592,114 @@
 <!-- 시각화 모달창 -->
 {#if showModal}
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm">
-    <div class="relative max-h-[90vh] w-full max-w-4xl mx-4 overflow-hidden rounded-2xl bg-white shadow-2xl border border-gray-200">
-      
+    <div
+      class="relative mx-4 max-h-[90vh] w-full max-w-4xl overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl"
+    >
       <!-- 모달 헤더 -->
-      <div class="flex items-center justify-between p-6 border-b border-gray-100 bg-gradient-to-r from-blue-50 to-indigo-50">
+      <div
+        class="flex items-center justify-between border-b border-gray-100 bg-gradient-to-r from-blue-50 to-indigo-50 p-6"
+      >
         <div class="flex items-center space-x-3">
           {#if currentPhase === "connecting"}
-            <div class="w-3 h-3 bg-yellow-500 rounded-full animate-pulse"></div>
+            <div class="h-3 w-3 animate-pulse rounded-full bg-yellow-500"></div>
             <h3 class="text-xl font-semibold text-gray-800">연결 중...</h3>
           {:else if currentPhase === "training"}
-            <div class="w-3 h-3 bg-blue-500 rounded-full animate-pulse"></div>
+            <div class="h-3 w-3 animate-pulse rounded-full bg-blue-500"></div>
             <h3 class="text-xl font-semibold text-gray-800">학습 진행 중</h3>
           {:else if currentPhase === "completed"}
-            <div class="w-3 h-3 bg-green-500 rounded-full"></div>
+            <div class="h-3 w-3 rounded-full bg-green-500"></div>
             <h3 class="text-xl font-semibold text-gray-800">학습 완료</h3>
           {:else if currentPhase === "error"}
-            <div class="w-3 h-3 bg-red-500 rounded-full"></div>
+            <div class="h-3 w-3 rounded-full bg-red-500"></div>
             <h3 class="text-xl font-semibold text-gray-800">오류 발생</h3>
           {/if}
         </div>
         <!-- svelte-ignore a11y_consider_explicit_label -->
-        <button 
-          class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 hover:text-gray-700 transition-colors duration-200" 
+        <button
+          class="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-500 transition-colors duration-200 hover:bg-gray-200 hover:text-gray-700"
           onclick={closeModal}
         >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M6 18L18 6M6 6l12 12"
+            ></path>
           </svg>
         </button>
       </div>
 
       <!-- 모달 내용 -->
-      <div class="p-6 max-h-[70vh] overflow-auto">
-        
+      <div class="max-h-[70vh] overflow-auto p-6">
         {#if currentPhase === "connecting"}
           <!-- 연결 중 화면 -->
-          <div class="text-center py-12">
-            <div class="inline-flex items-center justify-center w-16 h-16 bg-blue-100 rounded-full mb-4">
-              <div class="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+          <div class="py-12 text-center">
+            <div
+              class="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-blue-100"
+            >
+              <div
+                class="h-8 w-8 animate-spin rounded-full border-2 border-blue-500 border-t-transparent"
+              ></div>
             </div>
-            <h4 class="text-lg font-semibold text-gray-800 mb-2">서버에 연결 중...</h4>
+            <h4 class="mb-2 text-lg font-semibold text-gray-800">서버에 연결 중...</h4>
             <p class="text-gray-600">잠시만 기다려주세요</p>
           </div>
-
         {:else if currentPhase === "training" && progressData}
           <!-- 학습 진행 중 화면 -->
           <div class="space-y-6">
-            
             <!-- Run ID -->
             {#if runId}
-              <div class="bg-gray-50 rounded-lg p-4">
-                <p class="text-sm text-gray-600">Run ID: <span class="font-mono font-semibold">{runId}</span></p>
+              <div class="rounded-lg bg-gray-50 p-4">
+                <p class="text-sm text-gray-600">
+                  Run ID: <span class="font-mono font-semibold">{runId}</span>
+                </p>
               </div>
             {/if}
 
             <!-- 전체 진행률 -->
-            <div class="bg-white rounded-xl border border-gray-200 p-6">
-              <div class="flex items-center justify-between mb-4">
+            <div class="rounded-xl border border-gray-200 bg-white p-6">
+              <div class="mb-4 flex items-center justify-between">
                 <h4 class="text-lg font-semibold text-gray-800">📊 전체 진행률</h4>
-                <span class="text-2xl font-bold text-blue-600">{safeFormatNumber(calculateOverallProgress(), 1)}%</span>
+                <span class="text-2xl font-bold text-blue-600"
+                  >{safeFormatNumber(calculateOverallProgress(), 1)}%</span
+                >
               </div>
-              <div class="w-full bg-gray-200 rounded-full h-3 mb-4">
-                <div class="bg-blue-500 h-3 rounded-full transition-all duration-300" style="width: {calculateOverallProgress()}%"></div>
+              <div class="mb-4 h-3 w-full rounded-full bg-gray-200">
+                <div
+                  class="h-3 rounded-full bg-blue-500 transition-all duration-300"
+                  style="width: {calculateOverallProgress()}%"
+                ></div>
               </div>
               <div class="grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <p class="text-gray-600">에포크: <span class="font-semibold">{safeGetValue(progressData?.epochs, 0)}/{safeGetValue(progressData?.total_epochs, 0)}</span></p>
+                  <p class="text-gray-600">
+                    에포크: <span class="font-semibold"
+                      >{safeGetValue(progressData?.epochs, 0)}/{safeGetValue(
+                        progressData?.total_epochs,
+                        0
+                      )}</span
+                    >
+                  </p>
                 </div>
                 <div>
-                  <p class="text-gray-600">배치: <span class="font-semibold">{safeGetValue(progressData?.batches?.[progressData?.epochs - 1], 0)}/{safeGetValue(progressData?.total_batches, 0)}</span></p>
+                  <p class="text-gray-600">
+                    배치: <span class="font-semibold"
+                      >{safeGetValue(
+                        progressData?.batches?.[progressData?.epochs - 1],
+                        0
+                      )}/{safeGetValue(progressData?.total_batches, 0)}</span
+                    >
+                  </p>
                 </div>
               </div>
             </div>
 
             <!-- 현재 성능 지표 -->
             <div class="grid grid-cols-2 gap-4">
-              <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl border border-blue-200 p-4">
+              <div
+                class="rounded-xl border border-blue-200 bg-gradient-to-br from-blue-50 to-blue-100 p-4"
+              >
                 <div class="flex items-center justify-between">
                   <div>
                     <p class="text-sm font-medium text-blue-600">훈련 정확도</p>
@@ -657,15 +707,27 @@
                       {safeFormatPercentage(progressData?.acc?.[progressData?.epochs - 1])}
                     </p>
                   </div>
-                  <div class="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
-                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                  <div class="flex h-10 w-10 items-center justify-center rounded-full bg-blue-500">
+                    <svg
+                      class="h-5 w-5 text-white"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                      ></path>
                     </svg>
                   </div>
                 </div>
               </div>
 
-              <div class="bg-gradient-to-br from-green-50 to-green-100 rounded-xl border border-green-200 p-4">
+              <div
+                class="rounded-xl border border-green-200 bg-gradient-to-br from-green-50 to-green-100 p-4"
+              >
                 <div class="flex items-center justify-between">
                   <div>
                     <p class="text-sm font-medium text-green-600">검증 정확도</p>
@@ -673,15 +735,27 @@
                       {safeFormatPercentage(progressData?.val_acc?.[progressData?.epochs - 1])}
                     </p>
                   </div>
-                  <div class="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center">
-                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                  <div class="flex h-10 w-10 items-center justify-center rounded-full bg-green-500">
+                    <svg
+                      class="h-5 w-5 text-white"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M5 13l4 4L19 7"
+                      ></path>
                     </svg>
                   </div>
                 </div>
               </div>
 
-              <div class="bg-gradient-to-br from-red-50 to-red-100 rounded-xl border border-red-200 p-4">
+              <div
+                class="rounded-xl border border-red-200 bg-gradient-to-br from-red-50 to-red-100 p-4"
+              >
                 <div class="flex items-center justify-between">
                   <div>
                     <p class="text-sm font-medium text-red-600">훈련 손실</p>
@@ -689,23 +763,45 @@
                       {safeFormatNumber(progressData?.loss?.[progressData?.epochs - 1])}
                     </p>
                   </div>
-                  <div class="w-10 h-10 bg-red-500 rounded-full flex items-center justify-center">
-                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"></path>
+                  <div class="flex h-10 w-10 items-center justify-center rounded-full bg-red-500">
+                    <svg
+                      class="h-5 w-5 text-white"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"
+                      ></path>
                     </svg>
                   </div>
                 </div>
               </div>
 
-              <div class="bg-gradient-to-br from-amber-50 to-amber-100 rounded-xl border border-amber-200 p-4">
+              <div
+                class="rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50 to-amber-100 p-4"
+              >
                 <div class="flex items-center justify-between">
                   <div>
                     <p class="text-sm font-medium text-amber-600">예상 남은 시간</p>
                     <p class="text-xl font-bold text-amber-900">{getEstimatedTimeRemaining()}</p>
                   </div>
-                  <div class="w-10 h-10 bg-amber-500 rounded-full flex items-center justify-center">
-                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                  <div class="flex h-10 w-10 items-center justify-center rounded-full bg-amber-500">
+                    <svg
+                      class="h-5 w-5 text-white"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                      ></path>
                     </svg>
                   </div>
                 </div>
@@ -713,18 +809,18 @@
             </div>
 
             <!-- 에포크별 성능 차트 (간단한 바 차트) -->
-            <div class="bg-white rounded-xl border border-gray-200 p-6">
-              <h4 class="text-lg font-semibold mb-4 text-gray-800">📈 에포크별 정확도 변화</h4>
-              <div class="flex items-end space-x-2 h-32">
+            <div class="rounded-xl border border-gray-200 bg-white p-6">
+              <h4 class="mb-4 text-lg font-semibold text-gray-800">📈 에포크별 정확도 변화</h4>
+              <div class="flex h-32 items-end space-x-2">
                 {#each Array(safeGetValue(progressData?.epochs, 0)) as _, i}
                   {@const accValue = safeGetValue(progressData?.acc?.[i])}
                   {#if accValue !== null}
-                    <div class="flex flex-col items-center flex-1">
-                      <div 
-                        class="w-full bg-blue-500 rounded-t transition-all duration-300"
+                    <div class="flex flex-1 flex-col items-center">
+                      <div
+                        class="w-full rounded-t bg-blue-500 transition-all duration-300"
                         style="height: {Math.max(1, accValue * 100)}%"
                       ></div>
-                      <span class="text-xs text-gray-600 mt-1">E{i + 1}</span>
+                      <span class="mt-1 text-xs text-gray-600">E{i + 1}</span>
                     </div>
                   {/if}
                 {/each}
@@ -732,63 +828,89 @@
             </div>
 
             <!-- 실시간 로그 -->
-            <div class="bg-gray-900 rounded-xl p-4 text-green-400 font-mono text-sm max-h-40 overflow-y-auto">
+            <div
+              class="max-h-40 overflow-y-auto rounded-xl bg-gray-900 p-4 font-mono text-sm text-green-400"
+            >
               <div class="mb-2 text-gray-500">실시간 학습 로그:</div>
               {#each trainingHistory.slice(-5) as history}
                 <div class="mb-1">
-                  [{new Date(history.timestamp).toLocaleTimeString()}] 
-                  E{history.epoch} B{history.batch}/{history.totalBatches} - 
-                  loss: {safeFormatNumber(history.loss)}, 
-                  acc: {safeFormatPercentage(history.acc)}
+                  [{new Date(history.timestamp).toLocaleTimeString()}] E{history.epoch} B{history.batch}/{history.totalBatches}
+                  - loss: {safeFormatNumber(history.loss)}, acc: {safeFormatPercentage(history.acc)}
                 </div>
               {/each}
             </div>
           </div>
-
         {:else if currentPhase === "completed" && progressData}
           <!-- 학습 완료 화면 -->
-          <div class="text-center py-8">
-            <div class="inline-flex items-center justify-center w-16 h-16 bg-green-100 rounded-full mb-4">
-              <svg class="w-8 h-8 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+          <div class="py-8 text-center">
+            <div
+              class="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-green-100"
+            >
+              <svg
+                class="h-8 w-8 text-green-500"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M5 13l4 4L19 7"
+                ></path>
               </svg>
             </div>
-            <h4 class="text-2xl font-bold text-gray-800 mb-2">🎉 학습 완료!</h4>
-            <p class="text-gray-600 mb-6">모든 에포크가 성공적으로 완료되었습니다</p>
-            
+            <h4 class="mb-2 text-2xl font-bold text-gray-800">🎉 학습 완료!</h4>
+            <p class="mb-6 text-gray-600">모든 에포크가 성공적으로 완료되었습니다</p>
+
             {#if runId}
-              <div class="bg-gray-50 rounded-lg p-4 mb-6">
-                <p class="text-sm text-gray-600">Run ID: <span class="font-mono font-semibold">{runId}</span></p>
+              <div class="mb-6 rounded-lg bg-gray-50 p-4">
+                <p class="text-sm text-gray-600">
+                  Run ID: <span class="font-mono font-semibold">{runId}</span>
+                </p>
               </div>
             {/if}
 
             <!-- 최종 결과 요약 -->
-            <div class="grid grid-cols-2 gap-4 max-w-md mx-auto">
-              <div class="bg-blue-50 rounded-lg p-4">
-                <p class="text-sm text-blue-600 font-medium">최종 훈련 정확도</p>
+            <div class="mx-auto grid max-w-md grid-cols-2 gap-4">
+              <div class="rounded-lg bg-blue-50 p-4">
+                <p class="text-sm font-medium text-blue-600">최종 훈련 정확도</p>
                 <p class="text-2xl font-bold text-blue-900">
                   {safeFormatPercentage(progressData?.acc?.[progressData?.acc?.length - 1])}
                 </p>
               </div>
-              <div class="bg-green-50 rounded-lg p-4">
-                <p class="text-sm text-green-600 font-medium">최종 검증 정확도</p>
+              <div class="rounded-lg bg-green-50 p-4">
+                <p class="text-sm font-medium text-green-600">최종 검증 정확도</p>
                 <p class="text-2xl font-bold text-green-900">
                   {safeFormatPercentage(progressData?.val_acc?.[progressData?.val_acc?.length - 1])}
                 </p>
               </div>
             </div>
           </div>
-
         {:else if currentPhase === "error"}
           <!-- 오류 화면 -->
-          <div class="text-center py-12">
-            <div class="inline-flex items-center justify-center w-16 h-16 bg-red-100 rounded-full mb-4">
-              <svg class="w-8 h-8 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L6 6M6 6l12 12"></path>
+          <div class="py-12 text-center">
+            <div
+              class="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-red-100"
+            >
+              <svg
+                class="h-8 w-8 text-red-500"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M6 18L6 6M6 6l12 12"
+                ></path>
               </svg>
             </div>
-            <h4 class="text-lg font-semibold text-gray-800 mb-2">❌ 오류 발생</h4>
-            <p class="text-gray-600 bg-red-50 border border-red-200 rounded-lg p-4 max-w-md mx-auto">
+            <h4 class="mb-2 text-lg font-semibold text-gray-800">❌ 오류 발생</h4>
+            <p
+              class="mx-auto max-w-md rounded-lg border border-red-200 bg-red-50 p-4 text-gray-600"
+            >
               {modalContent || "알 수 없는 오류가 발생했습니다"}
             </p>
           </div>
@@ -796,18 +918,22 @@
       </div>
 
       <!-- 하단 버튼 -->
-      <div class="px-6 pb-6 border-t border-gray-100 bg-gray-50/50">
+      <div class="border-t border-gray-100 bg-gray-50/50 px-6 pb-6">
         {#if isTraining}
           <div class="flex items-center justify-center space-x-3 p-4">
             <div class="relative">
-              <div class="h-6 w-6 animate-spin rounded-full border-2 border-blue-200 border-t-blue-500"></div>
-              <div class="absolute inset-0 h-6 w-6 animate-ping rounded-full border border-blue-300 opacity-20"></div>
+              <div
+                class="h-6 w-6 animate-spin rounded-full border-2 border-blue-200 border-t-blue-500"
+              ></div>
+              <div
+                class="absolute inset-0 h-6 w-6 animate-ping rounded-full border border-blue-300 opacity-20"
+              ></div>
             </div>
             <span class="text-sm font-medium text-blue-700">학습 진행 중...</span>
           </div>
         {:else}
-          <button 
-            class="w-full bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white font-medium py-3 px-4 rounded-xl transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98]"
+          <button
+            class="w-full transform rounded-xl bg-gradient-to-r from-blue-500 to-indigo-600 px-4 py-3 font-medium text-white transition-all duration-200 hover:scale-[1.02] hover:from-blue-600 hover:to-indigo-700 active:scale-[0.98]"
             onclick={closeModal}
           >
             확인
