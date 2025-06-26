@@ -1,4 +1,6 @@
-<!-- +page.svelte - 시각화 모달이 포함된 학습 시스템 (오류 수정) -->
+<!-- +page.svelte - 시각화 모달이 포함된 학습 시스템 
+시각화 모달이 포함2 
+-->
 <script lang="ts">
   import { onMount } from "svelte";
 
