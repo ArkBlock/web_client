@@ -10,5 +10,10 @@
       <li><a class="underline" href="/test/api/v5">v5</a></li>
     </ul>
   </li>
-  <li><a class="underline" href="/test/block">SvelteFlow 블록 코딩 UI 관련 테스트</a></li>
+
+  <li class="mt-8"><a class="underline" href="/test/ui">UI 관련 테스트</a></li>
+
+  <li class="mt-8">
+    <a class="underline" href="/test/block">SvelteFlow 블록 코딩 UI 관련 테스트</a>
+  </li>
 </ul>
