@@ -511,7 +511,7 @@
 
 <!-- 모달창 -->
 {#if showModal}
-  <div class="bg-opacity-50 fixed inset-0 z-50 flex items-center justify-center bg-black">
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-white/15 backdrop-blur-sm">
     <div class="relative max-h-[80vh] w-full max-w-lg overflow-auto rounded-lg bg-white p-6">
       <!-- 모달 헤더 -->
       <div class="mb-4 flex items-center justify-between">
