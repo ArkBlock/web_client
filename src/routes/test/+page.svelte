@@ -10,6 +10,7 @@
       <li><a class="underline" href="/test/api/v5">v5</a></li>
       <li><a class="underline" href="/test/api/v6">v6</a></li>
       <li><a class="underline" href="/test/api/v7">v7</a></li>
+      <li><a class="underline" href="/test/api/v8">v8</a></li>
     </ul>
   </li>
 
