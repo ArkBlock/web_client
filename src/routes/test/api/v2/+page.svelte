@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 0626_[파일 및 코드 정리용] 기본 코드
   import { onMount } from "svelte";
   import ConnectionStatus from "./components/ConnectionStatus.svelte";
   import TrainingProgress from "./components/TrainingProgress.svelte";

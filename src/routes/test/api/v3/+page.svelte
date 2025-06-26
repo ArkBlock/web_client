@@ -1,4 +1,6 @@
-<!-- +page.svelte - 학습하기 버튼과 모달창 시스템 -->
+<!-- +page.svelte - 학습하기 버튼과 모달창 시스템 
+0626_백업용 기본 코드 
+-->
 <script lang="ts">
   import { onMount } from "svelte";
 
