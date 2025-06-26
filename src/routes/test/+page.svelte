@@ -6,6 +6,8 @@
     <ul class="pl-4">
       <li><a class="underline" href="/test/api/v2">v2</a></li>
       <li><a class="underline" href="/test/api/v3">v3</a></li>
+      <li><a class="underline" href="/test/api/v4">v4</a></li>
+      <li><a class="underline" href="/test/api/v5">v5</a></li>
     </ul>
   </li>
   <li><a class="underline" href="/test/block">SvelteFlow 블록 코딩 UI 관련 테스트</a></li>
