@@ -327,7 +327,14 @@
     switch (data.id) {
       case "InitAck":
         runId = data.run_id;
-        modalContent = `✅ 학습 초기화 완료\n🆔 Run ID: ${runId}\n⏳ 학습 진행 중...`;
+        modalContent = `✅ 학습 초기화 완료\n\n🆔 Run ID: ${runId}\n\n⏳ 학습 진행 중...
+        
+        `;
+        break;
+
+      case "ErrorAck":
+        modalContent = `🚫 학습 오류 발생\n\n🆔 Run ID: ${runId}\n\n📜오류 메시지: ${data.message}`;
+        isTraining = false;
         break;
 
       case "EndAck":
