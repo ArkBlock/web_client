@@ -27,8 +27,8 @@ class BlockRune {
     };
 
     // 기본값 설정
-    Object.keys(template.options).forEach((key) => {
-      newBlock.options[key] = template.options[key];
+    Object.keys(template.options).forEach(([key, optionDefinition]) => {
+      newBlock.options[key] = optionDefinition;
     });
 
     this.state.blocks.push(newBlock);

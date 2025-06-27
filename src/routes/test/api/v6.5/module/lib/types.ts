@@ -5,7 +5,7 @@ export interface Block {
   type: string;
   x: number;
   y: number;
-  options: LayerOptions;
+  options: Record<string, string | number | number[] | boolean | null>;
 }
 
 export interface Connection {
@@ -15,12 +15,12 @@ export interface Connection {
 
 export interface BlockTemplate {
   title: string;
-  options: LayerOptions;
+  options: Record<string, BlockOption>;
 }
 
 export interface BlockOption {
   type: string;
-  default: any;
+  default: string | number | boolean | string[] | null;
   label: string;
   options?: string[];
   step?: number;
@@ -67,13 +67,33 @@ export interface EndAckData extends WebSocketMessage {
   val_acc: number[];
 }
 
+// JSON 생성 시 사용되는 레이어 옵션 타입 (실제 값만)
+export interface LayerOptions {
+  // Conv2D 레이어 옵션
+  filters?: number;
+  kernel_size?: number[] | string;
+
+  // Dense 레이어 옵션
+  units?: number;
+
+  // Pooling 레이어 옵션
+  pool_size?: number[] | string;
+  strides?: number[] | string;
+
+  // 공통 옵션
+  activation?: string | null;
+}
+
+// 더 유연한 옵션 타입 (필요시 사용)
+export type FlexibleOptions = Record<string, unknown>;
+
 export interface ProjectJSON {
   version: number;
   inputs: Array<{ id: number }>;
   layers: Array<{
     id: number;
     type: string;
-    options: LayerOptions;
+    options: LayerOptions & Record<string, unknown>;
   }>;
   compile: {
     optimizer: string;
@@ -84,16 +104,6 @@ export interface ProjectJSON {
     epochs: number;
     batch_size: number;
   };
-}
-
-export interface LayerOptions {
-  filters?: number;
-  units?: number;
-  kernel_size?: number[] | string;
-  pool_size?: number[] | string;
-  strides?: number[] | string;
-  activation?: string | null;
-  [key: string]: string | number | boolean | null | number[] | undefined;
 }
 
 // Svelte 5 상태 관리를 위한 타입들

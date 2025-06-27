@@ -28,7 +28,7 @@ export function generateBlockJSON(blocks: Block[], config: TrainingConfig): Proj
       const layer = {
         id: block.id,
         type: block.type,
-        options: {} as LayerOptions 
+        options: {} as LayerOptions & Record<string, unknown>
       };
 
       // 각 레이어 타입별 옵션 처리
@@ -52,7 +52,7 @@ export function generateBlockJSON(blocks: Block[], config: TrainingConfig): Proj
           value = null;
         }
 
-        layer.options[key] = value;
+        (layer.options as Record<string, unknown>)[key] = value;
       });
 
       return layer;

@@ -1,6 +1,6 @@
 // src/lib/websocketService.ts - WebSocket 통신 서비스
 
-import type { WebSocketMessage, ProgressData, ProjectJSON, EndAckData  } from "./types.js";
+import type { WebSocketMessage, ProgressData, ProjectJSON, EndAckData } from "./types.js";
 import { modalRune } from "./modalRunes.js";
 
 export class WebSocketService {
@@ -81,7 +81,7 @@ export class WebSocketService {
 
     switch (data.id) {
       case "InitAck":
-        modalRune.setRunId(data.id); // ***************************
+        modalRune.setRunId(data.run_id as string);
         modalRune.setBaseContent(`✅ 학습 초기화 완료\n\n🆔 Run ID: ${data.run_id}\n\n`);
         modalRune.setEpochInfo("⏳ 학습 진행 중...\n");
         break;
