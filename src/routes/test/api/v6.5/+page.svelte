@@ -33,9 +33,9 @@
   let socket: WebSocket | null = null;
   let runId: string | null = null;
 
-    // 현재 학습 진행 상황만 저장하는 변수들
-    let baseModalContent = ""; // 기본 정보 (Run ID, 상태 등)
-    let currentEpochInfo = ""; // 현재 에포크 진행 정보
+  // 현재 학습 진행 상황만 저장하는 변수들
+  let baseModalContent = ""; // 기본 정보 (Run ID, 상태 등)
+  let currentEpochInfo = ""; // 현재 에포크 진행 정보
 
   // 기본 설정값
   let optimizer = "adam";
@@ -310,8 +310,8 @@
     showModal = false;
     isTraining = false;
     modalContent = "";
-    baseModalContent = "";  // **************************
-    currentEpochInfo = "";  // **************************
+    baseModalContent = ""; // **************************
+    currentEpochInfo = ""; // **************************
     runId = null;
 
     // 웹소켓 연결 해제
@@ -331,80 +331,81 @@
         baseModalContent = `✅ 학습 초기화 완료\n\n🆔 Run ID: ${runId}\n\n`;
         currentEpochInfo = "⏳ 학습 진행 중...\n";
         updateModalContent();
-      break;
+        break;
 
       case "ProgressAck":
-      const { epoch, total_epochs, batches, total_batches, loss, acc, val_loss, val_acc } = data;
-      const currentEpoch = epoch;
-      const currentBatch = batches?.[currentEpoch - 1] ?? "N/A";
-      
-      // 현재 에포크의 훈련 결과
-      const currentLoss = loss?.[currentEpoch - 1]?.toFixed(4) ?? "N/A";
-      const currentAcc = acc?.[currentEpoch - 1]?.toFixed(4) ?? "N/A";
-      
-      // 검증 결과는 완료된 에포크에서 가져오기 (현재 에포크가 null이면 이전 에포크에서)
-      let validationEpoch = currentEpoch - 1;
-      let validationLoss = "N/A";
-      let validationAcc = "N/A";
-      
-      // 완료된 에포크 중에서 검증 값이 있는 마지막 에포크를 찾기
-      for (let i = currentEpoch - 1; i >= 0; i--) {
-        if (val_loss?.[i] !== null && val_loss?.[i] !== undefined) {
-          validationLoss = val_loss[i].toFixed(4);
-          validationAcc = val_acc?.[i]?.toFixed(4) ?? "N/A";
-          validationEpoch = i + 1;
-          break;
+        const { epoch, total_epochs, batches, total_batches, loss, acc, val_loss, val_acc } = data;
+        const currentEpoch = epoch;
+        const currentBatch = batches?.[currentEpoch - 1] ?? "N/A";
+
+        // 현재 에포크의 훈련 결과
+        const currentLoss = loss?.[currentEpoch - 1]?.toFixed(4) ?? "N/A";
+        const currentAcc = acc?.[currentEpoch - 1]?.toFixed(4) ?? "N/A";
+
+        // 검증 결과는 완료된 에포크에서 가져오기 (현재 에포크가 null이면 이전 에포크에서)
+        let validationEpoch = currentEpoch - 1;
+        let validationLoss = "N/A";
+        let validationAcc = "N/A";
+
+        // 완료된 에포크 중에서 검증 값이 있는 마지막 에포크를 찾기
+        for (let i = currentEpoch - 1; i >= 0; i--) {
+          if (val_loss?.[i] !== null && val_loss?.[i] !== undefined) {
+            validationLoss = val_loss[i].toFixed(4);
+            validationAcc = val_acc?.[i]?.toFixed(4) ?? "N/A";
+            validationEpoch = i + 1;
+            break;
+          }
         }
-      }
-      
-      // 현재 에포크 정보만 업데이트 (이전 에포크 결과는 표시하지 않음)
-      currentEpochInfo = `📊 학습 진행 상황:\n` +
-        `에포크: ${currentEpoch}/${total_epochs}\n` +
-        `배치: ${currentBatch}/${total_batches}\n\n` +
-        `📈 현재 에포크 결과:\n` +
-        `  손실: ${currentLoss}\n` +
-        `  정확도: ${currentAcc}\n\n` +
-        `📊 검증 결과 (에포크 ${validationEpoch}):\n` +
-        `  검증 손실: ${validationLoss}\n` +
-        `  검증 정확도: ${validationAcc}`;
-      
-      updateModalContent();
-      break;
 
-    case "ErrorAck":
-      baseModalContent = `🚫 학습 오류 발생\n\n🆔 Run ID: ${runId}\n\n📜오류 메시지: ${data.message}`;
-      currentEpochInfo = "";
-      updateModalContent();
-      isTraining = false;
-      break;
+        // 현재 에포크 정보만 업데이트 (이전 에포크 결과는 표시하지 않음)
+        currentEpochInfo =
+          `📊 학습 진행 상황:\n` +
+          `에포크: ${currentEpoch}/${total_epochs}\n` +
+          `배치: ${currentBatch}/${total_batches}\n\n` +
+          `📈 현재 에포크 결과:\n` +
+          `  손실: ${currentLoss}\n` +
+          `  정확도: ${currentAcc}\n\n` +
+          `📊 검증 결과 (에포크 ${validationEpoch}):\n` +
+          `  검증 손실: ${validationLoss}\n` +
+          `  검증 정확도: ${validationAcc}`;
 
-    case "EndAck":
-      const finalLoss = data.loss[data.loss.length - 1];
-      const finalAcc = data.acc[data.acc.length - 1];
-      const finalValLoss = data.val_loss[data.val_loss.length - 1];
-      const finalValAcc = data.val_acc[data.val_acc.length - 1];
+        updateModalContent();
+        break;
 
-      baseModalContent = 
-        `🎉 학습 완료!\n\n` +
-        `🆔 Run ID: ${runId}\n\n` +
-        `⏱️ 총 소요 시간: ${data.duration}ms\n\n`;
+      case "ErrorAck":
+        baseModalContent = `🚫 학습 오류 발생\n\n🆔 Run ID: ${runId}\n\n📜오류 메시지: ${data.message}`;
+        currentEpochInfo = "";
+        updateModalContent();
+        isTraining = false;
+        break;
 
-      currentEpochInfo = 
-        `🏆 최종 결과:\n` +
-        `  최종 손실: ${finalLoss?.toFixed(4) || "N/A"}\n` +
-        `  최종 정확도: ${finalAcc?.toFixed(4) || "N/A"}\n` +
-        `  최종 검증 손실: ${finalValLoss?.toFixed(4) || "N/A"}\n` +
-        `  최종 검증 정확도: ${finalValAcc?.toFixed(4) || "N/A"}`;
-      
-      updateModalContent();
-      isTraining = false;
-      break;
+      case "EndAck":
+        const finalLoss = data.loss[data.loss.length - 1];
+        const finalAcc = data.acc[data.acc.length - 1];
+        const finalValLoss = data.val_loss[data.val_loss.length - 1];
+        const finalValAcc = data.val_acc[data.val_acc.length - 1];
 
-    default:
-      baseModalContent += `\n\n❓ 알 수 없는 메시지: ${data.id}`;
-      updateModalContent();
+        baseModalContent =
+          `🎉 학습 완료!\n\n` +
+          `🆔 Run ID: ${runId}\n\n` +
+          `⏱️ 총 소요 시간: ${data.duration}ms\n\n`;
+
+        currentEpochInfo =
+          `🏆 최종 결과:\n` +
+          `  최종 손실: ${finalLoss?.toFixed(4) || "N/A"}\n` +
+          `  최종 정확도: ${finalAcc?.toFixed(4) || "N/A"}\n` +
+          `  최종 검증 손실: ${finalValLoss?.toFixed(4) || "N/A"}\n` +
+          `  최종 검증 정확도: ${finalValAcc?.toFixed(4) || "N/A"}`;
+
+        updateModalContent();
+        isTraining = false;
+        break;
+
+      default:
+        baseModalContent += `\n\n❓ 알 수 없는 메시지: ${data.id}`;
+        updateModalContent();
+    }
   }
-}
 
   // ============= 모달 내용 업데이트 함수 =============
   function updateModalContent() {
