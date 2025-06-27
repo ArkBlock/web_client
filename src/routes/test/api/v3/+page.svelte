@@ -243,7 +243,7 @@
         }
       }, 30000);
 
-      socket.onopen = function (event) {
+      socket.onopen = function () {
         clearTimeout(initTimer);
         modalContent = "✅ 웹소켓 연결 성공\n🚀 블록 데이터 전송 중...";
 
@@ -329,9 +329,7 @@
     switch (data.id) {
       case "InitAck":
         runId = data.run_id;
-        modalContent = `✅ 학습 초기화 완료\n\n🆔 Run ID: ${runId}\n\n⏳ 학습 진행 중...
-        
-        `;
+        modalContent = `✅ 학습 초기화 완료\n\n🆔 Run ID: ${runId}\n\n⏳ 학습 진행 중...`;
         break;
 
       case "ErrorAck":

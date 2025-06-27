@@ -20,13 +20,6 @@
     to: number;
   }
 
-  // interface APIResponse {
-  //   success: boolean;
-  //   data?: any;
-  //   error?: string;
-  //   run_id?: string;
-  // }
-
   // ============= 상태 변수 =============
   let blocks: Block[] = [];
   let connections: Connection[] = [];
@@ -40,7 +33,7 @@
   let socket: WebSocket | null = null;
   let runId: string | null = null;
 
-  // 설정값
+  // 기본 설정값
   let optimizer = "adam";
   let lossFunction = "sparse_categorical_crossentropy";
   let metrics = "accuracy";
@@ -333,29 +326,18 @@
         break;
 
       case "ProgressAck":
-        const { epochs, total_epochs, batches, total_batches, loss, acc } = data;
-        const currentEpoch = epochs;
+        const { epoch, total_epochs, batches, total_batches, loss, acc, val_loss, val_acc } = data;
+        const currentEpoch = epoch;
         const currentBatch = batches?.[currentEpoch - 1] ?? "N/A";
         modalContent = `📊 학습 진행 중...\n
         에포크: ${currentEpoch}/${total_epochs}\n
         배치: ${currentBatch}/${total_batches}\n
         손실: ${loss?.[currentEpoch - 1]?.toFixed(4) ?? "N/A"}\n
         정확도: ${acc?.[currentEpoch - 1]?.toFixed(4) ?? "N/A"}\n
+        검증 손실: ${val_loss?.[currentEpoch - 1]?.toFixed(4) ?? "N/A"}\n
+        검증 정확도: ${val_acc?.[currentEpoch - 1]?.toFixed(4) ?? "N/A"}
         `;
         break;
-
-      //   case "ProgressAck":
-      //     const { epochs, total_epochs, batches, total_batches, loss, acc, val_loss, val_acc } = data;
-      //     const currentEpoch = epochs;
-      //     const currentBatch = batches?.[currentEpoch - 1] ?? "N/A";
-      //     modalContent = `📊 학습 진행 중...\n
-      //     에포크: ${currentEpoch}/${total_epochs}\n
-      //     배치: ${currentBatch}/${total_batches}\n
-      //     손실: ${loss?.[currentEpoch - 1]?.toFixed(4) ?? "N/A"}\n
-      //     정확도: ${acc?.[currentEpoch - 1]?.toFixed(4) ?? "N/A"}\n
-      //     검증 손실: ${val_loss?.[currentEpoch - 1]?.toFixed(4) ?? "N/A"}\n
-      //     검증 정확도: ${val_acc?.[currentEpoch - 1]?.toFixed(4) ?? "N/A"}`;
-      //     break;
 
       case "ErrorAck":
         modalContent = `🚫 학습 오류 발생\n\n🆔 Run ID: ${runId}\n\n📜오류 메시지: ${data.message}`;
@@ -375,7 +357,7 @@
         }
 
         modalContent =
-          `🎉 학습 완료!\n\n` +
+          `\t 학습 완료!\n\n` +
           `🆔 Run ID: ${runId}\n\n` +
           `⏱️ 총 소요 시간: ${data.duration}ms\n\n` +
           `📊 최종 결과:\n` +
