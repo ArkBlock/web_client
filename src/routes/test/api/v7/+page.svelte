@@ -476,11 +476,11 @@
   <!-- 간소화된 설정 -->
   <div class="mb-6 rounded-lg border p-4">
     <h2 class="mb-3 text-xl font-semibold">학습 설정</h2>
-    
+
     <!-- 고정된 설정 간략 표시 -->
     <div class="mb-4 rounded-lg bg-gray-50 p-3">
       <p class="text-sm text-gray-600">
-        <span class="font-medium">고정 설정:</span> 
+        <span class="font-medium">고정 설정:</span>
         Adam 옵티마이저, Sparse Categorical Crossentropy 손실함수, Accuracy 메트릭
       </p>
     </div>
