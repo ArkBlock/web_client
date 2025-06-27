@@ -21,6 +21,31 @@
     batchSize: number;
   }
 
+  interface WebSocketMessage {
+    id: string;
+    [key: string]: string | number | boolean | null | undefined | string[] | number[];
+  }
+
+  interface ProgressData extends WebSocketMessage {
+    epoch: number;
+    total_epochs: number;
+    batches: number[];
+    total_batches: number;
+    loss: number[];
+    acc: number[];
+    val_loss: number[];
+    val_acc: number[];
+  }
+
+  interface EndAckData extends WebSocketMessage {
+    run_id: string;
+    duration: number;
+    loss: number[];
+    acc: number[];
+    val_loss: number[];
+    val_acc: number[];
+  }
+
   // ============= Svelte 5 State (runes) =============
   let blocks = $state<Block[]>([]);
   let connections = $state<Connection[]>([]);
@@ -173,7 +198,7 @@
         const layer = {
           id: block.id,
           type: block.type,
-          options: {} as Record<string, any>
+          options: {} as Record<string, string | number | boolean | null | number[]>
         };
 
         // 각 레이어 타입별 옵션 처리
@@ -334,18 +359,21 @@
   }
 
   // ============= 웹소켓 메시지 처리 =============
-  function handleWebSocketMessage(data: any) {
+  function handleWebSocketMessage(data: WebSocketMessage) {
     console.log("WebSocket 메시지 수신:", data);
 
     switch (data.id) {
-      case "InitAck":
-        runId = data.run_id;
+      case "InitAck": {
+        runId = data.run_id as string;
         baseModalContent = `✅ 학습 초기화 완료\n\n🆔 Run ID: ${runId}\n\n`;
         currentEpochInfo = "⏳ 학습 진행 중...\n";
         break;
+      }
 
-      case "ProgressAck":
-        const { epoch, total_epochs, batches, total_batches, loss, acc, val_loss, val_acc } = data;
+      case "ProgressAck": {
+        const progressData = data as ProgressData;
+        const { epoch, total_epochs, batches, total_batches, loss, acc, val_loss, val_acc } =
+          progressData;
         const currentEpoch = epoch;
         const currentBatch = batches?.[currentEpoch - 1] ?? "N/A";
 
@@ -376,23 +404,26 @@
           `  검증 손실: ${validationLoss}\n` +
           `  검증 정확도: ${validationAcc}`;
         break;
+      }
 
-      case "ErrorAck":
+      case "ErrorAck": {
         baseModalContent = `🚫 학습 오류 발생\n\n🆔 Run ID: ${runId}\n\n📜오류 메시지: ${data.message}`;
         currentEpochInfo = "";
         isTraining = false;
         break;
+      }
 
-      case "EndAck":
-        const finalLoss = data.loss[data.loss.length - 1];
-        const finalAcc = data.acc[data.acc.length - 1];
-        const finalValLoss = data.val_loss[data.val_loss.length - 1];
-        const finalValAcc = data.val_acc[data.val_acc.length - 1];
+      case "EndAck": {
+        const endData = data as EndAckData;
+        const finalLoss = endData.loss[endData.loss.length - 1];
+        const finalAcc = endData.acc[endData.acc.length - 1];
+        const finalValLoss = endData.val_loss[endData.val_loss.length - 1];
+        const finalValAcc = endData.val_acc[endData.val_acc.length - 1];
 
         baseModalContent =
           `🎉 학습 완료!\n\n` +
-          `🆔 Run ID: ${runId}\n\n` +
-          `⏱️ 총 소요 시간: ${data.duration}ms\n\n`;
+          `🆔 Run ID: ${endData.run_id}\n\n` +
+          `⏱️ 총 소요 시간: ${endData.duration}ms\n\n`;
 
         currentEpochInfo =
           `🏆 최종 결과:\n` +
@@ -403,9 +434,12 @@
 
         isTraining = false;
         break;
+      }
 
-      default:
+      default: {
         baseModalContent += `\n\n❓ 알 수 없는 메시지: ${data.id}`;
+        break;
+      }
     }
   }
 
