@@ -1,11 +1,11 @@
 <!-- src/routes/+page.svelte - 메인 페이지 (Svelte 5) -->
 <script lang="ts">
   import { onMount } from "svelte";
-  import { blockRune } from "./lib/blockRunes.js";
-  import { modalRune } from "./lib/modalRunes.js";
-  import { WebSocketService } from "./lib/webSocketService.js";
-  import { generateBlockJSON } from "./lib/jsonGenerator.js";
-  import type { TrainingConfig } from "./lib/types.js";
+  import { blockRune } from "./lib/blockRunes.svelte.js";
+  import { modalRune } from "./lib/modalRunes.svelte.js";
+  import { WebSocketService } from "./lib/webSocketService.svelte.js";
+  import { generateBlockJSON } from "./lib/jsonGenerator.svelte.js";
+  import type { TrainingConfig } from "./lib/types.svelte.js";
 
   // 컴포넌트 임포트
   import BlockList from "./components/blockList.svelte";

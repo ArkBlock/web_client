@@ -1,8 +1,8 @@
 <!-- src/lib/JsonPreview.svelte - JSON 미리보기 컴포넌트 (Svelte 5) -->
 <script lang="ts">
-  import { blockRune } from "../lib/blockRunes.js";
-  import { getJSONPreview } from "../lib/jsonGenerator.js";
-  import type { TrainingConfig } from "../lib/types.js";
+  import { blockRune } from "../lib/blockRunes.svelte.js";
+  import { getJSONPreview } from "../lib/jsonGenerator.svelte.js";
+  import type { TrainingConfig } from "../lib/types.svelte.js";
 
   // Props를 $props()로 정의
   let { config }: { config: TrainingConfig } = $props();

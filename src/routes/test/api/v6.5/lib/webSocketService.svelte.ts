@@ -1,7 +1,7 @@
 // src/lib/websocketService.ts - WebSocket 통신 서비스
 
-import type { WebSocketMessage, ProgressData, ProjectJSON, EndAckData } from "./types.js";
-import { modalRune } from "./modalRunes.js";
+import type { WebSocketMessage, ProgressData, ProjectJSON, EndAckData } from "./types.svelte.js";
+import { modalRune } from "./modalRunes.svelte.js";
 
 export class WebSocketService {
   private socket: WebSocket | null = null;

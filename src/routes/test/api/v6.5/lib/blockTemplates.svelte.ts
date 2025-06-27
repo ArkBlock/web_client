@@ -1,6 +1,6 @@
 // src/lib/blockTemplates.ts - 블록 템플릿 정의
 
-import type { BlockTemplate } from "./types.js";
+import type { BlockTemplate } from "./types.svelte.js";
 
 export const blockTemplates: Record<string, BlockTemplate> = {
   input: {
