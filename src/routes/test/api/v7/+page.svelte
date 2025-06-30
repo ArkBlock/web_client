@@ -406,7 +406,7 @@
         break;
       }
 
-      case "ErrorAck": {
+      case "RuntimeErrorAck": {
         baseModalContent = `🚫 학습 오류 발생\n\n🆔 Run ID: ${runId}\n\n📜오류 메시지: ${data.message}`;
         currentEpochInfo = "";
         isTraining = false;
