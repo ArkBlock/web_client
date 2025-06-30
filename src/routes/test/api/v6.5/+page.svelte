@@ -13,8 +13,6 @@
   import TrainingModal from "$lib/components/test/api/v6.5/trainingModal.svelte";
   import JsonPreview from "$lib/components/test/api/v6.5/jsonPreview.svelte";
 
-  /* eslint-disable */
-
   // 학습 설정 - $state로 반응형 상태 관리
   let config = $state<TrainingConfig>({
     epochs: 10,

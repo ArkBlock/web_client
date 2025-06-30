@@ -217,7 +217,6 @@
               </p>
             </div>
           {/if}
-          {/if}
         {/if}
 
         <div class="charts-container">

@@ -86,9 +86,6 @@
     } catch (err) {
       console.error("Failed to parse block info:", err);
     }
-    } catch (err) {
-      console.error("Failed to parse block info:", err);
-    }
   }
   function generateTrainingJSON() {
     const allBlocks = get(blocks);
@@ -184,14 +181,6 @@
     liveTrainingData = {
       status: "connecting",
       message: "서버에 연결 중입니다...",
-      epochs: [],
-      loss: [],
-      acc: [],
-      val_loss: [],
-      val_acc: [],
-      total_time: null,
-      isComplete: false,
-      total_epochs: blockData.fit.epochs
       epochs: [],
       loss: [],
       acc: [],
@@ -357,10 +346,6 @@
       socket &&
       (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)
     ) {
-    if (
-      socket &&
-      (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)
-    ) {
       socket.onclose = null;
       socket.close(1000, "Component destroyed");
     }
@@ -476,10 +461,6 @@
       x: (e.clientX - rect.left - $canvasView.x) / scale,
       y: (e.clientY - rect.top - $canvasView.y) / scale
     };
-    const mouseUpPos = {
-      x: (e.clientX - rect.left - $canvasView.x) / scale,
-      y: (e.clientY - rect.top - $canvasView.y) / scale
-    };
     let bestTarget = null;
     let minDistance = SNAP_DISTANCE / scale;
     for (const block of get(blocks)) {
@@ -502,9 +483,6 @@
     }
     if (bestTarget) {
       const toBlockId = bestTarget.id;
-      const exists = get(connections).some(
-        (c) => c.from === connecting.fromBlockId && c.to === toBlockId
-      );
       const exists = get(connections).some(
         (c) => c.from === connecting.fromBlockId && c.to === toBlockId
       );
@@ -556,10 +534,6 @@
       y: (selectionRect.y - viewY) / scale,
       width: selectionRect.width / scale,
       height: selectionRect.height / scale
-      x: (selectionRect.x - viewX) / scale,
-      y: (selectionRect.y - viewY) / scale,
-      width: selectionRect.width / scale,
-      height: selectionRect.height / scale
     };
     const newSelectedIds = new Set();
     const allBlocks = get(blocks);
@@ -572,12 +546,6 @@
       const blockBottom = block.y + blockHeight;
       const selectionRight = worldSelectionRect.x + worldSelectionRect.width;
       const selectionBottom = worldSelectionRect.y + worldSelectionRect.height;
-      if (
-        worldSelectionRect.x < blockRight &&
-        selectionRight > block.x &&
-        worldSelectionRect.y < blockBottom &&
-        selectionBottom > block.y
-      ) {
       if (
         worldSelectionRect.x < blockRight &&
         selectionRight > block.x &&
@@ -599,16 +567,6 @@
       errorMessages = [];
       showErrorModal = false;
     }
-  }
-  function saveCanvas() {
-    alert("파일 저장함수 아직 미구현");
-  }
-  function loadCanvas() {
-    alert("파일 불러오기 아직 미구현");
-  }
-  function showCode() {
-    generatedCode = "Python 코드 생성 로직이 필요합니다.";
-    isCodeView = true;
   }
   function saveCanvas() {
     alert("파일 저장함수 아직 미구현");
