@@ -1,6 +1,6 @@
 <script>
   // @ts-nocheck
-  import BlockDetailModal from "$lib/components/BlockDetailModal.svelte";
+  import BlockDetailModal from "$lib/components/test/ui/BlockDetailModal.svelte";
 
   let activeCategoryKey = "layer";
   let showDetailModal = false;
