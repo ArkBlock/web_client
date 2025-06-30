@@ -1,5 +1,4 @@
 // src/lib/blockRunes.ts - Svelte 5 runes를 사용한 블록 상태 관리
-
 import type { Block, BlockState } from "./types.svelte.js";
 import { blockTemplates } from "./blockTemplates.svelte.js";
 

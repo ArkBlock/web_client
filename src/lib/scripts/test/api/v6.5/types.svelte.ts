@@ -53,9 +53,17 @@ export interface InitAckData extends WebSocketMessage {
   run_id: string;
 }
 
-export interface ErrorAckData extends WebSocketMessage {
+export interface RuntimeErrorAck extends WebSocketMessage {
   run_id: string;
   message: string;
+}
+
+export interface BlockErrorAck extends WebSocketMessage {
+  type: string;
+  block_id: number;
+  message: string;
+  // eslint-disable-next-line
+  [data: string]: any;
 }
 
 export interface EndAckData extends WebSocketMessage {

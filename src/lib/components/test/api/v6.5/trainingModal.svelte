@@ -1,6 +1,6 @@
 <!-- src/lib/TrainingModal.svelte - 학습 모달 컴포넌트 (Svelte 5) -->
 <script lang="ts">
-  import { modalRune } from "../lib/modalRunes.js";
+  import { modalRune } from "$lib/scripts/test/api/v6.5/modalRunes.svelte.js";
 </script>
 
 {#if modalRune.state.showModal}

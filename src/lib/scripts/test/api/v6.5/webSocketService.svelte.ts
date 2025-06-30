@@ -1,5 +1,4 @@
 // src/lib/websocketService.ts - WebSocket 통신 서비스
-
 import type { WebSocketMessage, ProgressData, ProjectJSON, EndAckData } from "./types.svelte.js";
 import { modalRune } from "./modalRunes.svelte.js";
 
@@ -90,9 +89,17 @@ export class WebSocketService {
         this.handleProgressUpdate(data as unknown as ProgressData);
         break;
 
-      case "ErrorAck":
+      case "RuntimeErrorAck":
         modalRune.setBaseContent(
           `🚫 학습 오류 발생\n\n🆔 Run ID: ${data.run_id}\n\n📜오류 메시지: ${data.message}`
+        );
+        modalRune.setEpochInfo("");
+        modalRune.setTrainingState(false);
+        break;
+
+      case "BlockErrorAck":
+        modalRune.setBaseContent(
+          `❗블럭 오류 발생\n\n🆔 Run ID: ${data.run_id}\n\n📜오류 메시지: ${data.message}`
         );
         modalRune.setEpochInfo("");
         modalRune.setTrainingState(false);

@@ -1,5 +1,4 @@
 // src/lib/jsonGenerator.ts - JSON 생성 유틸리티
-
 import type { Block, ProjectJSON, TrainingConfig, LayerOptions } from "./types.svelte.js";
 
 export function generateBlockJSON(blocks: Block[], config: TrainingConfig): ProjectJSON {

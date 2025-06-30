@@ -1,7 +1,7 @@
 <!-- src/lib/BlockList.svelte - 블록 목록 컴포넌트 (Svelte 5) -->
 <script lang="ts">
-  import { blockRune } from "../lib/blockRunes.svelte.js";
-  import { blockTemplates } from "../lib/blockTemplates.svelte.js";
+  import { blockRune } from "$lib/scripts/test/api/v6.5/blockRunes.svelte.js";
+  import { blockTemplates } from "$lib/scripts/test/api/v6.5/blockTemplates.svelte";
 
   // 블록 템플릿 배열로 변환 - $derived 사용
   const blockTemplateEntries = $derived(Object.entries(blockTemplates));

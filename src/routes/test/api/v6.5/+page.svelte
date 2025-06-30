@@ -1,17 +1,17 @@
 <!-- src/routes/+page.svelte - 메인 페이지 (Svelte 5) -->
 <script lang="ts">
   import { onMount } from "svelte";
-  import { blockRune } from "./lib/blockRunes.svelte.js";
-  import { modalRune } from "./lib/modalRunes.svelte.js";
-  import { WebSocketService } from "./lib/webSocketService.svelte.js";
-  import { generateBlockJSON } from "./lib/jsonGenerator.svelte.js";
-  import type { TrainingConfig } from "./lib/types.svelte.js";
+  import { blockRune } from "$lib/scripts/test/api/v6.5/blockRunes.svelte.js";
+  import { modalRune } from "$lib/scripts/test/api/v6.5/modalRunes.svelte.js";
+  import { WebSocketService } from "$lib/scripts/test/api/v6.5/webSocketService.svelte";
+  import { generateBlockJSON } from "$lib/scripts/test/api/v6.5/jsonGenerator.svelte.js";
+  import type { TrainingConfig } from "$lib/scripts/test/api/v6.5/types.svelte.js";
 
   // 컴포넌트 임포트
-  import BlockList from "./components/blockList.svelte";
-  import SettingsPanel from "./components/settingsPanel.svelte";
-  import TrainingModal from "./components/trainingModal.svelte";
-  import JsonPreview from "./components/jsonPreview.svelte";
+  import BlockList from "$lib/components/test/api/v6.5/blockList.svelte";
+  import SettingsPanel from "$lib/components/test/api/v6.5/settingsPanel.svelte";
+  import TrainingModal from "$lib/components/test/api/v6.5/trainingModal.svelte";
+  import JsonPreview from "$lib/components/test/api/v6.5/jsonPreview.svelte";
 
   /* eslint-disable */
 

@@ -1,5 +1,4 @@
 // src/lib/modalRune.ts - Svelte 5 runes를 사용한 모달 상태 관리
-
 import type { ModalState } from "./types.svelte.js";
 
 // Svelte 5 runes를 사용한 모달 상태 관리

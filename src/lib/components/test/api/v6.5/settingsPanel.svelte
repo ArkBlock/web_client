@@ -1,6 +1,6 @@
 <!-- src/lib/SettingsPanel.svelte - 설정 패널 컴포넌트 (Svelte 5) -->
 <script lang="ts">
-  import type { TrainingConfig } from "../lib/types.ts";
+  import type { TrainingConfig } from "$lib/scripts/test/api/v6.5/types.svelte.js";
 
   // Props를 $props()로 정의
   let { config }: { config: TrainingConfig } = $props();
