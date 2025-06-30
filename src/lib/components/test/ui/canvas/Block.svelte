@@ -1,42 +1,35 @@
 <script>
   // @ts-nocheck
-
   import { blocks } from "$lib/stores/test/ui/blocks.js";
   import { createEventDispatcher } from "svelte";
   import { selectedBlocks } from "$lib/stores/test/ui/selectedBlocks.js";
-  import {
-    LAYER_BLOCK_CORE_WIDTH,
-    TOTAL_LAYER_BLOCK_WIDTH,
-    TOTAL_LAYER_BLOCK_HEIGHT,
-    TOTAL_HANDLE_SIZE,
-    HANDLE_OFFSET_FROM_EDGE
-  } from "$lib/constants.js";
+  import { connections } from "$lib/stores/test/ui/connections.js";
   import DeleteButton from "./DeleteButton.svelte";
+  import { Settings } from "@lucide/svelte";
 
   export let block;
   export let selected = false;
-
   const dispatch = createEventDispatcher();
-  let isDragOver = false;
+  let isSettingsOpen = false;
+
+  let blockWrapperElement;
 
   function handleMouseDown(e) {
     if (
       e.target.classList.contains("handle") ||
       e.target.closest(".delete-btn") ||
-      e.target.closest(".remove-param-btn") ||
-      e.target.tagName === "INPUT"
+      e.target.closest(".settings-btn") ||
+      e.target.closest(".settings-panel")
     ) {
       e.stopPropagation();
       return;
     }
-
     if (e.button === 2) {
       if (!selected) {
         selectedBlocks.set(new Set([block.id]));
       }
       return;
     }
-
     if (e.button === 0) {
       if (e.shiftKey) {
         selectedBlocks.update((s) => {
@@ -58,17 +51,24 @@
 
   function startConnection(e) {
     e.stopPropagation();
+    const currentBlockElement = blockWrapperElement.querySelector(".layer-block");
+    if (!currentBlockElement) return;
+
+    const currentHeight = currentBlockElement.offsetHeight;
+    const currentWidth = currentBlockElement.offsetWidth;
+
     dispatch("startConnection", {
       fromBlockId: block.id,
       startPos: {
-        x: block.x + TOTAL_LAYER_BLOCK_WIDTH / 2,
-        y: block.y + TOTAL_LAYER_BLOCK_HEIGHT + HANDLE_OFFSET_FROM_EDGE + TOTAL_HANDLE_SIZE / 2
+        x: block.x + currentWidth / 2,
+        y: block.y + currentHeight
       }
     });
   }
 
   function deleteBlock() {
     blocks.update((bs) => bs.filter((b) => b.id !== block.id));
+    connections.update((conns) => conns.filter((c) => c.from !== block.id && c.to !== block.id));
     selectedBlocks.update((s) => {
       const newSet = new Set(s);
       newSet.delete(block.id);
@@ -76,40 +76,28 @@
     });
   }
 
-  function handleParameterDrop(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    isDragOver = false;
-    const blockInfoStr = e.dataTransfer.getData("application/json");
-    if (!blockInfoStr) return;
-    try {
-      const blockInfo = JSON.parse(blockInfoStr);
-      if (blockInfo.category === "parameter") {
-        blocks.update((allBlocks) =>
-          allBlocks.map((b) => (b.id === block.id ? { ...b, parameterChild: blockInfo } : b))
-        );
-      }
-    } catch (err) {
-      console.error("Failed to parse block info:", err);
-    }
-  }
-
-  function handleDragOver(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    isDragOver = true;
-  }
-
-  function removeParameterChild(e) {
-    e.stopPropagation();
-    blocks.update((allBlocks) =>
-      allBlocks.map((b) => (b.id === block.id ? { ...b, parameterChild: null } : b))
-    );
+  function handleOptionChange(key, value, type) {
+    blocks.update((allBlocks) => {
+      return allBlocks.map((b) => {
+        if (b.id === block.id) {
+          if (!b.apiData || !b.apiData.options) return b;
+          const newOptions = b.apiData.options.map((opt) => {
+            if (opt.key === key) {
+              const finalValue = type === "number" ? Number(value) : value;
+              return { ...opt, value: finalValue };
+            }
+            return opt;
+          });
+          return { ...b, apiData: { ...b.apiData, options: newOptions } };
+        }
+        return b;
+      });
+    });
   }
 </script>
 
-<!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
+  bind:this={blockWrapperElement}
   class="block-wrapper"
   class:selected
   style="left: {block.x}px; top: {block.y}px; position: absolute;"
@@ -117,32 +105,57 @@
   data-block-id={block.id}
 >
   {#if block.category === "layer"}
-    <div class="layer-block block" style="width: {LAYER_BLOCK_CORE_WIDTH}px;">
-      <DeleteButton on:delete={deleteBlock} />
-      <div class="block-title">{block.title}</div>
-      <input type="text" placeholder="입력값" class="layer-input" on:mousedown|stopPropagation />
-
-      <div
-        class="parameter-slot"
-        class:drag-over={isDragOver}
-        on:drop={handleParameterDrop}
-        on:dragover={handleDragOver}
-        on:dragleave={() => (isDragOver = false)}
-      >
-        {#if block.parameterChild}
-          <div class="parameter-block nested">
-            {block.parameterChild.title}
-            <button
-              class="remove-param-btn"
-              on:click={removeParameterChild}
-              on:mousedown|stopPropagation>×</button
-            >
-          </div>
-        {:else}
-          <span class="slot-placeholder">Drop here</span>
-        {/if}
+    <div class="layer-block block">
+      <div class="block-header">
+        <button
+          class="settings-btn"
+          on:click={() => (isSettingsOpen = !isSettingsOpen)}
+          title="블록 설정"
+        >
+          <Settings size={14} />
+        </button>
+        <div class="block-title">{block.title}</div>
+        <DeleteButton on:delete={deleteBlock} />
       </div>
 
+      {#if isSettingsOpen && block.apiData && block.apiData.options.length > 0}
+        <div class="settings-panel">
+          {#each block.apiData.options as option (option.key)}
+            <div class="option-row">
+              <label for={option.key}>{option.label}</label>
+              {#if option.type === "select"}
+                <select
+                  id={option.key}
+                  value={option.value}
+                  on:change={(e) =>
+                    handleOptionChange(option.key, e.currentTarget.value, option.type)}
+                >
+                  <!-- [핵심 수정] select의 option을 만드는 #each 블록에 key 추가 -->
+                  {#each option.choices as choice (choice)}
+                    <option value={choice}>{choice}</option>
+                  {/each}
+                </select>
+              {:else if option.type === "number"}
+                <input
+                  type="number"
+                  id={option.key}
+                  value={option.value}
+                  on:input={(e) =>
+                    handleOptionChange(option.key, e.currentTarget.value, option.type)}
+                />
+              {:else}
+                <input
+                  type="text"
+                  id={option.key}
+                  value={option.value}
+                  on:input={(e) =>
+                    handleOptionChange(option.key, e.currentTarget.value, option.type)}
+                />
+              {/if}
+            </div>
+          {/each}
+        </div>
+      {/if}
       <div class="handle input-handle" data-block-id={block.id}></div>
       <div
         class="handle output-handle"
@@ -156,6 +169,7 @@
 <style>
   .block-wrapper {
     border-radius: 8px;
+    min-width: 200px;
   }
   .block-wrapper.selected .layer-block {
     border-color: #f39c12;
@@ -166,88 +180,67 @@
     user-select: none;
     box-shadow: 0 2px 8px rgba(44, 62, 80, 0.15);
     border-radius: 8px;
-    min-height: 40px;
     background: #f9d71c;
     border: 2px solid #f1c40f;
-    padding: 10px;
+    cursor: grab;
+    display: flex;
+    flex-direction: column;
+  }
+  .block-header {
     display: flex;
     align-items: center;
+    padding: 10px;
     gap: 8px;
-    cursor: grab;
+  }
+  .settings-btn {
+    background: rgba(0, 0, 0, 0.05);
+    border: none;
+    padding: 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #34495e;
+    border-radius: 4px;
+    transition: background-color 0.2s;
+  }
+  .settings-btn:hover {
+    background-color: rgba(0, 0, 0, 0.1);
   }
   .block-title {
+    flex-grow: 1;
     font-weight: bold;
     color: #333;
     white-space: nowrap;
+    text-align: center;
   }
-  .layer-input {
-    width: 60px;
-    padding: 4px;
+  .settings-panel {
+    padding: 10px;
+    background-color: rgba(255, 255, 255, 0.7);
+    border-top: 1px solid #f1c40f;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .option-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+  }
+  .option-row label {
+    font-weight: 500;
+    color: #555;
+    white-space: nowrap;
+  }
+  .option-row input,
+  .option-row select {
+    width: 80px;
+    padding: 4px 6px;
     border: 1px solid #ccc;
     border-radius: 4px;
-  }
-  .parameter-slot {
-    flex-grow: 1;
-    height: 100%;
-    min-height: 40px;
-    border: 2px dashed #aaa;
-    border-radius: 6px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: background-color 0.2s;
-    position: relative;
-  }
-  .parameter-slot.drag-over {
-    background-color: rgba(0, 0, 0, 0.1);
-  }
-  .slot-placeholder {
-    color: #888;
-    font-size: 0.8em;
-  }
-  .parameter-block.nested {
-    position: relative;
-    cursor: default;
-    width: 100%;
-    height: 100%;
-    border-radius: 4px;
-    padding: 0;
-    border: none;
-    box-shadow: none;
-    background: #2ecc71;
-    color: white;
-    font-weight: bold;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .remove-param-btn {
-    position: absolute;
-    bottom: -5px;
-    left: -5px;
-    width: 16px;
-    height: 16px;
-    background-color: #e74c3c;
-    color: white;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 11px;
-    font-weight: bold;
-    line-height: 1;
-    cursor: pointer;
-    border: 1px solid white;
-    z-index: 10;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-    transition: transform 0.1s;
-  }
-  .remove-param-btn:hover {
-    transform: scale(1.1);
-    background-color: #c0392b;
-  }
-  .remove-param-btn:active {
-    transform: scale(0.9);
+    background: white;
   }
   .handle {
     position: absolute;

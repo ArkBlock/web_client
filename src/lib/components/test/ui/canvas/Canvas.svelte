@@ -1,29 +1,32 @@
 <script>
   // @ts-nocheck
   /* eslint-disable */
-
   import { onMount, onDestroy } from "svelte";
   import { browser } from "$app/environment";
-
+  import { get } from "svelte/store";
   import ResultModal from "./ResultModal.svelte";
   import CodeView from "./CodeView.svelte";
+  import Block from "./Block.svelte";
+  import ConnectionLine from "./ConnectionLine.svelte";
+  import HelpModal from "./HelpModal.svelte";
+  import ErrorModal from "./ErrorModal.svelte";
   import { blocks } from "$lib/stores/test/ui/blocks.js";
   import { canvasView } from "$lib/stores/test/ui/canvasView.js";
-  import Block from "./Block.svelte";
   import { connections } from "$lib/stores/test/ui/connections.js";
-  import ConnectionLine from "./ConnectionLine.svelte"; // ConnectionLine.svelte로 가정
-  import { get } from "svelte/store";
   import { selectedBlocks } from "$lib/stores/test/ui/selectedBlocks.js";
   import {
-    TOTAL_LAYER_BLOCK_WIDTH,
-    TOTAL_LAYER_BLOCK_HEIGHT,
-    TOTAL_HANDLE_SIZE,
-    HANDLE_OFFSET_FROM_EDGE
-  } from "$lib/constants.js";
-  import { goto } from "$app/navigation";
-  import { HelpCircle, Trash2, Save, CodeXml, Plus, Minus, FileDown } from "@lucide/svelte";
+    AlertTriangle,
+    HelpCircle,
+    Trash2,
+    Save,
+    CodeXml,
+    Plus,
+    Minus,
+    FileDown
+  } from "@lucide/svelte";
 
-  // --- 상태 변수들 ---
+  let blockIdCounter = 0;
+  let connectionIdCounter = 0;
   let isCodeView = false;
   let generatedCode = "";
   let connecting = null;
@@ -37,20 +40,24 @@
   let isMovingSelectedGroup = false;
   let selectedBlockMoveStartPos = { x: 0, y: 0 };
   let blockOriginalPositions = new Map();
-
-  // --- 웹소켓 및 학습 결과 상태 변수 ---
   let socket = null;
   let apiResponse = "학습하기 버튼을 눌러 시작하세요.";
   let isConnected = false;
   let runId = null;
   const WS_URL = "wss://api-dev.bit41.net/ws/train";
-
   let showResultModal = false;
   let liveTrainingData = null;
+  let showHelpModal = false;
+  let errorMessages = [];
+  let showErrorModal = false;
 
-  // [핵심 수정] 클라이언트 측 에포크 카운터
-  let clientEpochCounter = 0;
-
+  function toggleErrorModal() {
+    showErrorModal = !showErrorModal;
+  }
+  function clearErrors() {
+    errorMessages = [];
+    showErrorModal = false;
+  }
   function handleDragOver(e) {
     e.preventDefault();
   }
@@ -60,13 +67,13 @@
     if (!blockInfoStr) return;
     try {
       const blockInfo = JSON.parse(blockInfoStr);
-      if (blockInfo.category !== "layer" && blockInfo.category !== "parameter") return;
+      if (blockInfo.category !== "layer") return;
       const rect = e.currentTarget.getBoundingClientRect();
       const scale = $canvasView.zoom;
       const x = (e.clientX - rect.left - $canvasView.x) / scale;
       const y = (e.clientY - rect.top - $canvasView.y) / scale;
       const newBlock = {
-        id: Math.floor(Math.random() * 2147483647),
+        id: blockIdCounter++,
         ...blockInfo,
         x,
         y,
@@ -79,15 +86,17 @@
     } catch (err) {
       console.error("Failed to parse block info:", err);
     }
+    } catch (err) {
+      console.error("Failed to parse block info:", err);
+    }
   }
-
   function generateTrainingJSON() {
     const allBlocks = get(blocks);
     const allConnections = get(connections);
-    const finalLayers = [];
-    const visitedBlockIds = new Set();
     if (allBlocks.length === 0) {
-      apiResponse = "캔버스에 블록이 없습니다.";
+      const msg = "캔버스에 블록이 없습니다.";
+      apiResponse = msg;
+      errorMessages = [...errorMessages, msg];
       return null;
     }
     const blockMap = new Map(allBlocks.map((b) => [b.id, b]));
@@ -99,21 +108,41 @@
     const toNodeIds = new Set(allConnections.map((c) => c.to));
     const startNodes = allBlocks.filter((b) => b.category === "layer" && !toNodeIds.has(b.id));
     if (startNodes.length !== 1) {
-      apiResponse = `모델의 시작점(Input)은 하나만 있어야 합니다. (현재 ${startNodes.length}개)`;
+      const msg = `모델의 시작점(Input)은 하나만 있어야 합니다. (현재 ${startNodes.length}개)`;
+      apiResponse = msg;
+      errorMessages = [...errorMessages, msg];
       return null;
     }
     const startNode = startNodes[0];
+    const finalLayers = [];
     const queue = [startNode.id];
-    visitedBlockIds.add(startNode.id);
+    const visitedBlockIds = new Set([startNode.id]);
     while (queue.length > 0) {
       const currentBlockId = queue.shift();
       const currentBlock = blockMap.get(currentBlockId);
       if (!currentBlock) continue;
-      if (currentBlock.category === "layer" && currentBlock.apiData) {
+      if (
+        currentBlock.category === "layer" &&
+        currentBlock.apiData &&
+        currentBlock.apiData.type !== "input_layer"
+      ) {
+        const optionsObject = {};
+        if (currentBlock.apiData.options) {
+          currentBlock.apiData.options.forEach((opt) => {
+            if (
+              (opt.key === "kernel_size" || opt.key === "pool_size" || opt.key === "shape") &&
+              typeof opt.value === "string"
+            ) {
+              optionsObject[opt.key] = opt.value.split(",").map((s) => Number(s.trim()));
+            } else {
+              optionsObject[opt.key] = opt.value;
+            }
+          });
+        }
         finalLayers.push({
           id: currentBlock.id,
           type: currentBlock.apiData.type,
-          options: currentBlock.apiData.options
+          options: optionsObject
         });
       }
       const nextBlockIds = adjacencyList.get(currentBlockId) || [];
@@ -122,32 +151,35 @@
           visitedBlockIds.add(nextId);
           queue.push(nextId);
         }
+        if (!visitedBlockIds.has(nextId)) {
+          visitedBlockIds.add(nextId);
+          queue.push(nextId);
+        }
       }
     }
     if (finalLayers.length === 0) {
-      apiResponse = "유효한 레이어 블록이 모델에 없습니다.";
+      const msg = "유효한 학습 레이어가 없습니다.";
+      apiResponse = msg;
+      errorMessages = [...errorMessages, msg];
       return null;
     }
     return {
       version: 1,
-      inputs: [{ id: startNode.id }],
+      inputs: [{ id: 1 }],
       layers: finalLayers,
       compile: {
         optimizer: "adam",
         loss: "sparse_categorical_crossentropy",
         metrics: ["accuracy"]
       },
-      fit: { epochs: 2, batch_size: 128 } //에포크&배치 사이즈
+      fit: { epochs: 10, batch_size: 128 }
     };
   }
-
   async function startTraining() {
+    errorMessages = [];
+    showErrorModal = false;
     const blockData = generateTrainingJSON();
     if (!blockData) return;
-
-    // [핵심 수정] 학습 시작 시 클라이언트 에포크 카운터 초기화
-    clientEpochCounter = 0;
-
     showResultModal = true;
     liveTrainingData = {
       status: "connecting",
@@ -160,47 +192,45 @@
       total_time: null,
       isComplete: false,
       total_epochs: blockData.fit.epochs
+      epochs: [],
+      loss: [],
+      acc: [],
+      val_loss: [],
+      val_acc: [],
+      total_time: null,
+      isComplete: false,
+      total_epochs: blockData.fit.epochs
     };
-
     if (!socket || socket.readyState !== WebSocket.OPEN) {
       try {
         await connectWebSocket();
       } catch (error) {
-        console.error("WebSocket 연결 실패:", error);
-        liveTrainingData = {
-          ...liveTrainingData,
-          status: "error",
-          message: `웹소켓 연결 실패: ${error.message}. 모달을 닫아주세요.`
-        };
-        apiResponse = `웹소켓 연결 실패: ${error.message}`;
+        const msg = `웹소켓 연결 실패: ${error.message}.`;
+        liveTrainingData = { ...liveTrainingData, status: "error", message: msg };
+        apiResponse = msg;
+        errorMessages = [...errorMessages, msg];
         return;
       }
     }
-
     if (socket && socket.readyState === WebSocket.OPEN) {
       try {
         const initPacket = { id: "Init", code_lang: "keras", project: blockData };
         socket.send(JSON.stringify(initPacket));
         apiResponse = "블록 데이터 전송됨 - 학습 시작 요청 전송";
       } catch (error) {
-        console.error("데이터 전송 오류:", error);
-        liveTrainingData = {
-          ...liveTrainingData,
-          status: "error",
-          message: `학습 시작/데이터 전송 오류: ${error.message}. 모달을 닫아주세요.`
-        };
-        apiResponse = `학습 시작/데이터 전송 오류: ${error.message}`;
+        const msg = `학습 시작/데이터 전송 오류: ${error.message}.`;
+        liveTrainingData = { ...liveTrainingData, status: "error", message: msg };
+        apiResponse = msg;
+        errorMessages = [...errorMessages, msg];
       }
     }
   }
-
   function connectWebSocket() {
     return new Promise((resolve, reject) => {
       if (!browser) {
         reject(new Error("WebSocket은 브라우저 환경에서만 사용 가능합니다."));
         return;
       }
-
       if (
         socket &&
         (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)
@@ -208,51 +238,42 @@
         resolve();
         return;
       }
-
       socket = new WebSocket(WS_URL);
-
       socket.onopen = () => {
         isConnected = true;
         apiResponse = "서버 연결 성공.";
         resolve();
       };
-
       socket.onmessage = (event) => {
         try {
-          const data = JSON.parse(event.data);
-          handleWebSocketMessage(data);
+          handleWebSocketMessage(JSON.parse(event.data));
         } catch (e) {
-          console.error("메시지 파싱 오류:", e);
-          liveTrainingData = {
-            ...liveTrainingData,
-            status: "error",
-            message: "수신된 데이터 파싱에 실패했습니다. 모달을 닫아주세요."
-          };
+          const msg = "수신된 데이터 파싱에 실패했습니다.";
+          if (liveTrainingData)
+            liveTrainingData = { ...liveTrainingData, status: "error", message: msg };
           apiResponse = "메시지 파싱 오류";
+          errorMessages = [...errorMessages, msg];
           if (socket && socket.readyState === WebSocket.OPEN) {
-            socket.close(1001, "Protocol Error / Invalid Data"); // 서버가 잘못된 데이터 보내면 끊도록
+            socket.close(1001, "Protocol Error / Invalid Data");
           }
         }
       };
-
       socket.onclose = (event) => {
         isConnected = false;
         runId = null;
-        apiResponse = `연결 종료. (코드: ${event.code}, 이유: ${event.reason || "없음"})`;
-        console.log(`웹소켓 연결 종료. 코드: ${event.code}, 이유: ${event.reason || "없음"}`);
-
-        if (event.code !== 1000 || event.reason !== "User closed modal") {
-          if (liveTrainingData && liveTrainingData.status !== "complete") {
-            liveTrainingData = {
-              ...liveTrainingData,
-              status: "error",
-              message: `서버 연결이 끊어졌습니다. (${event.reason || "알 수 없는 이유"}). 모달을 닫아주세요.`
-            };
-          }
+        const reasonMsg = `연결 종료. (코드: ${event.code}, 이유: ${event.reason || "없음"})`;
+        apiResponse = reasonMsg;
+        if (
+          (event.code !== 1000 || event.reason !== "User closed modal") &&
+          liveTrainingData &&
+          liveTrainingData.status !== "complete"
+        ) {
+          const msg = `서버 연결이 끊어졌습니다. (${event.reason || "알 수 없는 이유"}).`;
+          liveTrainingData = { ...liveTrainingData, status: "error", message: msg };
+          errorMessages = [...errorMessages, msg];
         }
         reject(new Error(`WebSocket 연결 종료: ${event.code}`));
       };
-
       socket.onerror = (err) => {
         console.error("WebSocket error:", err);
         apiResponse = "연결 오류 발생.";
@@ -260,12 +281,28 @@
       };
     });
   }
-
+  function optimizeAndCleanData(rawData) {
+    const epochDataMap = new Map();
+    const rawEpochs = Array.from({ length: (rawData.loss || []).length }, (_, i) => i + 1);
+    rawEpochs.forEach((epoch, i) => {
+      const loss = rawData.loss[i] !== -1 ? rawData.loss[i] : null;
+      const acc = rawData.acc[i] !== -1 ? rawData.acc[i] : null;
+      const val_loss = rawData.val_loss[i] !== -1 ? rawData.val_loss[i] : null;
+      const val_acc = rawData.val_acc[i] !== -1 ? rawData.val_acc[i] : null;
+      epochDataMap.set(epoch, { loss, acc, val_loss, val_acc });
+    });
+    const epochs = Array.from(epochDataMap.keys()).sort((a, b) => a - b);
+    const values = Array.from(epochDataMap.values());
+    return {
+      epochs,
+      loss: values.map((v) => v.loss),
+      acc: values.map((v) => v.acc),
+      val_loss: values.map((v) => v.val_loss),
+      val_acc: values.map((v) => v.val_acc)
+    };
+  }
   function handleWebSocketMessage(data) {
-    if (!liveTrainingData) return;
-
-    console.log("WebSocket 메시지 수신:", JSON.stringify(data, null, 2));
-
+    if (!liveTrainingData && data.id !== "ErrorAck") return;
     switch (data.id) {
       case "InitAck":
         runId = data.run_id;
@@ -277,89 +314,69 @@
         };
         break;
       case "ProgressAck":
-        // [핵심 수정] 클라이언트 에포크 카운터 증가 및 실제 에포크 번호로 사용
-        clientEpochCounter++;
-        const currentClientEpoch = clientEpochCounter;
-
-        // 서버에서 받은 loss/acc 배열의 첫 번째 값 사용 (또는 null 처리)
-        // -1은 유효하지 않은 값이므로 null로 변환하여 그래프에 그리지 않도록 함
-        const receivedLoss =
-          data.loss && data.loss.length > 0 && data.loss[0] !== -1 ? data.loss[0] : null;
-        const receivedAcc =
-          data.acc && data.acc.length > 0 && data.acc[0] !== -1 ? data.acc[0] : null;
-
-        liveTrainingData = {
-          ...liveTrainingData,
-          status: "training",
-          message: `학습 진행 중... (에포크 ${currentClientEpoch}/${liveTrainingData.total_epochs})`,
-
-          // 기존 epochs, loss, acc 배열에 현재 에포크 번호와 데이터 추가 (불변성 유지)
-          epochs: [...(liveTrainingData.epochs || []), currentClientEpoch],
-          loss: [...(liveTrainingData.loss || []), receivedLoss],
-          acc: [...(liveTrainingData.acc || []), receivedAcc],
-
-          // val_loss와 val_acc는 서버에서 이미 누적된 배열로 온다고 가정하고 직접 할당
-          val_loss: data.val_loss || [],
-          val_acc: data.val_acc || []
-        };
-        apiResponse = `📊 학습 진행 중... 에포크: ${currentClientEpoch}/${liveTrainingData.total_epochs}`;
-        break;
       case "EndAck":
-        apiResponse = `🎉 학습 완료!`;
+        const isComplete = data.id === "EndAck";
+        const cleanedData = optimizeAndCleanData(data);
         liveTrainingData = {
           ...liveTrainingData,
-          status: "complete",
-          message: "학습이 성공적으로 완료되었습니다.",
-          isComplete: true,
-          total_time: data.total_time
+          status: isComplete ? "complete" : "training",
+          message: isComplete ? "학습이 성공적으로 완료되었습니다." : `학습 진행 중...`,
+          isComplete,
+          total_time: isComplete ? data.duration : null,
+          ...cleanedData
         };
-        // [핵심 수정] 학습 완료 시 웹소켓 연결 종료
-        if (socket && socket.readyState === WebSocket.OPEN) {
+        apiResponse = isComplete ? "🎉 학습 완료!" : `📊 에포크 ${data.epoch} 완료.`;
+        if (isComplete && socket && socket.readyState === WebSocket.OPEN) {
           socket.close(1000, "Training completed");
-          console.log("학습 완료. 웹소켓 연결 종료.");
         }
+        break;
+      case "ErrorAck":
+        const msg = `서버 오류: ${data.message || "알 수 없는 오류"}`;
+        apiResponse = `❌ 학습 오류 발생!`;
+        if (liveTrainingData)
+          liveTrainingData = { ...liveTrainingData, status: "error", message: msg };
+        errorMessages = [...errorMessages, data.message];
         break;
       default:
         apiResponse = `❓ 알 수 없는 메시지: ${data.id}`;
     }
   }
-
   function handleModalClose() {
     showResultModal = false;
     liveTrainingData = null;
-
     if (
       socket &&
       (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)
     ) {
       socket.close(1000, "User closed modal");
       apiResponse = "사용자가 연결을 종료했습니다.";
-      console.log("웹소켓 연결이 사용자에 의해 종료되었습니다.");
     }
   }
-
   onDestroy(() => {
+    if (
+      socket &&
+      (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)
+    ) {
     if (
       socket &&
       (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)
     ) {
       socket.onclose = null;
       socket.close(1000, "Component destroyed");
-      console.log("Canvas component destroyed. WebSocket closed.");
     }
   });
-
-  // --- 이하 기존 Canvas 관련 함수들 (수정 없음) ---
-  const SNAP_DISTANCE = 40;
   function handleCanvasMouseDown(e) {
     const clickedBlockWrapper = e.target.closest(".block-wrapper");
     if (e.button === 0 && clickedBlockWrapper) {
       const blockId = parseInt(clickedBlockWrapper.dataset.blockId, 10);
-      if (isNaN(blockId)) return;
       if ($selectedBlocks.has(blockId)) {
         isMovingSelectedGroup = true;
         const rect = e.currentTarget.getBoundingClientRect();
         const scale = $canvasView.zoom;
+        selectedBlockMoveStartPos = {
+          x: (e.clientX - rect.left - $canvasView.x) / scale,
+          y: (e.clientY - rect.top - $canvasView.y) / scale
+        };
         selectedBlockMoveStartPos = {
           x: (e.clientX - rect.left - $canvasView.x) / scale,
           y: (e.clientY - rect.top - $canvasView.y) / scale
@@ -423,11 +440,18 @@
   function zoomOut() {
     canvasView.update((v) => ({ ...v, zoom: Math.max(0.2, v.zoom - 0.1) }));
   }
+  function handleWheel(e) {
+    e.preventDefault();
+    const delta = e.deltaY > 0 ? -0.1 : 0.1;
+    canvasView.update((v) => {
+      let newZoom = v.zoom + delta * v.zoom;
+      newZoom = Math.max(0.2, Math.min(3, newZoom));
+      return { ...v, zoom: newZoom };
+    });
+  }
+  const SNAP_DISTANCE = 40;
   function handleStartConnection(e) {
-    connecting = {
-      fromBlockId: e.detail.fromBlockId,
-      startPos: { x: e.detail.startPos.x, y: e.detail.startPos.y }
-    };
+    connecting = { fromBlockId: e.detail.fromBlockId, startPos: e.detail.startPos };
     window.addEventListener("mousemove", handleConnectionMove);
     window.addEventListener("mouseup", handleConnectionEnd);
   }
@@ -435,6 +459,10 @@
     if (!connecting) return;
     const rect = document.getElementById("canvas-container").getBoundingClientRect();
     const scale = $canvasView.zoom;
+    mousePos = {
+      x: (e.clientX - rect.left - $canvasView.x) / scale,
+      y: (e.clientY - rect.top - $canvasView.y) / scale
+    };
     mousePos = {
       x: (e.clientX - rect.left - $canvasView.x) / scale,
       y: (e.clientY - rect.top - $canvasView.y) / scale
@@ -448,15 +476,25 @@
       x: (e.clientX - rect.left - $canvasView.x) / scale,
       y: (e.clientY - rect.top - $canvasView.y) / scale
     };
+    const mouseUpPos = {
+      x: (e.clientX - rect.left - $canvasView.x) / scale,
+      y: (e.clientY - rect.top - $canvasView.y) / scale
+    };
     let bestTarget = null;
     let minDistance = SNAP_DISTANCE / scale;
     for (const block of get(blocks)) {
       if (block.id === connecting.fromBlockId) continue;
-      const handleX = block.x + TOTAL_LAYER_BLOCK_WIDTH / 2;
-      const handleY = block.y + HANDLE_OFFSET_FROM_EDGE + TOTAL_HANDLE_SIZE / 2;
+      const targetBlockElement = document.querySelector(`div[data-block-id='${block.id}']`);
+      if (!targetBlockElement) continue;
+
+      const targetWidth = targetBlockElement.querySelector(".layer-block").offsetWidth;
+      const handleX = block.x + targetWidth / 2;
+      const handleY = block.y;
+
       const distance = Math.sqrt(
         Math.pow(mouseUpPos.x - handleX, 2) + Math.pow(mouseUpPos.y - handleY, 2)
       );
+
       if (distance < minDistance) {
         minDistance = distance;
         bestTarget = block;
@@ -467,29 +505,19 @@
       const exists = get(connections).some(
         (c) => c.from === connecting.fromBlockId && c.to === toBlockId
       );
+      const exists = get(connections).some(
+        (c) => c.from === connecting.fromBlockId && c.to === toBlockId
+      );
       if (!exists) {
         connections.update((list) => [
           ...list,
-          {
-            id: Math.floor(Math.random() * 2147483647),
-            from: connecting.fromBlockId,
-            to: toBlockId
-          }
+          { id: connectionIdCounter++, from: connecting.fromBlockId, to: toBlockId }
         ]);
       }
     }
     connecting = null;
     window.removeEventListener("mousemove", handleConnectionMove);
     window.removeEventListener("mouseup", handleConnectionEnd);
-  }
-  function handleWheel(e) {
-    e.preventDefault();
-    const delta = e.deltaY > 0 ? -0.1 : 0.1;
-    canvasView.update((v) => {
-      let newZoom = v.zoom + delta * v.zoom;
-      newZoom = Math.max(0.2, Math.min(3, newZoom));
-      return { ...v, zoom: newZoom };
-    });
   }
   function handleCanvasMouseMove(e) {
     if (!isPanning) return;
@@ -528,14 +556,28 @@
       y: (selectionRect.y - viewY) / scale,
       width: selectionRect.width / scale,
       height: selectionRect.height / scale
+      x: (selectionRect.x - viewX) / scale,
+      y: (selectionRect.y - viewY) / scale,
+      width: selectionRect.width / scale,
+      height: selectionRect.height / scale
     };
     const newSelectedIds = new Set();
     const allBlocks = get(blocks);
     for (const block of allBlocks) {
-      const blockRight = block.x + TOTAL_LAYER_BLOCK_WIDTH;
-      const blockBottom = block.y + TOTAL_LAYER_BLOCK_HEIGHT;
+      const blockElement = document.querySelector(`div[data-block-id='${block.id}']`);
+      if (!blockElement) continue;
+      const blockWidth = blockElement.offsetWidth;
+      const blockHeight = blockElement.querySelector(".layer-block").offsetHeight;
+      const blockRight = block.x + blockWidth;
+      const blockBottom = block.y + blockHeight;
       const selectionRight = worldSelectionRect.x + worldSelectionRect.width;
       const selectionBottom = worldSelectionRect.y + worldSelectionRect.height;
+      if (
+        worldSelectionRect.x < blockRight &&
+        selectionRight > block.x &&
+        worldSelectionRect.y < blockBottom &&
+        selectionBottom > block.y
+      ) {
       if (
         worldSelectionRect.x < blockRight &&
         selectionRight > block.x &&
@@ -552,7 +594,21 @@
       blocks.set([]);
       connections.set([]);
       selectedBlocks.set(new Set());
+      blockIdCounter = 0;
+      connectionIdCounter = 0;
+      errorMessages = [];
+      showErrorModal = false;
     }
+  }
+  function saveCanvas() {
+    alert("파일 저장함수 아직 미구현");
+  }
+  function loadCanvas() {
+    alert("파일 불러오기 아직 미구현");
+  }
+  function showCode() {
+    generatedCode = "Python 코드 생성 로직이 필요합니다.";
+    isCodeView = true;
   }
   function saveCanvas() {
     alert("파일 저장함수 아직 미구현");
@@ -566,96 +622,116 @@
   }
 </script>
 
-{#if showResultModal}
-  <!-- [핵심 수정] open={true}로 강제하여 모달이 닫히지 않도록 함 -->
-  <!-- on:close 이벤트는 여전히 handleModalClose를 호출 -->
-  <ResultModal open={true} bind:liveData={liveTrainingData} on:close={handleModalClose} />
-{/if}
-
-{#if isCodeView}
-  <CodeView {generatedCode} on:close={() => (isCodeView = false)} />
-{:else}
-  <div
-    id="canvas-container"
-    tabindex="0"
-    class="canvas-container"
-    on:dragover={handleDragOver}
-    on:drop={handleDrop}
-    on:wheel={handleWheel}
-    on:mousedown={handleCanvasMouseDown}
-    on:contextmenu|preventDefault
-  >
-    {#if isSelecting}
-      <div
-        class="selection-box"
-        style="left:{selectionRect.x}px; top:{selectionRect.y}px; width:{selectionRect.width}px; height:{selectionRect.height}px;"
-      ></div>
-    {/if}
+<div class="canvas-wrapper">
+  {#if showResultModal}
+    <ResultModal open={true} bind:liveData={liveTrainingData} on:close={handleModalClose} />
+  {/if}
+  {#if showHelpModal}
+    <HelpModal open={showHelpModal} on:close={() => (showHelpModal = false)} />
+  {/if}
+  {#if showErrorModal}
+    <ErrorModal messages={errorMessages} on:close={clearErrors} />
+  {/if}
+  {#if isCodeView}
+    <CodeView {generatedCode} on:close={() => (isCodeView = false)} />
+  {:else}
     <div
-      id="canvas-content"
-      class="canvas-content"
-      style="transform: translate({$canvasView.x}px, {$canvasView.y}px) scale({$canvasView.zoom});"
+      id="canvas-container"
+      tabindex="0"
+      class="canvas-container"
+      on:dragover={handleDragOver}
+      on:drop={handleDrop}
+      on:wheel={handleWheel}
+      on:mousedown={handleCanvasMouseDown}
+      on:contextmenu|preventDefault
     >
-      <svg class="connection-svg">
-        {#each $connections as conn (conn.id)}
-          <ConnectionLine {conn} />
-        {/each}
-        {#if connecting}
-          <line
-            x1={connecting.startPos.x}
-            y1={connecting.startPos.y}
-            x2={mousePos.x}
-            y2={mousePos.y}
-            class="connecting-line-preview"
+      {#if isSelecting}
+        <div
+          class="selection-box"
+          style="left:{selectionRect.x}px; top:{selectionRect.y}px; width:{selectionRect.width}px; height:{selectionRect.height}px;"
+        ></div>
+      {/if}
+      <div
+        id="canvas-content"
+        class="canvas-content"
+        style="transform: translate({$canvasView.x}px, {$canvasView.y}px) scale({$canvasView.zoom});"
+      >
+        <svg class="connection-svg">
+          {#each $connections as conn (conn.id)}
+            <ConnectionLine {conn} />
+          {/each}
+          {#if connecting}
+            <line
+              x1={connecting.startPos.x}
+              y1={connecting.startPos.y}
+              x2={mousePos.x}
+              y2={mousePos.y}
+              class="connecting-line-preview"
+            />
+          {/if}
+        </svg>
+        {#each $blocks as block (block.id)}
+          <Block
+            {block}
+            selected={$selectedBlocks.has(block.id)}
+            on:startConnection={handleStartConnection}
           />
-        {/if}
-      </svg>
-      {#each $blocks as block (block.id)}
-        <Block
-          {block}
-          selected={typeof $selectedBlocks.has === "function" && $selectedBlocks.has(block.id)}
-          on:startConnection={handleStartConnection}
-        />
-      {/each}
+        {/each}
+      </div>
     </div>
-  </div>
-  <div class="toolbar-group toolbar-left">
-    <button class="toolbar-button" on:click={() => goto("/help")} title="도움말"
-      ><HelpCircle size={25} /></button
-    >
-    <button class="toolbar-button" on:click={clearAll} title="전체삭제"><Trash2 size={25} /></button
-    >
-    <button class="toolbar-button" on:click={saveCanvas} title="저장하기"><Save size={25} /></button
-    >
-    <button class="toolbar-button" on:click={loadCanvas} title="불러오기"
-      ><FileDown size={25} /></button
-    >
-    <button class="toolbar-button" on:click={showCode} title="코드보기"
-      ><CodeXml size={25} /></button
-    >
-  </div>
-  <div class="toolbar-group toolbar-right">
-    <button class="zoom-button" on:click={zoomOut}><Minus /></button>
-    <input type="range" min="0.2" max="3" step="0.01" bind:value={$canvasView.zoom} />
-    <button class="zoom-button" on:click={zoomIn}><Plus /></button>
-    <span>{Math.round($canvasView.zoom * 100)}%</span>
-  </div>
-  <div class="websocket-status-box">
-    <div class="status-indicator" class:connected={isConnected}></div>
-    <span class="status-text">{apiResponse}</span>
-  </div>
-  <div
-    style="position: absolute; bottom: 20px; right: 20px; z-index: 1000; display: flex; gap: 10px;"
-  >
-    <button class="training-button" on:click={startTraining}> 학습하기 </button>
-  </div>
-{/if}
+    <div class="toolbar-group toolbar-left">
+      <button class="toolbar-button" on:click={() => (showHelpModal = true)} title="도움말"
+        ><HelpCircle size={25} /></button
+      >
+      <button class="toolbar-button" on:click={clearAll} title="전체삭제"
+        ><Trash2 size={25} /></button
+      >
+      <button class="toolbar-button" on:click={saveCanvas} title="저장하기"
+        ><Save size={25} /></button
+      >
+      <button class="toolbar-button" on:click={loadCanvas} title="불러오기"
+        ><FileDown size={25} /></button
+      >
+      <button class="toolbar-button" on:click={showCode} title="코드보기"
+        ><CodeXml size={25} /></button
+      >
+    </div>
+    <div class="toolbar-group toolbar-right">
+      <button class="zoom-button" on:click={zoomOut}><Minus /></button>
+      <input type="range" min="0.2" max="3" step="0.01" bind:value={$canvasView.zoom} />
+      <button class="zoom-button" on:click={zoomIn}><Plus /></button>
+      <span>{Math.round($canvasView.zoom * 100)}%</span>
+    </div>
+    <div class="websocket-status-box">
+      <div class="status-indicator" class:connected={isConnected}></div>
+      <span class="status-text">{apiResponse}</span>
+    </div>
+    <div class="bottom-right-controls">
+      {#if errorMessages.length > 0}
+        <div
+          class="error-icon-wrapper"
+          on:click={toggleErrorModal}
+          title="오류 발생! 클릭하여 확인하세요."
+        >
+          <AlertTriangle color="white" size={24} />
+          <span class="error-badge">{errorMessages.length}</span>
+        </div>
+      {/if}
+      <button class="training-button" on:click={startTraining}> 학습하기 </button>
+    </div>
+  {/if}
+</div>
 
 <style>
+  .canvas-wrapper {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
   .canvas-container {
     position: relative;
     width: 100%;
-    height: 100vh;
+    height: 100%;
     background: #ecf0f1;
     overflow: hidden;
   }
@@ -744,23 +820,6 @@
   .zoom-button:hover {
     background-color: #f0f0f0;
   }
-  .training-button {
-    padding: 12px 24px;
-    border: none;
-    border-radius: 8px;
-    color: white;
-    font-size: 20px;
-    font-weight: bold;
-    cursor: pointer;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-    transition: all 0.2s ease;
-    background: linear-gradient(45deg, #1285d1, #2980b9);
-  }
-  .training-button:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
-    background: linear-gradient(45deg, #4ea8e1, #3498db);
-  }
   .websocket-status-box {
     position: absolute;
     bottom: 20px;
@@ -792,5 +851,64 @@
     white-space: pre-wrap;
     max-width: 300px;
     line-height: 1.4;
+  }
+  .bottom-right-controls {
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+  }
+  .training-button {
+    padding: 12px 24px;
+    border: none;
+    border-radius: 8px;
+    color: white;
+    font-size: 20px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    transition: all 0.2s ease;
+    background: linear-gradient(45deg, #1285d1, #2980b9);
+  }
+  .training-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+    background: linear-gradient(45deg, #4ea8e1, #3498db);
+  }
+  .error-icon-wrapper {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    background-color: #e74c3c;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(231, 76, 60, 0.4);
+    transition: all 0.2s ease;
+  }
+  .error-icon-wrapper:hover {
+    transform: translateY(-2px) scale(1.05);
+    box-shadow: 0 6px 16px rgba(231, 76, 60, 0.5);
+  }
+  .error-badge {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    background-color: #c0392b;
+    color: white;
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: bold;
+    border: 2px solid white;
   }
 </style>

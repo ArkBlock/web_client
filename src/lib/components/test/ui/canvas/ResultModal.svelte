@@ -6,142 +6,169 @@
   import { X } from "@lucide/svelte";
   import { createEventDispatcher } from "svelte";
 
+  // [수정] JSDoc을 사용하여 liveData의 타입을 명확하게 정의합니다.
+  /**
+   * @typedef {object} LiveData
+   * @property {string} status - 현재 학습 상태 ('connecting', 'training', 'complete', 'error')
+   * @property {string} message - 사용자에게 보여줄 메시지
+   * @property {number[]} epochs - 그래프의 x축 레이블 (예: [1, 2, 3])
+   * @property {(number | null)[]} loss - 학습 손실 값 배열
+   * @property {(number | null)[]} acc - 학습 정확도 값 배열
+   * @property {(number | null)[]} val_loss - 검증 손실 값 배열
+   * @property {(number | null)[]} val_acc - 검증 정확도 값 배열
+   * @property {number | null} total_time - 총 학습 시간
+   * @property {boolean} isComplete - 학습 완료 여부
+   * @property {number} total_epochs - 총 에포크 수
+   */
+
+  /** @type {boolean} */
   export let open = false;
+  /** @type {LiveData | null} */
   export let liveData = null;
 
   const dispatch = createEventDispatcher();
 
-  let chartCanvas;
-  let chart;
+  // [수정] JSDoc을 사용하여 변수 타입 명시
+  /** @type {HTMLCanvasElement} */
+  let lossCanvas;
+  /** @type {HTMLCanvasElement} */
+  let accCanvas;
+  /** @type {import('chart.js').Chart | undefined} */
+  let lossChart;
+  /** @type {import('chart.js').Chart | undefined} */
+  let accChart;
+  /** @type {any[]} */
   let tableData = [];
 
   onMount(() => {
-    const ctx = chartCanvas.getContext("2d");
-    chart = new Chart(ctx, {
-      type: "line",
-      data: {
-        labels: [],
-        datasets: [
-          {
-            label: "Loss",
-            data: [],
-            borderColor: "rgba(231, 76, 60, 1)",
-            backgroundColor: "rgba(231, 76, 60, 0.2)",
-            fill: false,
-            yAxisID: "y"
-          },
-          {
-            label: "Accuracy",
-            data: [],
-            borderColor: "rgba(52, 152, 219, 1)",
-            backgroundColor: "rgba(52, 152, 219, 0.2)",
-            fill: false,
-            yAxisID: "y1"
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        interaction: { mode: "index", intersect: false },
-        scales: {
-          x: { title: { display: true, text: "Epoch" } },
-          y: {
-            type: "linear",
-            display: true,
-            position: "left",
-            title: { display: true, text: "Loss" }
-          },
-          y1: {
-            type: "linear",
-            display: true,
-            position: "right",
-            title: { display: true, text: "Accuracy" },
-            grid: { drawOnChartArea: false }
-          }
+    const lossCtx = lossCanvas.getContext("2d");
+    if (lossCtx) {
+      lossChart = new Chart(lossCtx, {
+        type: "line",
+        data: {
+          labels: [],
+          datasets: [
+            {
+              label: "학습 손실",
+              data: [],
+              borderColor: "rgba(231, 76, 60, 1)",
+              backgroundColor: "rgba(231, 76, 60, 0.2)",
+              fill: false,
+              yAxisID: "y"
+            },
+            {
+              label: "검증 손실",
+              data: [],
+              borderColor: "rgba(241, 196, 15, 1)",
+              backgroundColor: "rgba(241, 196, 15, 0.2)",
+              fill: false,
+              borderDash: [5, 5],
+              yAxisID: "y"
+            }
+          ]
         },
-        plugins: {
-          legend: { position: "top" },
-          title: { display: true, text: "실시간 학습 현황" }
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          scales: {
+            x: { title: { display: true, text: "Epoch" } },
+            y: { min: 0, title: { display: true, text: "손실(Loss)" } }
+          },
+          plugins: {
+            legend: { position: "top" },
+            title: { display: true, text: "손실 그래프" }
+          }
         }
-      }
-    });
+      });
+    }
+
+    const accCtx = accCanvas.getContext("2d");
+    if (accCtx) {
+      accChart = new Chart(accCtx, {
+        type: "line",
+        data: {
+          labels: [],
+          datasets: [
+            {
+              label: "학습 정확도",
+              data: [],
+              borderColor: "rgba(52, 152, 219, 1)",
+              backgroundColor: "rgba(52, 152, 219, 0.2)",
+              fill: false,
+              yAxisID: "y"
+            },
+            {
+              label: "검증 정확도",
+              data: [],
+              borderColor: "rgba(46, 204, 113, 1)",
+              backgroundColor: "rgba(46, 204, 113, 0.2)",
+              fill: false,
+              borderDash: [5, 5],
+              yAxisID: "y"
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          scales: {
+            x: { title: { display: true, text: "Epoch" } },
+            y: { min: 0, max: 1, title: { display: true, text: "정확도(Accuracy)" } }
+          },
+          plugins: {
+            legend: { position: "top" },
+            title: { display: true, text: "정확도 그래프" }
+          }
+        }
+      });
+    }
 
     return () => {
-      if (chart) {
-        chart.destroy();
-      }
+      if (lossChart) lossChart.destroy();
+      if (accChart) accChart.destroy();
     };
   });
 
-  $: if (liveData && chart) {
-    updateChartAndTable(liveData);
+  $: if (liveData && lossChart && accChart) {
+    updateChartsAndTable(liveData);
   }
 
-  function updateChartAndTable(data) {
-    // Canvas.svelte에서 이미 클라이언트 에포크 카운터를 기반으로 배열을 만들었으므로 그대로 사용
-    chart.data.labels = data.epochs || [];
-    chart.data.datasets[0].data = data.loss || [];
-    chart.data.datasets[1].data = data.acc || [];
+  /** @param {LiveData} data */
+  function updateChartsAndTable(data) {
+    const epochs = data.epochs || [];
 
-    let valLossDataset = chart.data.datasets.find((ds) => ds.label === "Validation Loss");
-    if (data.val_loss && data.val_loss.length > 0) {
-      if (!valLossDataset) {
-        valLossDataset = {
-          label: "Validation Loss",
-          data: [],
-          borderColor: "rgba(241, 196, 15, 1)",
-          backgroundColor: "rgba(241, 196, 15, 0.2)",
-          fill: false,
-          borderDash: [5, 5],
-          yAxisID: "y"
-        };
-        chart.data.datasets.push(valLossDataset);
-      }
-      valLossDataset.data = data.val_loss;
-    } else if (valLossDataset) {
-      valLossDataset.data = [];
+    if (lossChart) {
+      lossChart.data.labels = epochs;
+      lossChart.data.datasets[0].data = data.loss || [];
+      lossChart.data.datasets[1].data = data.val_loss || [];
+      lossChart.update();
     }
 
-    let valAccDataset = chart.data.datasets.find((ds) => ds.label === "Validation Accuracy");
-    if (data.val_acc && data.val_acc.length > 0) {
-      if (!valAccDataset) {
-        valAccDataset = {
-          label: "Validation Accuracy",
-          data: [],
-          borderColor: "rgba(46, 204, 113, 1)",
-          backgroundColor: "rgba(46, 204, 113, 0.2)",
-          fill: false,
-          borderDash: [5, 5],
-          yAxisID: "y1"
-        };
-        chart.data.datasets.push(valAccDataset);
-      }
-      valAccDataset.data = data.val_acc;
-    } else if (valAccDataset) {
-      valAccDataset.data = [];
+    if (accChart) {
+      accChart.data.labels = epochs;
+      accChart.data.datasets[0].data = data.acc || [];
+      accChart.data.datasets[1].data = data.val_acc || [];
+      accChart.update();
     }
 
-    chart.update(); // 차트 업데이트 호출 (핵심!)
-
-    // 테이블 데이터 업데이트 (epochs, loss, acc의 최신 상태를 반영)
-    // loss, acc는 Canvas에서 null 처리했으므로, 테이블에서도 그대로 사용
     tableData =
-      data.epochs && data.epochs.length > 0
-        ? data.epochs
+      epochs.length > 0
+        ? epochs
             .map((epochVal, i) => ({
-              epoch: epochVal, // Canvas에서 1부터 시작하는 에포크 번호로 만들었으므로 그대로 사용
-              loss: data.loss[i] !== null ? data.loss[i]?.toFixed(4) : "N/A", // null 값 처리
-              acc: data.acc[i] !== null ? data.acc[i]?.toFixed(4) : "N/A", // null 값 처리
-              val_loss: data.val_loss[i] ? data.val_loss[i]?.toFixed(4) : "N/A",
-              val_acc: data.val_acc[i] ? data.val_acc[i]?.toFixed(4) : "N/A"
+              epoch: epochVal,
+              loss: data.loss[i] !== null ? data.loss[i]?.toFixed(4) : "N/A",
+              acc: data.acc[i] !== null ? data.acc[i]?.toFixed(4) : "N/A",
+              val_loss: data.val_loss[i] !== null ? data.val_loss[i]?.toFixed(4) : "N/A",
+              val_acc: data.val_acc[i] !== null ? data.val_acc[i]?.toFixed(4) : "N/A"
             }))
             .reverse()
-        : []; // 최신 에포크가 위에 오도록 역순 정렬
+        : [];
   }
 
   function handleClose() {
-    dispatch("close"); // 상위 컴포넌트(Canvas)로 close 이벤트를 전달
+    dispatch("close");
   }
 </script>
 
@@ -161,7 +188,7 @@
               <div class="progress-bar-container">
                 <div
                   class="progress-bar"
-                  style="width: {(liveData.epochs && liveData.total_epochs
+                  style="width: {(liveData.epochs.length && liveData.total_epochs
                     ? liveData.epochs.length / liveData.total_epochs
                     : 0) * 100}%;"
                 ></div>
@@ -179,29 +206,47 @@
                   ? liveData.acc[liveData.acc.length - 1]?.toFixed(4)
                   : "N/A"}
               </p>
+              <p><strong>총 학습 시간:</strong> {liveData.total_time?.toFixed(2)}초</p>
+              <p>
+                <strong>최종 정확도:</strong>
+                {liveData.acc &&
+                liveData.acc.length > 0 &&
+                liveData.acc[liveData.acc.length - 1] !== null
+                  ? liveData.acc[liveData.acc.length - 1]?.toFixed(4)
+                  : "N/A"}
+              </p>
             </div>
           {/if}
+          {/if}
         {/if}
-        <div class="chart-container">
-          <canvas bind:this={chartCanvas}></canvas>
+
+        <div class="charts-container">
+          <div class="chart-wrapper">
+            <canvas bind:this={lossCanvas}></canvas>
+          </div>
+          <div class="chart-wrapper">
+            <canvas bind:this={accCanvas}></canvas>
+          </div>
         </div>
+
         <div class="table-container">
           <h3>상세 결과</h3>
           <table>
             <thead>
               <tr
-                ><th>Epoch</th><th>Loss</th><th>Accuracy</th><th>Val Loss</th><th>Val Accuracy</th
+                ><th>Epoch</th><th>학습 손실</th><th>학습 정확도</th><th>검증 손실</th><th
+                  >검증 정확도</th
                 ></tr
               >
             </thead>
             <tbody>
-              {#each tableData as row}
+              {#each tableData as row (row.epoch)}
                 <tr
                   ><td>{row.epoch}</td><td>{row.loss}</td><td>{row.acc}</td><td>{row.val_loss}</td
                   ><td>{row.val_acc}</td></tr
                 >
               {:else}
-                <tr><td colspan="5">아직 학습 데이터가 없습니다.</td></tr>
+                <tr><td colspan="5">학습 완료 시 최종 결과가 표시됩니다.</td></tr>
               {/each}
             </tbody>
           </table>
@@ -261,40 +306,6 @@
     display: flex;
     flex-direction: column;
     gap: 20px;
-  }
-  .chart-container {
-    position: relative;
-    flex: 1;
-    min-height: 300px;
-  }
-  .table-container {
-    flex-shrink: 0;
-    max-height: 250px;
-    overflow-y: auto;
-    border: 1px solid #ddd;
-    border-radius: 8px;
-  }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.9rem;
-  }
-  th,
-  td {
-    padding: 10px 12px;
-    text-align: left;
-    border-bottom: 1px solid #eee;
-  }
-  th {
-    background-color: #f9f9f9;
-    position: sticky;
-    top: 0;
-  }
-  tbody tr:nth-child(even) {
-    background-color: #fcfcfc;
-  }
-  tbody tr:hover {
-    background-color: #f1f1f1;
   }
   .status-header {
     padding: 12px;
@@ -356,5 +367,47 @@
     display: flex;
     gap: 24px;
     flex-shrink: 0;
+  }
+  .charts-container {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .chart-wrapper {
+    flex: 1 1 45%;
+    min-height: 300px;
+    position: relative;
+  }
+  /* canvas {
+    width: 100% !important;
+    height: 300px !important;
+  } */
+  .table-container {
+    max-height: 250px;
+    overflow-y: auto;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+  th,
+  td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid #eee;
+  }
+  th {
+    background-color: #f9f9f9;
+    position: sticky;
+    top: 0;
+  }
+  tbody tr:nth-child(even) {
+    background-color: #fcfcfc;
+  }
+  tbody tr:hover {
+    background-color: #f1f1f1;
   }
 </style>
