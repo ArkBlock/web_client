@@ -15,4 +15,18 @@ bun run prettier --write .
 bun run prettier --check . && bun run eslint .
 
 
+경고가 하도많아서 정욱씨가 보내줌 ㅋㅋ
+
+<!-- svelte-ignore a11y_label_has_associated_control -->
+=> aria-label 사용
+
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+=>  div안에 role="presentation" 추가, 
+의미: 시각적인 스타일이나 레이아웃에 영향을 주지 않는 요소입니다.
+
+<!-- svelte-ignore a11y_click_events_have_key_events -->
+=> onClick 이벤트를 사용!
+
+
+
 
