@@ -89,13 +89,12 @@
     }
   }
 
+  // [핵심] 제공된 JSON 형식에 정확히 맞춰서 데이터를 생성하도록 수정된 함수입니다.
   function generateTrainingJSON() {
     const allBlocks = get(blocks);
     const allConnections = get(connections);
     if (allBlocks.length === 0) {
-      errorMessages = ["캔버스에 블록이 없습니다."];
-      showErrorModal = true;
-      return null;
+      errorMessages = ["캔버스에 블록이 없습니다."]; showErrorModal = true; return null;
     }
     const blockMap = new Map(allBlocks.map((b) => [b.id, b]));
     const adjacencyList = new Map();
@@ -107,41 +106,25 @@
     const startNodes = allBlocks.filter((b) => b.category === "layer" && !toNodeIds.has(b.id));
     if (startNodes.length !== 1 || startNodes[0].apiData.type !== "input_layer") {
       errorMessages = [`모델의 시작점은 'Input_Layer'여야 하며, 하나만 있어야 합니다.`];
-      showErrorModal = true;
-      return null;
+      showErrorModal = true; return null;
     }
     const startNode = startNodes[0];
 
-    let inputShape = null;
-    if (startNode.apiData && startNode.apiData.options) {
-      const shapeOption = startNode.apiData.options.find((opt) => opt.key === "shape");
-      if (shapeOption && typeof shapeOption.value === "string") {
-        inputShape = shapeOption.value
-          .split(",")
-          .map((s) => parseInt(s.trim(), 10))
-          .filter((n) => !isNaN(n));
-      }
-    }
-    if (!inputShape || inputShape.length === 0) {
-      errorMessages = ["Input Layer의 shape 정보가 올바르지 않습니다."];
-      showErrorModal = true;
-      return null;
-    }
-
-    const sortedLayers = [];
+    const actualLayers = [];
     const queue = [startNode.id];
     const visitedBlockIds = new Set([startNode.id]);
-
+    
+    // 그래프 순회하여 학습 레이어만 추출
     while (queue.length > 0) {
       const currentBlockId = queue.shift();
       const currentBlock = blockMap.get(currentBlockId);
       if (!currentBlock) continue;
-
-      // Input Layer는 최종 배열에 포함하지 않지만, 순회 시작점으로는 사용합니다.
+      
+      // Input Layer는 최종 layers 배열에 포함하지 않음
       if (currentBlock.apiData.type !== "input_layer") {
-        sortedLayers.push(currentBlock);
+          actualLayers.push(currentBlock);
       }
-
+      
       const nextBlockIds = adjacencyList.get(currentBlockId) || [];
       for (const nextId of nextBlockIds) {
         if (!visitedBlockIds.has(nextId)) {
@@ -151,91 +134,73 @@
       }
     }
 
-    if (sortedLayers.length === 0) {
+    if (actualLayers.length === 0) {
       errorMessages = ["모델은 Input Layer 외에 최소 하나 이상의 학습 레이어가 연결되어야 합니다."];
-      showErrorModal = true;
-      return null;
+      showErrorModal = true; return null;
     }
 
     const processedLayers = [];
     let needsFlatten = false;
-
-    for (let i = 0; i < sortedLayers.length; i++) {
-      const currentBlock = sortedLayers[i];
+    
+    for (const currentBlock of actualLayers) {
       if (!currentBlock.apiData) continue;
-
+      
       const currentType = currentBlock.apiData.type;
       const optionsObject = {};
 
       if (currentBlock.apiData.options) {
         currentBlock.apiData.options.forEach((opt) => {
-          const key = opt.key;
-          let value = opt.value;
-          if (key === "kernel_size" || key === "strides" || key === "pool_size") {
-            let parsedValue = [];
-            if (typeof value === "number") parsedValue = [value, value];
-            else if (typeof value === "string" && value.trim() !== "") {
-              const parts = value
-                .split(",")
-                .map((s) => parseInt(s.trim(), 10))
-                .filter((n) => !isNaN(n));
-              if (parts.length === 1) parsedValue = [parts[0], parts[0]];
-              else if (parts.length >= 2) parsedValue = [parts[0], parts[1]];
-            }
-            if (parsedValue.length > 0) optionsObject[key] = parsedValue;
-          } else if (key === "activation" && value === "none") {
-            optionsObject[key] = null;
+          const key = opt.key; let value = opt.value;
+          if (value === null || value === undefined || value === '') return;
+
+          if (key === 'activation' && value === 'none') {
+              optionsObject[key] = null;
+          } else if (['kernel_size', 'strides', 'pool_size'].includes(key)) {
+              let parsedValue = [];
+              if (typeof value === 'number') parsedValue = [value];
+              else if (typeof value === 'string' && value.trim() !== '') {
+                parsedValue = value.split(',').map(s => parseInt(s.trim(), 10)).filter(n => !isNaN(n));
+              }
+              if (parsedValue.length > 0) optionsObject[key] = parsedValue;
+          } else if (key === 'use_bias' || key === 'mask_zero' || key === 'keepdims') {
+              optionsObject[key] = (value === 'true' || value === true);
           } else {
             optionsObject[key] = value;
           }
         });
       }
 
-      // [핵심 1] 첫 번째 실제 학습 레이어에 'input_shape' 옵션을 주입합니다.
-      if (processedLayers.length === 0) {
-        optionsObject.input_shape = inputShape;
-      }
+      const isConvOrPool = ['conv_1d', 'conv_2d', 'conv_3d', 'max_pooling_1d', 'max_pooling_2d', 'max_pooling_3d'].includes(currentType);
+      const isEmbedding = currentType === 'embedding';
 
-      // [핵심 2] Flatten 레이어 삽입 로직
-      // 현재 레이어가 Dense이고, 이전에 Conv/Pool 레이어가 있었다면 Flatten을 먼저 추가
-      if (currentType === "dense" && needsFlatten) {
-        processedLayers.push({
-          id: -1, // 임시 ID
-          type: "flatten",
-          options: {}
-        });
-        needsFlatten = false; // Flatten은 한 번만 추가
+      if (currentType === 'dense' && needsFlatten) {
+          processedLayers.push({ id: -1, type: 'flatten', options: {} });
+          needsFlatten = false;
       }
-
+      
       processedLayers.push({
         id: currentBlock.id,
         type: currentType,
         options: optionsObject
       });
 
-      // 현재 레이어가 Conv/Pool이면, 다음에 Dense가 나올 때 Flatten이 필요하다고 표시
-      if (currentType === "conv_2d" || currentType === "max_pooling_2d") {
-        needsFlatten = true;
+      if (isConvOrPool || isEmbedding) {
+          needsFlatten = true;
       }
-      // Dense 레이어를 만나면 flatten 필요성이 해소됨
-      if (currentType === "dense") {
-        needsFlatten = false;
+      if (['dense', 'flatten', 'identity', 'activation', 'masking', 'einsum_dense', 'global_max_pooling_1d', 'global_max_pooling_2d', 'global_max_pooling_3d', 'global_average_pooling_1d', 'global_average_pooling_2d', 'global_average_pooling_3d'].includes(currentType)) {
+          needsFlatten = false;
       }
     }
-
+    
     return {
       version: 1,
       inputs: [{ id: 1 }],
       layers: processedLayers,
-      compile: {
-        optimizer: "adam",
-        loss: "sparse_categorical_crossentropy",
-        metrics: ["accuracy"]
-      },
+      compile: { optimizer: "adam", loss: "sparse_categorical_crossentropy", metrics: ["accuracy"] },
       fit: { epochs: 10, batch_size: 128 }
     };
   }
-
+  
   async function startTraining() {
     errorMessages = [];
     showErrorModal = false;
@@ -391,7 +356,6 @@
         apiResponse = `❓ 알 수 없는 메시지: ${data.id}`;
     }
   }
-
   function handleModalClose() {
     showResultModal = false;
     liveTrainingData = null;
@@ -402,7 +366,6 @@
       socket.close(1000, "User closed modal");
     }
   }
-
   onDestroy(() => {
     if (
       socket &&
@@ -599,13 +562,11 @@
       const blockHeight = blockElement.querySelector(".layer-block").offsetHeight;
       const blockRight = block.x + blockWidth;
       const blockBottom = block.y + blockHeight;
-      const selectionRight = worldSelectionRect.x + worldSelectionRect.width;
-      const selectionBottom = worldSelectionRect.y + worldSelectionRect.height;
       if (
         worldSelectionRect.x < blockRight &&
-        selectionRight > block.x &&
+        worldSelectionRect.x + worldSelectionRect.width > block.x &&
         worldSelectionRect.y < blockBottom &&
-        selectionBottom > block.y
+        worldSelectionRect.y + worldSelectionRect.height > block.y
       ) {
         newSelectedIds.add(block.id);
       }
@@ -649,6 +610,7 @@
     <CodeView {generatedCode} on:close={() => (isCodeView = false)} />
   {:else}
     <div
+      role="button"
       id="canvas-container"
       tabindex="0"
       class="canvas-container"
@@ -722,6 +684,7 @@
     <div class="bottom-right-controls">
       {#if errorMessages.length > 0}
         <div
+          role="presentation"
           class="error-icon-wrapper"
           on:click={toggleErrorModal}
           title="오류 발생! 클릭하여 확인하세요."
