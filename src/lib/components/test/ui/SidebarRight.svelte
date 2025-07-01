@@ -57,14 +57,14 @@
     <button
       class="tab-button"
       class:active={activeTab === "register"}
-      on:click={() => (activeTab = "register")}
+      onclick={() => (activeTab = "register")}
     >
       등록
     </button>
     <button
       class="tab-button"
       class:active={activeTab === "examples"}
-      on:click={() => (activeTab = "examples")}
+      onclick={() => (activeTab = "examples")}
     >
       예시
     </button>
@@ -74,28 +74,32 @@
     {#if activeTab === "register"}
       <h4 style="margin-top:0; margin-bottom:15px;">파일 등록</h4>
       <label class="file-upload-label">
-        <input type="file" on:change={handleFileUpload} style="display: none;" />
+        <input type="file" onchange={handleFileUpload} style="display: none;" />
         파일 업로드
       </label>
       <p style="margin-top:15px; font-size:0.9em; color:#666;">CSV, JSON 등 데이터 파일 업로드</p>
 
       {#if uploadedFiles.length > 0}
         <div class="list-container">
-          <!-- svelte-ignore a11y_click_events_have_key_events -->
           {#each uploadedFiles as file (file.id)}
             <!-- [수정] 클릭 이벤트 및 선택 클래스 추가 -->
-            <!-- svelte-ignore a11y_click_events_have_key_events -->
-            <!-- svelte-ignore a11y_no_static_element_interactions -->
             <div
+              role="presentation"
               class="item uploaded-file-item"
               class:selected={selectedFileIdentifier === file.id}
-              on:click={() => handleFileClick(file.id)}
+              onclick={() => handleFileClick(file.id)}
             >
               <div class="file-info">
                 <span class="file-name" title={file.name}>{file.name}</span>
                 <span class="file-size">{file.size}</span>
               </div>
-              <button class="remove-file-btn" on:click|stopPropagation={() => removeFile(file.id)}>
+              <button
+                class="remove-file-btn"
+                onclick={(e) => {
+                  e.stopPropagation();
+                  removeFile(file.id);
+                }}
+              >
                 ×
               </button>
             </div>
@@ -107,12 +111,11 @@
       <div class="list-container">
         {#each exampleDatasets as dataset (dataset.name)}
           <!-- [수정] 클릭 이벤트 및 선택 클래스 추가 -->
-          <!-- svelte-ignore a11y_click_events_have_key_events -->
-          <!-- svelte-ignore a11y_no_static_element_interactions -->
           <div
+            role="presentation"
             class="item example-item"
             class:selected={selectedFileIdentifier === dataset.name}
-            on:click={() => handleExampleClick(dataset.name)}
+            onclick={() => handleExampleClick(dataset.name)}
           >
             <div style="font-weight:bold;">{dataset.name}</div>
             <div style="font-size:0.85em; color:#888;">{dataset.type}, {dataset.size}</div>

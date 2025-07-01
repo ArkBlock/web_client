@@ -4,14 +4,9 @@
   <li>
     <h3>API 관련 테스트</h3>
     <ul class="pl-4">
-      <li><a class="underline" href="/test/api/v2">v2</a></li>
-      <li><a class="underline" href="/test/api/v3">v3</a></li>
-      <li><a class="underline" href="/test/api/v4">v4</a></li>
-      <li><a class="underline" href="/test/api/v5">v5</a></li>
-      <li><a class="underline" href="/test/api/v6">v6</a></li>
+      <li><a class="underline" href="/test/api/v1_alpha">New v1</a></li>
+      <li><a class="underline" href="/test/api/v2_alpha">New v2</a></li>
       <li><a class="underline" href="/test/api/v6.5">v6.5</a></li>
-      <li><a class="underline" href="/test/api/v7">v7</a></li>
-      <li><a class="underline" href="/test/api/v8">v8</a></li>
     </ul>
   </li>
 

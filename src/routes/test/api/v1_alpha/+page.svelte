@@ -1,10 +1,6 @@
-<!-- +page.svelte - 학습하기 버튼과 모달창 시스템 
-0626_백업용 기본 코드 
--->
+<!-- v6.5의 의지를 잇는 v7같은 v1a -->
 <script lang="ts">
   import { onMount } from "svelte";
-
-  /* eslint-disable */
 
   // ============= 타입 정의 =============
   interface Block {
@@ -12,7 +8,7 @@
     type: string;
     x: number;
     y: number;
-    options: Record<string, any>;
+    options: Record<string, string | number | boolean | null | number[]>;
   }
 
   interface Connection {
@@ -20,35 +16,66 @@
     to: number;
   }
 
-  // interface APIResponse {
-  //   success: boolean;
-  //   data?: any;
-  //   error?: string;
-  //   run_id?: string;
-  // }
+  interface TrainingConfig {
+    epochs: number;
+    batchSize: number;
+  }
 
-  // ============= 상태 변수 =============
-  let blocks: Block[] = [];
-  let connections: Connection[] = [];
-  let selectedBlock: Block | null = null;
-  let blockCounter = 0;
+  interface WebSocketMessage {
+    id: string;
+    [key: string]: string | number | boolean | null | undefined | string[] | number[];
+  }
 
-  // 모달 및 학습 관련 상태
-  let showModal = false;
-  let isTraining = false;
-  let modalContent = "";
+  interface ProgressData extends WebSocketMessage {
+    epoch: number;
+    total_epochs: number;
+    batches: number[];
+    total_batches: number;
+    loss: number[];
+    acc: number[];
+    val_loss: number[];
+    val_acc: number[];
+  }
+
+  interface EndAckData extends WebSocketMessage {
+    run_id: string;
+    duration: number;
+    loss: number[];
+    acc: number[];
+    val_loss: number[];
+    val_acc: number[];
+  }
+
+  // ============= Svelte 5 State (runes) =============
+  let blocks = $state<Block[]>([]);
+  let connections = $state<Connection[]>([]);
+  let selectedBlock = $state<Block | null>(null);
+  let blockCounter = $state(0);
+
+  // 모달 상태
+  let showModal = $state(false);
+  let isTraining = $state(false);
+  let baseModalContent = $state("");
+  let currentEpochInfo = $state("");
+  let runId = $state<string | null>(null);
+
+  // 학습 설정
+  let config = $state<TrainingConfig>({
+    epochs: 10,
+    batchSize: 128
+  });
+
+  // 파생된 상태 - 모달 내용
+  let modalContent = $derived(baseModalContent + currentEpochInfo);
+
+  // WebSocket 관련
   let socket: WebSocket | null = null;
-  let runId: string | null = null;
-
-  // 설정값
-  let optimizer = "adam";
-  let lossFunction = "sparse_categorical_crossentropy";
-  let metrics = "accuracy";
-  let epochs = 10;
-  let batchSize = 128;
-
-  // WebSocket API 엔드포인트
   const WS_URL = "wss://api-dev.bit41.net/ws/train";
+
+  // 고정 설정값
+  const optimizer = "adam";
+  const lossFunction = "sparse_categorical_crossentropy";
+  const metrics = "accuracy";
 
   // ============= 블록 템플릿 =============
   const blockTemplates: Record<
@@ -59,7 +86,7 @@
         string,
         {
           type: string;
-          default: any;
+          default: string | number | boolean | null | number[];
           label: string;
           options?: string[];
           step?: number;
@@ -126,11 +153,11 @@
     };
 
     // 기본값 설정
-    Object.keys(template.options).forEach((key) => {
-      newBlock.options[key] = template.options[key].default;
+    Object.entries(template.options).forEach(([key, optionDefinition]) => {
+      newBlock.options[key] = optionDefinition.default;
     });
 
-    blocks = [...blocks, newBlock];
+    blocks.push(newBlock);
     console.log("블록 추가:", newBlock);
   }
 
@@ -165,13 +192,13 @@
     const codeJson = {
       version: 1,
       inputs: inputBlocks.map((block) => ({
-        id: parseInt(block.options.dataset_id) || 1
+        id: parseInt(String(block.options.dataset_id)) || 1
       })),
       layers: layerBlocks.map((block) => {
         const layer = {
           id: block.id,
           type: block.type,
-          options: {} as Record<string, any>
+          options: {} as Record<string, string | number | boolean | null | number[]>
         };
 
         // 각 레이어 타입별 옵션 처리
@@ -187,7 +214,7 @@
 
           // 숫자 타입 처리
           if (["filters", "units"].includes(key)) {
-            value = parseInt(value) || null;
+            value = parseInt(String(value)) || null;
           }
 
           // activation이 'none'이면 null로 처리
@@ -206,19 +233,29 @@
         metrics: [metrics]
       },
       fit: {
-        epochs: epochs,
-        batch_size: batchSize
+        epochs: config.epochs,
+        batch_size: config.batchSize
       }
     };
 
     return codeJson;
   }
 
+  // JSON 미리보기
+  function getJSONPreview(): string {
+    try {
+      const blockData = generateBlockJSON();
+      return JSON.stringify(blockData, null, 2);
+    } catch (error) {
+      return `오류: ${(error as Error).message}`;
+    }
+  }
+
   // ============= 학습 시작 함수 =============
   async function startTraining() {
     // 블록 유효성 검사
     try {
-      generateBlockJSON(); // 유효성 검사용
+      generateBlockJSON();
     } catch (error) {
       alert(`❌ 블록 구성 오류: ${(error as Error).message}`);
       return;
@@ -227,7 +264,8 @@
     // 모달 열기 및 상태 초기화
     showModal = true;
     isTraining = true;
-    modalContent = "🔄 웹소켓 연결 중...";
+    baseModalContent = "🔄 웹소켓 연결 중...";
+    currentEpochInfo = "";
     runId = null;
 
     try {
@@ -237,7 +275,7 @@
       // 30초 타임아웃 설정
       const initTimer = setTimeout(() => {
         if (socket && socket.readyState !== WebSocket.CLOSED) {
-          modalContent = "❌ 30초 내에 연결이 완료되지 않아 종료합니다";
+          baseModalContent = "❌ 30초 내에 연결이 완료되지 않아 종료합니다";
           socket.close();
           isTraining = false;
         }
@@ -245,9 +283,8 @@
 
       socket.onopen = function () {
         clearTimeout(initTimer);
-        modalContent = "✅ 웹소켓 연결 성공\n🚀 블록 데이터 전송 중...";
+        baseModalContent = "✅ 웹소켓 연결 성공\n🚀 블록 데이터 전송 중...";
 
-        // 자동으로 블록 데이터 전송
         try {
           const blockData = generateBlockJSON();
           const initPacket = {
@@ -257,10 +294,10 @@
           };
 
           socket!.send(JSON.stringify(initPacket));
-          modalContent = "✅ 블록 데이터 전송 완료\n⏳ 학습 초기화 대기 중...";
+          baseModalContent = "✅ 블록 데이터 전송 완료\n⏳ 학습 초기화 대기 중...";
           console.log("전송된 블록 데이터:", blockData);
         } catch (error) {
-          modalContent = `❌ 블록 전송 오류: ${(error as Error).message}`;
+          baseModalContent = `❌ 블록 전송 오류: ${(error as Error).message}`;
           isTraining = false;
         }
       };
@@ -270,7 +307,7 @@
           const data = JSON.parse(event.data);
           handleWebSocketMessage(data);
         } catch (error) {
-          modalContent = `❌ 메시지 파싱 오류: ${error}`;
+          baseModalContent = `❌ 메시지 파싱 오류: ${error}`;
           console.error("Message parsing error:", error);
         }
       };
@@ -288,21 +325,20 @@
           closeReason = `종료 코드: ${event.code}`;
         }
 
-        // 학습 완료가 아닌 경우에만 오류 메시지 표시
-        if (!modalContent.includes("🎉 학습 완료!")) {
-          modalContent += `\n\n🔌 웹소켓 연결 종료 - ${closeReason}`;
+        if (!baseModalContent.includes("🎉 학습 완료!")) {
+          baseModalContent += `\n\n🔌 웹소켓 연결 종료 - ${closeReason}`;
         }
 
         console.log("WebSocket 연결 종료:", event);
       };
 
       socket.onerror = function (error) {
-        modalContent = "❌ 웹소켓 연결 오류 - 서버 상태를 확인해주세요";
+        baseModalContent = "❌ 웹소켓 연결 오류 - 서버 상태를 확인해주세요";
         isTraining = false;
         console.error("WebSocket 오류:", error);
       };
     } catch (error) {
-      modalContent = `❌ 웹소켓 초기화 오류: ${error}`;
+      baseModalContent = `❌ 웹소켓 초기화 오류: ${error}`;
       isTraining = false;
       console.error("WebSocket 초기화 오류:", error);
     }
@@ -312,10 +348,10 @@
   function closeModal() {
     showModal = false;
     isTraining = false;
-    modalContent = "";
+    baseModalContent = "";
+    currentEpochInfo = "";
     runId = null;
 
-    // 웹소켓 연결 해제
     if (socket) {
       socket.close();
       socket = null;
@@ -323,58 +359,87 @@
   }
 
   // ============= 웹소켓 메시지 처리 =============
-  function handleWebSocketMessage(data: any) {
+  function handleWebSocketMessage(data: WebSocketMessage) {
     console.log("WebSocket 메시지 수신:", data);
 
     switch (data.id) {
-      case "InitAck":
-        runId = data.run_id;
-        modalContent = `✅ 학습 초기화 완료\n\n🆔 Run ID: ${runId}\n\n⏳ 학습 진행 중...`;
+      case "InitAck": {
+        runId = data.run_id as string;
+        baseModalContent = `✅ 학습 초기화 완료\n\n🆔 Run ID: ${runId}\n\n`;
+        currentEpochInfo = "⏳ 학습 진행 중...\n";
         break;
+      }
 
-      case "ErrorAck":
-        modalContent = `🚫 학습 오류 발생\n\n🆔 Run ID: ${runId}\n\n📜오류 메시지: ${data.message}`;
-        isTraining = false;
-        break;
+      case "ProgressAck": {
+        const progressData = data as ProgressData;
+        const { epoch, total_epochs, batches, total_batches, loss, acc, val_loss, val_acc } =
+          progressData;
+        const currentEpoch = epoch;
+        const currentBatch = batches?.[currentEpoch - 1] ?? "N/A";
 
-      case "EndAck":
-        const finalLoss = data.loss[data.loss.length - 1];
-        const finalAcc = data.acc[data.acc.length - 1];
-        const finalValLoss = data.val_loss[data.val_loss.length - 1];
-        const finalValAcc = data.val_acc[data.val_acc.length - 1];
+        const currentLoss = loss?.[currentEpoch - 1]?.toFixed(4) ?? "N/A";
+        const currentAcc = acc?.[currentEpoch - 1]?.toFixed(4) ?? "N/A";
 
-        // 에포크별 결과 표시
-        let epochDetails = "";
-        for (let i = 0; i < data.loss.length; i++) {
-          epochDetails += `에포크 ${i + 1}: 손실=${data.loss[i]?.toFixed(4) || "N/A"}, 정확도=${data.acc[i]?.toFixed(4) || "N/A"}, 검증손실=${data.val_loss[i]?.toFixed(4) || "N/A"}, 검증정확도=${data.val_acc[i]?.toFixed(4) || "N/A"}\n`;
+        let validationEpoch = currentEpoch - 1;
+        let validationLoss = "N/A";
+        let validationAcc = "N/A";
+
+        for (let i = currentEpoch - 1; i >= 0; i--) {
+          if (val_loss?.[i] !== null && val_loss?.[i] !== undefined) {
+            validationLoss = val_loss[i].toFixed(4);
+            validationAcc = val_acc?.[i]?.toFixed(4) ?? "N/A";
+            validationEpoch = i + 1;
+            break;
+          }
         }
 
-        modalContent =
+        currentEpochInfo =
+          `📊 학습 진행 상황:\n` +
+          `에포크: ${currentEpoch}/${total_epochs}\n` +
+          `배치: ${currentBatch}/${total_batches}\n\n` +
+          `📈 현재 에포크 결과:\n` +
+          `  손실: ${currentLoss}\n` +
+          `  정확도: ${currentAcc}\n\n` +
+          `📊 검증 결과 (에포크 ${validationEpoch}):\n` +
+          `  검증 손실: ${validationLoss}\n` +
+          `  검증 정확도: ${validationAcc}`;
+        break;
+      }
+
+      case "RuntimeErrorAck": {
+        baseModalContent = `🚫 학습 오류 발생\n\n🆔 Run ID: ${runId}\n\n📜오류 메시지: ${data.message}`;
+        currentEpochInfo = "";
+        isTraining = false;
+        break;
+      }
+
+      case "EndAck": {
+        const endData = data as EndAckData;
+        const finalLoss = endData.loss[endData.loss.length - 1];
+        const finalAcc = endData.acc[endData.acc.length - 1];
+        const finalValLoss = endData.val_loss[endData.val_loss.length - 1];
+        const finalValAcc = endData.val_acc[endData.val_acc.length - 1];
+
+        baseModalContent =
           `🎉 학습 완료!\n\n` +
-          `🆔 Run ID: ${runId}\n\n` +
-          `⏱️ 총 소요 시간: ${data.duration}ms\n\n` +
-          `📊 최종 결과:\n` +
-          `최종 손실: ${finalLoss?.toFixed(4) || "N/A"}\n` +
-          `최종 정확도: ${finalAcc?.toFixed(4) || "N/A"}\n` +
-          `최종 검증 손실: ${finalValLoss?.toFixed(4) || "N/A"}\n` +
-          `최종 검증 정확도: ${finalValAcc?.toFixed(4) || "N/A"}\n\n` +
-          `📈 에포크별 상세 결과:\n${epochDetails}`;
+          `🆔 Run ID: ${endData.run_id}\n\n` +
+          `⏱️ 총 소요 시간: ${endData.duration}ms\n\n`;
+
+        currentEpochInfo =
+          `🏆 최종 결과:\n` +
+          `  최종 손실: ${finalLoss?.toFixed(4) || "N/A"}\n` +
+          `  최종 정확도: ${finalAcc?.toFixed(4) || "N/A"}\n` +
+          `  최종 검증 손실: ${finalValLoss?.toFixed(4) || "N/A"}\n` +
+          `  최종 검증 정확도: ${finalValAcc?.toFixed(4) || "N/A"}`;
 
         isTraining = false;
         break;
+      }
 
-      default:
-        modalContent += `\n\n❓ 알 수 없는 메시지: ${data.id}`;
-    }
-  }
-
-  // JSON 미리보기를 위한 함수
-  function getJSONPreview(): string {
-    try {
-      const blockData = generateBlockJSON();
-      return JSON.stringify(blockData, null, 2);
-    } catch (error) {
-      return `오류: ${(error as Error).message}`;
+      default: {
+        baseModalContent += `\n\n❓ 알 수 없는 메시지: ${data.id}`;
+        break;
+      }
     }
   }
 
@@ -397,7 +462,7 @@
   <div class="mb-6">
     <h2 class="mb-3 text-xl font-semibold">블록 템플릿</h2>
     <div class="flex flex-wrap gap-2">
-      {#each Object.entries(blockTemplates) as [type, template]}
+      {#each Object.entries(blockTemplates) as [type, template] (type)}
         <button
           class="rounded bg-blue-500 px-4 py-2 text-white hover:bg-blue-600"
           onclick={() => addBlock(type)}
@@ -412,7 +477,7 @@
   <div class="mb-6">
     <h2 class="mb-3 text-xl font-semibold">현재 블록 ({blocks.length}개)</h2>
     <div class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-      {#each blocks as block}
+      {#each blocks as block (block.id)}
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
@@ -442,34 +507,26 @@
     </div>
   </div>
 
-  <!-- 설정 -->
+  <!-- 간소화된 설정 -->
   <div class="mb-6 rounded-lg border p-4">
     <h2 class="mb-3 text-xl font-semibold">학습 설정</h2>
-    <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
-      <div>
-        <!-- svelte-ignore a11y_label_has_associated_control -->
-        <label class="mb-1 block text-sm font-medium">옵티마이저</label>
-        <select bind:value={optimizer} class="w-full rounded border p-2">
-          <option value="adam">Adam</option>
-          <option value="sgd">SGD</option>
-          <option value="rmsprop">RMSprop</option>
-        </select>
-      </div>
-      <div>
-        <!-- svelte-ignore a11y_label_has_associated_control -->
-        <label class="mb-1 block text-sm font-medium">손실 함수</label>
-        <select bind:value={lossFunction} class="w-full rounded border p-2">
-          <option value="sparse_categorical_crossentropy">Sparse Categorical Crossentropy</option>
-          <option value="categorical_crossentropy">Categorical Crossentropy</option>
-          <option value="mse">MSE</option>
-        </select>
-      </div>
+
+    <!-- 고정된 설정 간략 표시 -->
+    <div class="mb-4 rounded-lg bg-gray-50 p-3">
+      <p class="text-sm text-gray-600">
+        <span class="font-medium">고정 설정:</span>
+        Adam 옵티마이저, Sparse Categorical Crossentropy 손실함수, Accuracy 메트릭
+      </p>
+    </div>
+
+    <!-- 사용자 설정 가능한 항목만 표시 -->
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
       <div>
         <!-- svelte-ignore a11y_label_has_associated_control -->
         <label class="mb-1 block text-sm font-medium">에포크</label>
         <input
           type="number"
-          bind:value={epochs}
+          bind:value={config.epochs}
           min="1"
           max="100"
           class="w-full rounded border p-2"
@@ -480,7 +537,7 @@
         <label class="mb-1 block text-sm font-medium">배치 크기</label>
         <input
           type="number"
-          bind:value={batchSize}
+          bind:value={config.batchSize}
           min="1"
           max="1024"
           class="w-full rounded border p-2"

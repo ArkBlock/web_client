@@ -181,7 +181,12 @@
   <div class="block-list-container">
     {#if activeCategoryKey && sidebarCategories[activeCategoryKey]}
       {#each sidebarCategories[activeCategoryKey].blocks as b (b.title)}
-        <div class="block-template" draggable="true" on:dragstart={(e) => handleDragStart(e, b)}>
+        <div
+          role="presentation"
+          class="block-template"
+          draggable="true"
+          on:dragstart={(e) => handleDragStart(e, b)}
+        >
           <div class="block-template-title">{b.title}</div>
           <div class="block-template-desc">{b.desc}</div>
           <button

@@ -11,13 +11,18 @@
   }
 </script>
 
-<!-- svelte-ignore a11y_click_events_have_key_events -->
-<div class="modal-overlay" on:click={closeModal}>
-  <!-- svelte-ignore a11y_click_events_have_key_events -->
-  <div class="modal-content" on:click|stopPropagation>
+<div role="presentation" class="modal-overlay" onclick={closeModal}>
+  <!-- 수정전 코드: <div class="modal-content" onclick | stopPropagation> 삭제가능2-->
+  <div
+    role="presentation"
+    class="modal-content"
+    onclick={(e) => {
+      e.stopPropagation();
+    }}
+  >
     <div class="modal-header">
       <h3>{blockInfo.title} 블록 상세 설명</h3>
-      <button class="close-button" on:click={closeModal}>&times;</button>
+      <button class="close-button" onclick={closeModal}>&times;</button>
     </div>
     <div class="modal-body">
       {#if blockInfo.details}
