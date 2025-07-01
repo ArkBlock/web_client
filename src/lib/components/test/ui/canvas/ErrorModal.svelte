@@ -48,7 +48,6 @@
 </div>
 
 <style>
-
   :root {
     --danger-color: #e53e3e;
     --gray-light: #f8f9fa;
@@ -58,9 +57,15 @@
   }
 
   .modal-overlay {
-    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
     background-color: rgba(0, 0, 0, 0.65);
-    display: flex; justify-content: center; align-items: center;
+    display: flex;
+    justify-content: center;
+    align-items: center;
     z-index: 2000;
   }
 
@@ -68,33 +73,49 @@
     background: #ffffff;
     border-radius: 12px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-    width: 90%; max-width: 650px; max-height: 85vh;
-    display: flex; flex-direction: column;
+    width: 90%;
+    max-width: 650px;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
   }
 
   .modal-header {
-    display: flex; justify-content: space-between; align-items: center;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
     padding: 16px 24px;
     border-bottom: 1px solid var(--gray-border);
     flex-shrink: 0;
   }
 
   .header-title {
-    display: flex; align-items: center; gap: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
     color: var(--danger-color);
   }
 
   .header-title h3 {
-    margin: 0; font-size: 1.25rem; font-weight: 600;
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
   }
 
   .close-button {
-    background: none; border: none; font-size: 2rem;
-    cursor: pointer; color: #a0aec0; line-height: 1;
-    padding: 0; transition: color 0.2s ease;
+    background: none;
+    border: none;
+    font-size: 2rem;
+    cursor: pointer;
+    color: #a0aec0;
+    line-height: 1;
+    padding: 0;
+    transition: color 0.2s ease;
   }
-  .close-button:hover { color: var(--text-dark); }
+  .close-button:hover {
+    color: var(--text-dark);
+  }
 
   .modal-body {
     background-color: var(--gray-light);
@@ -104,7 +125,9 @@
   }
 
   .error-list {
-    display: flex; flex-direction: column; gap: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
   }
 
   .error-item {
@@ -121,7 +144,8 @@
     background-color: #ffffff;
   }
   .error-item-header strong {
-    font-weight: 600; color: var(--text-dark);
+    font-weight: 600;
+    color: var(--text-dark);
   }
 
   .error-item-body {
@@ -137,8 +161,8 @@
   }
 
   .no-errors {
-    text-align: center; color: #718096; padding: 40px 0;
+    text-align: center;
+    color: #718096;
+    padding: 40px 0;
   }
-  
-  
 </style>

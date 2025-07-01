@@ -120,7 +120,7 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border: 2px solid #2F80ED20; /* 연한 파란 테두리 */
+    border: 2px solid #2f80ed20; /* 연한 파란 테두리 */
   }
 
   .modal-header {
@@ -129,13 +129,13 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background-color: #f4f9ff; 
+    background-color: #f4f9ff;
   }
 
   .modal-header h2 {
     margin: 0;
     font-size: 1.8rem;
-    color: #2F80ED;
+    color: #2f80ed;
     font-weight: 700;
   }
 
@@ -145,7 +145,7 @@
     cursor: pointer;
     padding: 4px;
     line-height: 1;
-    color: #2F80ED;
+    color: #2f80ed;
   }
 
   .modal-body {
@@ -184,7 +184,7 @@
 
   .page-indicator {
     font-size: 1rem;
-    color: #2F80ED;
+    color: #2f80ed;
     font-weight: 500;
   }
 
@@ -198,13 +198,15 @@
     align-items: center;
     gap: 8px;
     padding: 10px 20px;
-    border: 1px solid #2F80ED;
+    border: 1px solid #2f80ed;
     background-color: white;
     border-radius: 6px;
     cursor: pointer;
-    transition: background-color 0.2s, color 0.2s;
+    transition:
+      background-color 0.2s,
+      color 0.2s;
     font-size: 1rem;
-    color: #2F80ED;
+    color: #2f80ed;
     font-weight: 600;
   }
 

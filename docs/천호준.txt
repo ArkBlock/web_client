@@ -1,11 +1,6 @@
 dev.bit41.net:3000
 
-
-
-
 dev.bit41.net:3000/test/ui
-
-
 
 bun run svelte-kit sync 
 bun run vite dev
@@ -14,5 +9,10 @@ bun run vite dev
 
 킹줄요약
 bun run svelte-kit sync && bun run vite dev
+
+커밋하기 전 할 일
+bun run prettier --write .
+bun run prettier --check . && bun run eslint .
+
 
 

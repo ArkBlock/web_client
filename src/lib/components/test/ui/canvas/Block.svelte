@@ -1,7 +1,7 @@
 <script>
   // @ts-nocheck
   import { createEventDispatcher } from "svelte";
-  import { onMount, onDestroy } from "svelte"; // [핵심] onMount와 onDestroy 가져오기
+  import { onMount } from "svelte"; // [핵심] onMount를 사용하여 컴포넌트가 마운트된 후 ResizeObserver를 설정합니다.
   import { blocks } from "$lib/stores/test/ui/blocks.js";
   import { selectedBlocks } from "$lib/stores/test/ui/selectedBlocks.js";
   import { connections } from "$lib/stores/test/ui/connections.js";
@@ -22,7 +22,7 @@
       // 블록의 크기가 변경될 때마다 blocks store를 업데이트하여
       // Svelte의 반응성을 트리거합니다. 이렇게 하면 ConnectionLine의
       // subscribe 콜백이 다시 실행됩니다.
-      blocks.update(bs => [...bs]);
+      blocks.update((bs) => [...bs]);
     });
 
     if (blockWrapperElement) {
@@ -119,7 +119,7 @@
   }
 </script>
 
-<div
+<div role="presentation"
   bind:this={blockWrapperElement}
   class="block-wrapper"
   class:selected
@@ -179,7 +179,7 @@
         </div>
       {/if}
       <div class="handle input-handle" data-block-id={block.id}></div>
-      <div
+      <div role="presentation"
         class="handle output-handle"
         data-block-id={block.id}
         on:mousedown={startConnection}
