@@ -94,7 +94,9 @@
     const allBlocks = get(blocks);
     const allConnections = get(connections);
     if (allBlocks.length === 0) {
-      errorMessages = ["캔버스에 블록이 없습니다."]; showErrorModal = true; return null;
+      errorMessages = ["캔버스에 블록이 없습니다."];
+      showErrorModal = true;
+      return null;
     }
     const blockMap = new Map(allBlocks.map((b) => [b.id, b]));
     const adjacencyList = new Map();
@@ -106,25 +108,26 @@
     const startNodes = allBlocks.filter((b) => b.category === "layer" && !toNodeIds.has(b.id));
     if (startNodes.length !== 1 || startNodes[0].apiData.type !== "input_layer") {
       errorMessages = [`모델의 시작점은 'Input_Layer'여야 하며, 하나만 있어야 합니다.`];
-      showErrorModal = true; return null;
+      showErrorModal = true;
+      return null;
     }
     const startNode = startNodes[0];
 
     const actualLayers = [];
     const queue = [startNode.id];
     const visitedBlockIds = new Set([startNode.id]);
-    
+
     // 그래프 순회하여 학습 레이어만 추출
     while (queue.length > 0) {
       const currentBlockId = queue.shift();
       const currentBlock = blockMap.get(currentBlockId);
       if (!currentBlock) continue;
-      
+
       // Input Layer는 최종 layers 배열에 포함하지 않음
       if (currentBlock.apiData.type !== "input_layer") {
-          actualLayers.push(currentBlock);
+        actualLayers.push(currentBlock);
       }
-      
+
       const nextBlockIds = adjacencyList.get(currentBlockId) || [];
       for (const nextId of nextBlockIds) {
         if (!visitedBlockIds.has(nextId)) {
@@ -136,48 +139,60 @@
 
     if (actualLayers.length === 0) {
       errorMessages = ["모델은 Input Layer 외에 최소 하나 이상의 학습 레이어가 연결되어야 합니다."];
-      showErrorModal = true; return null;
+      showErrorModal = true;
+      return null;
     }
 
     const processedLayers = [];
     let needsFlatten = false;
-    
+
     for (const currentBlock of actualLayers) {
       if (!currentBlock.apiData) continue;
-      
+
       const currentType = currentBlock.apiData.type;
       const optionsObject = {};
 
       if (currentBlock.apiData.options) {
         currentBlock.apiData.options.forEach((opt) => {
-          const key = opt.key; let value = opt.value;
-          if (value === null || value === undefined || value === '') return;
+          const key = opt.key;
+          let value = opt.value;
+          if (value === null || value === undefined || value === "") return;
 
-          if (key === 'activation' && value === 'none') {
-              optionsObject[key] = null;
-          } else if (['kernel_size', 'strides', 'pool_size'].includes(key)) {
-              let parsedValue = [];
-              if (typeof value === 'number') parsedValue = [value];
-              else if (typeof value === 'string' && value.trim() !== '') {
-                parsedValue = value.split(',').map(s => parseInt(s.trim(), 10)).filter(n => !isNaN(n));
-              }
-              if (parsedValue.length > 0) optionsObject[key] = parsedValue;
-          } else if (key === 'use_bias' || key === 'mask_zero' || key === 'keepdims') {
-              optionsObject[key] = (value === 'true' || value === true);
+          if (key === "activation" && value === "none") {
+            optionsObject[key] = null;
+          } else if (["kernel_size", "strides", "pool_size"].includes(key)) {
+            let parsedValue = [];
+            if (typeof value === "number") parsedValue = [value];
+            else if (typeof value === "string" && value.trim() !== "") {
+              parsedValue = value
+                .split(",")
+                .map((s) => parseInt(s.trim(), 10))
+                .filter((n) => !isNaN(n));
+            }
+            if (parsedValue.length > 0) optionsObject[key] = parsedValue;
+          } else if (key === "use_bias" || key === "mask_zero" || key === "keepdims") {
+            optionsObject[key] = value === "true" || value === true;
           } else {
             optionsObject[key] = value;
           }
         });
       }
 
-      const isConvOrPool = ['conv_1d', 'conv_2d', 'conv_3d', 'max_pooling_1d', 'max_pooling_2d', 'max_pooling_3d'].includes(currentType);
-      const isEmbedding = currentType === 'embedding';
+      const isConvOrPool = [
+        "conv_1d",
+        "conv_2d",
+        "conv_3d",
+        "max_pooling_1d",
+        "max_pooling_2d",
+        "max_pooling_3d"
+      ].includes(currentType);
+      const isEmbedding = currentType === "embedding";
 
-      if (currentType === 'dense' && needsFlatten) {
-          processedLayers.push({ id: -1, type: 'flatten', options: {} });
-          needsFlatten = false;
+      if (currentType === "dense" && needsFlatten) {
+        processedLayers.push({ id: -1, type: "flatten", options: {} });
+        needsFlatten = false;
       }
-      
+
       processedLayers.push({
         id: currentBlock.id,
         type: currentType,
@@ -185,22 +200,41 @@
       });
 
       if (isConvOrPool || isEmbedding) {
-          needsFlatten = true;
+        needsFlatten = true;
       }
-      if (['dense', 'flatten', 'identity', 'activation', 'masking', 'einsum_dense', 'global_max_pooling_1d', 'global_max_pooling_2d', 'global_max_pooling_3d', 'global_average_pooling_1d', 'global_average_pooling_2d', 'global_average_pooling_3d'].includes(currentType)) {
-          needsFlatten = false;
+      if (
+        [
+          "dense",
+          "flatten",
+          "identity",
+          "activation",
+          "masking",
+          "einsum_dense",
+          "global_max_pooling_1d",
+          "global_max_pooling_2d",
+          "global_max_pooling_3d",
+          "global_average_pooling_1d",
+          "global_average_pooling_2d",
+          "global_average_pooling_3d"
+        ].includes(currentType)
+      ) {
+        needsFlatten = false;
       }
     }
-    
+
     return {
       version: 1,
       inputs: [{ id: 1 }],
       layers: processedLayers,
-      compile: { optimizer: "adam", loss: "sparse_categorical_crossentropy", metrics: ["accuracy"] },
+      compile: {
+        optimizer: "adam",
+        loss: "sparse_categorical_crossentropy",
+        metrics: ["accuracy"]
+      },
       fit: { epochs: 10, batch_size: 128 }
     };
   }
-  
+
   async function startTraining() {
     errorMessages = [];
     showErrorModal = false;
