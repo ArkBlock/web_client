@@ -1,7 +1,8 @@
 <script>
   // @ts-nocheck
-  import { blocks } from "$lib/stores/test/ui/blocks.js";
   import { createEventDispatcher } from "svelte";
+  import { onMount, onDestroy } from "svelte"; // [핵심] onMount와 onDestroy 가져오기
+  import { blocks } from "$lib/stores/test/ui/blocks.js";
   import { selectedBlocks } from "$lib/stores/test/ui/selectedBlocks.js";
   import { connections } from "$lib/stores/test/ui/connections.js";
   import DeleteButton from "./DeleteButton.svelte";
@@ -13,6 +14,28 @@
   let isSettingsOpen = false;
 
   let blockWrapperElement;
+
+  // [핵심] ResizeObserver를 사용하여 블록 크기 변화를 감지하고,
+  // blocks store를 업데이트하여 연결선들이 다시 그려지도록 신호를 보냅니다.
+  onMount(() => {
+    const observer = new ResizeObserver(() => {
+      // 블록의 크기가 변경될 때마다 blocks store를 업데이트하여
+      // Svelte의 반응성을 트리거합니다. 이렇게 하면 ConnectionLine의
+      // subscribe 콜백이 다시 실행됩니다.
+      blocks.update(bs => [...bs]);
+    });
+
+    if (blockWrapperElement) {
+      observer.observe(blockWrapperElement);
+    }
+
+    // 컴포넌트가 파괴될 때 observer를 정리하여 메모리 누수를 방지합니다.
+    return () => {
+      if (blockWrapperElement) {
+        observer.unobserve(blockWrapperElement);
+      }
+    };
+  });
 
   function handleMouseDown(e) {
     if (
@@ -130,7 +153,6 @@
                   on:change={(e) =>
                     handleOptionChange(option.key, e.currentTarget.value, option.type)}
                 >
-                  <!-- [핵심 수정] select의 option을 만드는 #each 블록에 key 추가 -->
                   {#each option.choices as choice (choice)}
                     <option value={choice}>{choice}</option>
                   {/each}
@@ -167,6 +189,7 @@
 </div>
 
 <style>
+  /* 스타일은 변경되지 않았습니다. */
   .block-wrapper {
     border-radius: 8px;
     min-width: 200px;

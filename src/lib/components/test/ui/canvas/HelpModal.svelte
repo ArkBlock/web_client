@@ -67,7 +67,7 @@
   <div class="modal-backdrop" on:click={handleClose}>
     <div class="modal-content" on:click|stopPropagation>
       <div class="modal-header">
-        <h2>도움말, 여기 색깔 흰색or다른색</h2>
+        <h2>도움말</h2>
         <button class="close-button" on:click={handleClose}><X /></button>
       </div>
       <div class="modal-body">
@@ -104,95 +104,114 @@
     left: 0;
     width: 100vw;
     height: 100vh;
-    background-color: rgba(0, 0, 0, 0.6);
+    background-color: rgba(0, 0, 0, 0.4);
     display: flex;
     justify-content: center;
     align-items: center;
     z-index: 3000;
   }
+
   .modal-content {
-    width: 100%; /* 모달 최대 너비를 키워서 사이즈 증가 */
+    width: 100%;
     max-width: 1000px;
     background: white;
-    border-radius: 13px; /* 모달 테두리 둥글게 */
-    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+    border-radius: 13px;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    border: 2px solid #2F80ED20; /* 연한 파란 테두리 */
   }
+
   .modal-header {
-    padding: 24px 32px; /* 내부 여백 증가 */
-    border-bottom: 1px solid #eee;
+    padding: 24px 32px;
+    border-bottom: 1px solid #e0eafc;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background-color: #f9f9f9; /* 도움말헤더 배경색 변경 */
+    background-color: #f4f9ff; 
   }
+
   .modal-header h2 {
-    margin: 0; /* 제목 글자 크기 증가 */
+    margin: 0;
     font-size: 1.8rem;
-    color: black; /*  폰트 색상 검은색 */
+    color: #2F80ED;
+    font-weight: 700;
   }
+
   .close-button {
     background: none;
     border: none;
     cursor: pointer;
     padding: 4px;
     line-height: 1;
-    color: black; /*  폰트 색상 검은색 */
+    color: #2F80ED;
   }
+
   .modal-body {
-    padding: 32px; /* 내부 여백 증가 */
-    min-height: 250px; /* 최소 높이 증가 */
+    padding: 32px;
+    min-height: 250px;
     display: flex;
     align-items: center;
   }
+
   .help-content {
     width: 100%;
   }
+
   .help-content h3 {
     margin-top: 0;
     margin-bottom: 20px;
-    color: black; /* 폰트 색상 검은색 */
-    font-size: 2rem; /* 소제목 글자 크기 증가 */
+    color: black;
+    font-size: 2rem;
+    font-weight: 600;
   }
+
   .help-content p {
-    line-height: 1.8; /* 줄 간격 */
-    color: #333;
-    font-size: 1.4rem; /* 본문 글자크기 */
+    line-height: 1.8;
+    color: black;
+    font-size: 1.4rem;
   }
+
   .modal-footer {
-    padding: 20px 32px; /* 내부 여백 증가 */
-    border-top: 1px solid #eee;
+    padding: 20px 32px;
+    border-top: 1px solid #e0eafc;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background-color: #f9f9f9; /* 하단바 배경 */
+    background-color: #f4f9ff;
   }
+
   .page-indicator {
-    font-size: 1rem; /* 글자 크기 증가 */
-    color: black; /* 폰트 색상 진하게 */
+    font-size: 1rem;
+    color: #2F80ED;
+    font-weight: 500;
   }
+
   .navigation-buttons {
     display: flex;
     gap: 10px;
   }
+
   .nav-button {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 10px 20px; /* 버튼크기 */
-    border: 1px solid #757a7c;
-    background-color: #fff;
+    padding: 10px 20px;
+    border: 1px solid #2F80ED;
+    background-color: white;
     border-radius: 6px;
     cursor: pointer;
-    transition: background-color 0.2s;
-    font-size: rem; /* 버튼크기 */
-    color: black; /*버튼폰트색 */
+    transition: background-color 0.2s, color 0.2s;
+    font-size: 1rem;
+    color: #2F80ED;
+    font-weight: 600;
   }
+
   .nav-button:hover:not(:disabled) {
-    background-color: #ecf0f1;
+    background-color: #e6f0ff;
   }
+
   .nav-button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
