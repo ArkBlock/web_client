@@ -182,20 +182,20 @@
     // input 블록과 layer 블록을 분리
     const inputBlocks = blocks.filter((b) => b.type === "input");
     const layerBlocks = blocks.filter((b) => b.type !== "input");
-    
+
     // input 블록 ID는 0부터 시작
     inputBlocks.forEach((block, index) => {
       block.id = index;
     });
-    
+
     // layer 블록 ID는 1부터 시작 (순서대로)
     layerBlocks.forEach((block, index) => {
       block.id = index + 1;
     });
-    
+
     // blocks 배열 재구성 (input 먼저, 그 다음 layer)
     blocks = [...inputBlocks, ...layerBlocks];
-    
+
     // blockCounter 업데이트
     blockCounter = Math.max(inputBlocks.length + layerBlocks.length - 1, 0);
   }
@@ -223,7 +223,7 @@
 
   function handleDrop(event: DragEvent, dropIndex: number) {
     event.preventDefault();
-    
+
     if (draggedBlockIndex === null || draggedBlockIndex === dropIndex) {
       draggedBlockIndex = null;
       dragOverIndex = null;
@@ -233,23 +233,23 @@
     // 블록 순서 변경
     const draggedBlock = blocks[draggedBlockIndex];
     const newBlocks = [...blocks];
-    
+
     // 드래그된 블록 제거
     newBlocks.splice(draggedBlockIndex, 1);
-    
+
     // 새로운 위치에 삽입
     const adjustedDropIndex = draggedBlockIndex < dropIndex ? dropIndex - 1 : dropIndex;
     newBlocks.splice(adjustedDropIndex, 0, draggedBlock);
-    
+
     blocks = newBlocks;
-    
+
     // ID 재할당
     reassignBlockIds();
-    
+
     // 상태 초기화
     draggedBlockIndex = null;
     dragOverIndex = null;
-    
+
     console.log("블록 순서 변경 완료");
   }
 
@@ -564,7 +564,7 @@
   <!-- 현재 블록 목록 -->
   <div class="mb-6">
     <h2 class="mb-3 text-xl font-semibold">
-      현재 블록 ({blocks.length}개) 
+      현재 블록 ({blocks.length}개)
       <span class="text-sm font-normal text-gray-600">- 드래그하여 순서 변경</span>
     </h2>
     <div class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
@@ -576,10 +576,8 @@
           block.id
             ? 'border-blue-500 bg-blue-50'
             : 'border-gray-300'} {dragOverIndex === index && draggedBlockIndex !== index
-            ? 'border-green-500 bg-green-50 transform scale-105'
-            : ''} {draggedBlockIndex === index
-            ? 'opacity-50 transform scale-95'
-            : ''}"
+            ? 'scale-105 transform border-green-500 bg-green-50'
+            : ''} {draggedBlockIndex === index ? 'scale-95 transform opacity-50' : ''}"
           draggable="true"
           ondragstart={(e) => handleDragStart(e, index)}
           ondragover={(e) => handleDragOver(e, index)}
