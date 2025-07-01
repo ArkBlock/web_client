@@ -119,7 +119,8 @@
   }
 </script>
 
-<div role="presentation"
+<div
+  role="presentation"
   bind:this={blockWrapperElement}
   class="block-wrapper"
   class:selected
@@ -179,7 +180,8 @@
         </div>
       {/if}
       <div class="handle input-handle" data-block-id={block.id}></div>
-      <div role="presentation"
+      <div
+        role="presentation"
         class="handle output-handle"
         data-block-id={block.id}
         on:mousedown={startConnection}
