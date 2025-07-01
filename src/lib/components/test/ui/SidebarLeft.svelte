@@ -12,10 +12,10 @@
   let selectedMainCategory = null; // 처음에는 아무것도 선택되지 않음
 
   const mainCategories = [
-    { name: "입력/전처리", icon: CornerDownLeft, label: "입력", color: "#8e44ad" },
-    { name: "밀집연결/일반연산", icon: CircuitBoard, label: "연산", color: "#2c3e50" },
+    { name: "입력/전처리", icon: CornerDownLeft, label: "입력", color: "#2c3e50" },
+    { name: "밀집연결/일반연산", icon: CircuitBoard, label: "연산", color: "#16a085" },
     { name: "합성곱", icon: Cpu, label: "합성곱", color: "#2980b9" },
-    { name: "풀링", icon: Layers, label: "풀링", color: "#16a085" }
+    { name: "풀링", icon: Layers, label: "풀링", color: "#8e44ad" }
   ];
 
   const categoryMap = {

@@ -1,7 +1,7 @@
 <script>
   // @ts-nocheck
   import { createEventDispatcher } from "svelte";
-  import { onMount } from "svelte"; // [핵심] onMount를 사용하여 컴포넌트가 마운트된 후 ResizeObserver를 설정합니다.
+  import { onMount, onDestroy } from "svelte";
   import { blocks } from "$lib/stores/test/ui/blocks.js";
   import { selectedBlocks } from "$lib/stores/test/ui/selectedBlocks.js";
   import { connections } from "$lib/stores/test/ui/connections.js";
@@ -12,28 +12,18 @@
   export let selected = false;
   const dispatch = createEventDispatcher();
   let isSettingsOpen = false;
-
   let blockWrapperElement;
 
-  // [핵심] ResizeObserver를 사용하여 블록 크기 변화를 감지하고,
-  // blocks store를 업데이트하여 연결선들이 다시 그려지도록 신호를 보냅니다.
+  // --- 이하 <script> 내부의 모든 기능(유효성 검사 없는 버전)은 이전과 동일하게 유지됩니다. ---
+
   onMount(() => {
+    if (!blockWrapperElement) return;
     const observer = new ResizeObserver(() => {
-      // 블록의 크기가 변경될 때마다 blocks store를 업데이트하여
-      // Svelte의 반응성을 트리거합니다. 이렇게 하면 ConnectionLine의
-      // subscribe 콜백이 다시 실행됩니다.
-      blocks.update((bs) => [...bs]);
+      blocks.update(bs => [...bs]);
     });
-
-    if (blockWrapperElement) {
-      observer.observe(blockWrapperElement);
-    }
-
-    // 컴포넌트가 파괴될 때 observer를 정리하여 메모리 누수를 방지합니다.
+    observer.observe(blockWrapperElement);
     return () => {
-      if (blockWrapperElement) {
-        observer.unobserve(blockWrapperElement);
-      }
+      observer.disconnect();
     };
   });
 
@@ -99,14 +89,22 @@
     });
   }
 
-  function handleOptionChange(key, value, type) {
+  function handleOptionChange(option, event) {
     blocks.update((allBlocks) => {
       return allBlocks.map((b) => {
         if (b.id === block.id) {
-          if (!b.apiData || !b.apiData.options) return b;
+          if (!b.apiData || !b.apiData.options) {
+            return b;
+          }
           const newOptions = b.apiData.options.map((opt) => {
-            if (opt.key === key) {
-              const finalValue = type === "number" ? Number(value) : value;
+            if (opt.key === option.key) {
+              const value = event.target.value;
+              let finalValue = value;
+              if (option.type === "number") {
+                finalValue = value === '' ? null : Number(value);
+              } else if (option.type === "select" && (option.choices.includes(true) || option.choices.includes(false))) {
+                finalValue = value === 'true';
+              }
               return { ...opt, value: finalValue };
             }
             return opt;
@@ -127,16 +125,13 @@
   style="left: {block.x}px; top: {block.y}px; position: absolute;"
   on:mousedown={handleMouseDown}
   data-block-id={block.id}
+  data-type={block.apiData.type}
 >
   {#if block.category === "layer"}
     <div class="layer-block block">
       <div class="block-header">
-        <button
-          class="settings-btn"
-          on:click={() => (isSettingsOpen = !isSettingsOpen)}
-          title="블록 설정"
-        >
-          <Settings size={14} />
+        <button class="settings-btn" on:click={() => (isSettingsOpen = !isSettingsOpen)} title="블록 설정">
+          <Settings size={18} />
         </button>
         <div class="block-title">{block.title}</div>
         <DeleteButton on:delete={deleteBlock} />
@@ -148,101 +143,88 @@
             <div class="option-row">
               <label for={option.key}>{option.label}</label>
               {#if option.type === "select"}
-                <select
-                  id={option.key}
-                  value={option.value}
-                  on:change={(e) =>
-                    handleOptionChange(option.key, e.currentTarget.value, option.type)}
-                >
-                  {#each option.choices as choice (choice)}
-                    <option value={choice}>{choice}</option>
-                  {/each}
+                <select id={option.key} value={option.value} on:change={(e) => handleOptionChange(option, e)}>
+                  {#each option.choices as choice (choice)} <option value={choice}>{String(choice)}</option> {/each}
                 </select>
               {:else if option.type === "number"}
-                <input
-                  type="number"
-                  id={option.key}
-                  value={option.value}
-                  on:input={(e) =>
-                    handleOptionChange(option.key, e.currentTarget.value, option.type)}
-                />
+                <input type="number" id={option.key} value={option.value} on:input={(e) => handleOptionChange(option, e)} step="any"/>
               {:else}
-                <input
-                  type="text"
-                  id={option.key}
-                  value={option.value}
-                  on:input={(e) =>
-                    handleOptionChange(option.key, e.currentTarget.value, option.type)}
-                />
+                <input type="text" id={option.key} value={option.value} on:input={(e) => handleOptionChange(option, e)}/>
               {/if}
             </div>
           {/each}
         </div>
       {/if}
       <div class="handle input-handle" data-block-id={block.id}></div>
-      <div
-        role="presentation"
-        class="handle output-handle"
-        data-block-id={block.id}
-        on:mousedown={startConnection}
-      ></div>
+      <div class="handle output-handle" data-block-id={block.id} on:mousedown={startConnection}></div>
     </div>
   {/if}
 </div>
 
 <style>
-  /* 스타일은 변경되지 않았습니다. */
   .block-wrapper {
     border-radius: 8px;
     min-width: 200px;
+    box-shadow: 0 2px 8px rgba(44, 62, 80, 0.15);
+    transition: box-shadow 0.2s;
+  }
+  .block-wrapper.selected {
+    box-shadow: 0 0 15px rgba(243, 156, 18, 0.6);
   }
   .block-wrapper.selected .layer-block {
-    border-color: #f39c12;
-    box-shadow: 0 0 15px rgba(243, 156, 18, 0.5);
+    border-color: #f39c12; 
   }
+
   .layer-block {
     position: relative;
     user-select: none;
-    box-shadow: 0 2px 8px rgba(44, 62, 80, 0.15);
-    border-radius: 8px;
-    background: #f9d71c;
-    border: 2px solid #f1c40f;
+    border-radius: 5px;
+    background: #ffffff;
+    /* [핵심] 기본 테두리를 얇게 설정하고, 왼쪽 테두리만 두껍게 만듭니다. */
+    //border: 2px solid #e0e6ed;
+    border: 2px solid var(--category-color, #bdc3c7);
+    border-left-width: 9px;
+    border-left-color: var(--category-color, #bdc3c7); /* 기본값은 회색 */
     cursor: grab;
     display: flex;
     flex-direction: column;
+    transition: border-color 0.2s;
   }
+
   .block-header {
     display: flex;
     align-items: center;
     padding: 10px;
     gap: 8px;
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #e9ecef;
   }
   .settings-btn {
-    background: rgba(0, 0, 0, 0.05);
+    background: transparent;
     border: none;
     padding: 4px;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #34495e;
+    color: #868e96;
     border-radius: 4px;
-    transition: background-color 0.2s;
+    transition: background-color 0.2s, color 0.2s;
   }
   .settings-btn:hover {
-    background-color: rgba(0, 0, 0, 0.1);
+    background-color: #e9ecef;
+    color: #495057;
   }
   .block-title {
     flex-grow: 1;
     font-weight: bold;
-    color: #333;
+    color: #2c3e50;
     white-space: nowrap;
     text-align: center;
   }
   .settings-panel {
-    padding: 10px;
-    background-color: rgba(255, 255, 255, 0.7);
-    border-top: 1px solid #f1c40f;
+    padding: 12px 10px;
+    background-color: #ffffff;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -261,7 +243,7 @@
   }
   .option-row input,
   .option-row select {
-    width: 80px;
+    width: 90px;
     padding: 4px 6px;
     border: 1px solid #ccc;
     border-radius: 4px;
@@ -286,5 +268,65 @@
     left: 50%;
     transform: translateX(-50%);
     cursor: crosshair;
+  }
+
+  /* [핵심] 여기서 카테고리별 색상을 지정합니다. */
+
+  /* 입력/전처리 카테고리 색상 (보라색 계열) */
+  :global([data-type="input_layer"]),
+  :global([data-type="embedding"]),
+  :global([data-type="masking"]),
+  :global([data-type="identity"]) {
+    --category-color: #2c3e50;
+  }
+
+  /* 밀집연결/일반연산 카테고리 색상 (짙은 남색 계열) */
+  :global([data-type="dense"]),
+  :global([data-type="activation"]),
+  :global([data-type="einsum_dense"]),
+  :global([data-type="flatten"]),
+  :global([data-type="reshape"]),
+  :global([data-type="permute"]),
+  :global([data-type="repeat_vector"]) {
+    --category-color: #16a085;
+  }
+
+  /* 합성곱 카테고리 색상 (파란색 계열) */
+  :global([data-type="conv_1d"]),
+  :global([data-type="conv_2d"]),
+  :global([data-type="conv_3d"]),
+  :global([data-type="separable_conv_1d"]),
+  :global([data-type="separable_conv_2d"]),
+  :global([data-type="depthwise_conv_1d"]),
+  :global([data-type="depthwise_conv_2d"]),
+  :global([data-type="conv_1d_transpose"]),
+  :global([data-type="conv_2d_transpose"]),
+  :global([data-yype="conv_3d_transpose"]) {
+    --category-color: #2980b9;
+  }
+
+  /* 풀링 카테고리 색상 (초록색 계열) */
+  :global([data-type="max_pooling_1d"]),
+  :global([data-type="max_pooling_2d"]),
+  :global([data-type="max_pooling_3d"]),
+  :global([data-type="average_pooling_1d"]),
+  :global([data-type="average_pooling_2d"]),
+  :global([data-type="average_pooling_3d"]),
+  :global([data-type="global_max_pooling_1d"]),
+  :global([data-type="global_max_pooling_2d"]),
+  :global([data-type="global_max_pooling_3d"]),
+  :global([data-type="global_average_pooling_1d"]),
+  :global([data-type="global_average_pooling_2d"]),
+  :global([data-type="global_average_pooling_3d"]),
+  :global([data-type="cropping_1d"]),
+  :global([data-type="cropping_2d"]),
+  :global([data-type="cropping_3d"]),
+  :global([data-type="up_sampling_1d"]),
+  :global([data-type="up_sampling_2d"]),
+  :global([data-type="up_sampling_3d"]),
+  :global([data-type="zero_padding_1d"]),
+  :global([data-type="zero_padding_2d"]),
+  :global([data-type="zero_padding_3d"]) {
+    --category-color: #8e44ad;
   }
 </style>
