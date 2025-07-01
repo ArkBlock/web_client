@@ -64,8 +64,8 @@
 </script>
 
 {#if open}
-  <div class="modal-backdrop" on:click={handleClose}>
-    <div class="modal-content" on:click|stopPropagation>
+  <div class="modal-backdrop" role="presentation" on:click={handleClose}>
+    <div class="modal-content" role="presentation" on:click|stopPropagation>
       <div class="modal-header">
         <h2>도움말</h2>
         <button class="close-button" on:click={handleClose}><X /></button>

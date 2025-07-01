@@ -1159,14 +1159,7 @@
     position: relative;
     flex-shrink: 0;
   }
-  .search-icon {
-    position: absolute;
-    left: 12px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: #adb5bd;
-    pointer-events: none;
-  }
+
   .search-input {
     width: 100%;
     box-sizing: border-box;

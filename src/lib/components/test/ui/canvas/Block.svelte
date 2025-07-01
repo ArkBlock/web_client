@@ -181,6 +181,7 @@
       {/if}
       <div class="handle input-handle" data-block-id={block.id}></div>
       <div
+        role="presentation"
         class="handle output-handle"
         data-block-id={block.id}
         on:mousedown={startConnection}
@@ -209,7 +210,7 @@
     border-radius: 5px;
     background: #ffffff;
     /* [핵심] 기본 테두리를 얇게 설정하고, 왼쪽 테두리만 두껍게 만듭니다. */
-    //border: 2px solid #e0e6ed;
+    /* border: 2px solid #e0e6ed; */
     border: 2px solid var(--category-color, #bdc3c7);
     border-left-width: 9px;
     border-left-color: var(--category-color, #bdc3c7); /* 기본값은 회색 */

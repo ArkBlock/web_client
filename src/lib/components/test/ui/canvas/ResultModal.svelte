@@ -174,7 +174,7 @@
 
 {#if open}
   <div class="modal-backdrop">
-    <div class="modal-content" on:click|stopPropagation>
+    <div class="modal-content" role="presentation" on:click|stopPropagation>
       <div class="modal-header">
         <h2>학습 결과</h2>
         <button class="close-button" on:click={handleClose}><X /></button>

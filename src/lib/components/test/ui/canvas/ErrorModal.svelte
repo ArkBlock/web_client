@@ -13,7 +13,7 @@
 
 <!-- [핵심 수정] 배경 클릭 시 닫히지 않도록 on:click 이벤트 제거 -->
 <div class="modal-overlay">
-  <div class="modal-content" on:click|stopPropagation>
+  <div class="modal-content" role="presentation" on:click|stopPropagation>
     <div class="modal-header">
       <div class="header-title">
         <AlertTriangle size={22} class="danger-icon" />
