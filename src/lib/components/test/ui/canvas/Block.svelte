@@ -1,7 +1,7 @@
 <script>
   // @ts-nocheck
   import { createEventDispatcher } from "svelte";
-  import { onMount, onDestroy } from "svelte";
+  import { onMount } from "svelte";
   import { blocks } from "$lib/stores/test/ui/blocks.js";
   import { selectedBlocks } from "$lib/stores/test/ui/selectedBlocks.js";
   import { connections } from "$lib/stores/test/ui/connections.js";
@@ -19,7 +19,7 @@
   onMount(() => {
     if (!blockWrapperElement) return;
     const observer = new ResizeObserver(() => {
-      blocks.update(bs => [...bs]);
+      blocks.update((bs) => [...bs]);
     });
     observer.observe(blockWrapperElement);
     return () => {
@@ -101,9 +101,12 @@
               const value = event.target.value;
               let finalValue = value;
               if (option.type === "number") {
-                finalValue = value === '' ? null : Number(value);
-              } else if (option.type === "select" && (option.choices.includes(true) || option.choices.includes(false))) {
-                finalValue = value === 'true';
+                finalValue = value === "" ? null : Number(value);
+              } else if (
+                option.type === "select" &&
+                (option.choices.includes(true) || option.choices.includes(false))
+              ) {
+                finalValue = value === "true";
               }
               return { ...opt, value: finalValue };
             }
@@ -130,7 +133,11 @@
   {#if block.category === "layer"}
     <div class="layer-block block">
       <div class="block-header">
-        <button class="settings-btn" on:click={() => (isSettingsOpen = !isSettingsOpen)} title="블록 설정">
+        <button
+          class="settings-btn"
+          on:click={() => (isSettingsOpen = !isSettingsOpen)}
+          title="블록 설정"
+        >
           <Settings size={18} />
         </button>
         <div class="block-title">{block.title}</div>
@@ -143,20 +150,41 @@
             <div class="option-row">
               <label for={option.key}>{option.label}</label>
               {#if option.type === "select"}
-                <select id={option.key} value={option.value} on:change={(e) => handleOptionChange(option, e)}>
-                  {#each option.choices as choice (choice)} <option value={choice}>{String(choice)}</option> {/each}
+                <select
+                  id={option.key}
+                  value={option.value}
+                  on:change={(e) => handleOptionChange(option, e)}
+                >
+                  {#each option.choices as choice (choice)}
+                    <option value={choice}>{String(choice)}</option>
+                  {/each}
                 </select>
               {:else if option.type === "number"}
-                <input type="number" id={option.key} value={option.value} on:input={(e) => handleOptionChange(option, e)} step="any"/>
+                <input
+                  type="number"
+                  id={option.key}
+                  value={option.value}
+                  on:input={(e) => handleOptionChange(option, e)}
+                  step="any"
+                />
               {:else}
-                <input type="text" id={option.key} value={option.value} on:input={(e) => handleOptionChange(option, e)}/>
+                <input
+                  type="text"
+                  id={option.key}
+                  value={option.value}
+                  on:input={(e) => handleOptionChange(option, e)}
+                />
               {/if}
             </div>
           {/each}
         </div>
       {/if}
       <div class="handle input-handle" data-block-id={block.id}></div>
-      <div class="handle output-handle" data-block-id={block.id} on:mousedown={startConnection}></div>
+      <div
+        class="handle output-handle"
+        data-block-id={block.id}
+        on:mousedown={startConnection}
+      ></div>
     </div>
   {/if}
 </div>
@@ -172,7 +200,7 @@
     box-shadow: 0 0 15px rgba(243, 156, 18, 0.6);
   }
   .block-wrapper.selected .layer-block {
-    border-color: #f39c12; 
+    border-color: #f39c12;
   }
 
   .layer-block {
@@ -209,7 +237,9 @@
     justify-content: center;
     color: #868e96;
     border-radius: 4px;
-    transition: background-color 0.2s, color 0.2s;
+    transition:
+      background-color 0.2s,
+      color 0.2s;
   }
   .settings-btn:hover {
     background-color: #e9ecef;
