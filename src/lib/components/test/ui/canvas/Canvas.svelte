@@ -22,7 +22,9 @@
     CodeXml,
     Plus,
     Minus,
-    FileDown
+    FileDown,
+    X,
+    RefreshCw
   } from "@lucide/svelte";
 
   let blockIdCounter = 0;
@@ -50,6 +52,28 @@
   let showHelpModal = false;
   let errorMessages = [];
   let showErrorModal = false;
+
+  // 스플리터(Splitter) 관련 변수들
+  let splitterPosition = 60; // 좌측 패널 크기 (%)
+  let isDraggingSplitter = false;
+  let splitterStartX = 0;
+  let splitterStartPosition = 0;
+  let isLoadingCode = false;
+  let codeErrors = [];
+  let lastBlocksHash = "";
+  // 코드보기 관련 상수
+  const API_PYTHON_URL = "https://api-dev.bit41.net/v1/train";
+  const CODE_PYTHON_URL = `${API_PYTHON_URL}/code`;
+  const ERROR_PYTHON_URL = `${API_PYTHON_URL}/error`;
+
+  // 블록 변경사항 감지 및 자동 코드 업데이트
+  $: if (isCodeView) {
+    const currentHash = getBlocksHash();
+    if (currentHash !== lastBlocksHash) {
+      lastBlocksHash = currentHash;
+      generateCodeFromAPI();
+    }
+  }
 
   function toggleErrorModal() {
     showErrorModal = !showErrorModal;
@@ -84,6 +108,10 @@
         parameterChild: null
       };
       blocks.update((list) => [...list, newBlock]);
+      // 블록이 추가되었을 때, 코드뷰가 열러 있다면 자동으로 python코드 업데이트
+      if (isCodeView) {
+        generateCodeFromAPI();
+      }
     } catch (err) {
       console.error("Failed to parse block info:", err);
     }
@@ -410,7 +438,156 @@
     }
   });
 
-  // (이하 UI 상호작용 관련 함수들은 변경되지 않았습니다)
+  /**
+   * Python 코드보기 기능: getBlocksHash(), checkProjectErrors(), generateCodeFromAPI(), refreshCode()
+   */
+  // 블록 구성을 해시값으로 변환 -> 변경사항 감지
+  function getBlocksHash() {
+    const allBlocks = get(blocks);
+    const allConnections = get(connections);
+    const blockData = {
+      blocks: allBlocks.map((b) => ({
+        id: b.id,
+        type: b.apiData?.type,
+        options: b.apiData?.options,
+        x: b.x,
+        y: b.y
+      })),
+      connections: allConnections.map((c) => ({ from: c.from, to: c.to }))
+    };
+    return JSON.stringify(blockData);
+  }
+
+  // Python API를 통한 에러 체크
+  async function checkProjectErrors() {
+    const projectData = generateTrainingJSON();
+    if (!projectData) return [];
+
+    try {
+      const response = await fetch(ERROR_PYTHON_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          code_lang: "keras",
+          project: projectData,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const result = await response.json();
+      return result.errors || [];
+    } catch (error) {
+      console.error("Error checking project:", error);
+      return [`에러 체크 실패: ${error.message}`];
+    }
+  }
+
+  // Python API를 통한 코드 생성
+  async function generateCodeFromAPI() {
+    if (isLoadingCode) return;
+
+    isLoadingCode = true;
+    codeErrors = [];
+
+    try {
+      // 1. 먼저 에러 체크
+      const errors = await checkProjectErrors();
+      if (errors.length > 0) {
+        codeErrors = errors;
+        generatedCode = `# 프로젝트에 오류가 있습니다:\n${errors.map((err) => `# - ${err}`).join("\n")}\n\n# 오류를 수정한 후 다시 시도해주세요.`;
+        isLoadingCode = false;
+        return;
+      }
+
+      // 2. 코드 생성 요청
+      const projectData = generateTrainingJSON();
+      if (!projectData) {
+        generatedCode = "# 캔버스에 블록이 없습니다.";
+        isLoadingCode = false;
+        return;
+      }
+
+      const response = await fetch(CODE_PYTHON_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          code_lang: "keras",
+          project: `${projectData}`,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const result = await response.json();
+
+      if (result.success && result.code) {
+        generatedCode = result.code;
+      } else {
+        throw new Error(result.message || "코드 생성에 실패했습니다.");
+      }
+    } catch (error) {
+      console.error("Code generation failed:", error);
+      generatedCode = `# 코드 생성 실패: ${error.message}\n# 네트워크 연결을 확인하고 다시 시도해주세요.`;
+      codeErrors = [error.message];
+    }
+
+    isLoadingCode = false;
+  }
+
+  // Python 수동 코드 새로고침
+  async function refreshCode() {
+    lastBlocksHash = ""; // 해시 초기화로 강제 업데이트
+    await generateCodeFromAPI();
+  }
+  /**
+   * Python 코드보기 스플리터 함수: handleSplitterMouseDown(), handleSplitterMouseMove(),
+   * handleSplitterMouseUp(), closeCodeView()
+   */
+  function handleSplitterMouseDown(e) {
+    isDraggingSplitter = true;
+    splitterStartX = e.clientX;
+    splitterStartPosition = splitterPosition;
+
+    document.addEventListener("mousemove", handleSplitterMouseMove);
+    document.addEventListener("mouseup", handleSplitterMouseUp);
+    document.body.style.cursor = "col-resize";
+    e.preventDefault();
+  }
+
+  function handleSplitterMouseMove(e) {
+    if (!isDraggingSplitter) return;
+
+    const containerWidth = window.innerWidth;
+    const deltaX = e.clientX - splitterStartX;
+    const deltaPercent = (deltaX / containerWidth) * 100;
+
+    let newPosition = splitterStartPosition + deltaPercent;
+    newPosition = Math.max(20, Math.min(80, newPosition)); // 20%~80% 제한
+
+    splitterPosition = newPosition;
+  }
+
+  function handleSplitterMouseUp() {
+    isDraggingSplitter = false;
+    document.removeEventListener("mousemove", handleSplitterMouseMove);
+    document.removeEventListener("mouseup", handleSplitterMouseUp);
+    document.body.style.cursor = "";
+  }
+
+  function closeCodeView() {
+    isCodeView = false;
+  }
+
+  // 이하 UI 상호작용 관련 함수들은 변경X
   function handleCanvasMouseDown(e) {
     const clickedBlockWrapper = e.target.closest(".block-wrapper");
     if (e.button === 0 && clickedBlockWrapper) {
@@ -543,6 +720,10 @@
           ...list,
           { id: connectionIdCounter++, from: connecting.fromBlockId, to: toBlockId }
         ]);
+        // 블록이 추가되었을 때, 코드뷰가 열러 있다면 자동으로 python코드 업데이트
+        if (isCodeView) {
+          generateCodeFromAPI();
+        }
       }
     }
     connecting = null;
@@ -624,11 +805,14 @@
   function loadCanvas() {
     alert("파일 불러오기 아직 미구현");
   }
-  function showCode() {
-    generatedCode = "Python 코드 생성 로직이 필요합니다.";
+  async function showCode() {
     isCodeView = true;
+    generatedCode = "Python코드가 생성 중입니다.";
+    await generateCodeFromAPI();
   }
 </script>
+
+<!-- ///////////////////////////////////////////////////////////////////////// -->
 
 <div class="canvas-wrapper">
   {#if showResultModal}
@@ -641,8 +825,153 @@
     <ErrorModal messages={errorMessages} on:close={clearErrors} />
   {/if}
   {#if isCodeView}
-    <CodeView {generatedCode} on:close={() => (isCodeView = false)} />
+    <!-- 스플리터 레이아웃 -->
+    <div class="splitter-container">
+      <!-- 좌측 패널 - 캔버스 -->
+      <div class="left-panel" style="width: {splitterPosition}%;">
+        <div
+          role="button"
+          id="canvas-container"
+          tabindex="0"
+          class="canvas-container"
+          on:dragover={handleDragOver}
+          on:drop={handleDrop}
+          on:wheel={handleWheel}
+          on:mousedown={handleCanvasMouseDown}
+          on:contextmenu|preventDefault
+        >
+          {#if isSelecting}
+            <div
+              class="selection-box"
+              style="left:{selectionRect.x}px; top:{selectionRect.y}px; width:{selectionRect.width}px; height:{selectionRect.height}px;"
+            ></div>
+          {/if}
+          <div
+            id="canvas-content"
+            class="canvas-content"
+            style="transform: translate({$canvasView.x}px, {$canvasView.y}px) scale({$canvasView.zoom});"
+          >
+            <svg class="connection-svg">
+              {#each $connections as conn (conn.id)}
+                <ConnectionLine {conn} />
+              {/each}
+              {#if connecting}
+                <line
+                  x1={connecting.startPos.x}
+                  y1={connecting.startPos.y}
+                  x2={mousePos.x}
+                  y2={mousePos.y}
+                  class="connecting-line-preview"
+                />
+              {/if}
+            </svg>
+            {#each $blocks as block (block.id)}
+              <Block
+                {block}
+                selected={$selectedBlocks.has(block.id)}
+                on:startConnection={handleStartConnection}
+              />
+            {/each}
+          </div>
+        </div>
+
+        <!-- 좌측 패널 툴바들 -->
+        <div class="toolbar-group toolbar-left">
+          <button class="toolbar-button" on:click={() => (showHelpModal = true)} title="도움말"
+            ><HelpCircle size={25} /></button
+          >
+          <button class="toolbar-button" on:click={clearAll} title="전체삭제"
+            ><Trash2 size={25} /></button
+          >
+          <button class="toolbar-button" on:click={saveCanvas} title="저장하기"
+            ><Save size={25} /></button
+          >
+          <button class="toolbar-button" on:click={loadCanvas} title="불러오기"
+            ><FileDown size={25} /></button
+          >
+          <button class="toolbar-button" on:click={closeCodeView} title="코드뷰 닫기"
+            ><X size={25} /></button
+          >
+        </div>
+        <div class="toolbar-group toolbar-right">
+          <button class="zoom-button" on:click={zoomOut}><Minus /></button>
+          <input type="range" min="0.2" max="3" step="0.01" bind:value={$canvasView.zoom} />
+          <button class="zoom-button" on:click={zoomIn}><Plus /></button>
+          <span>{Math.round($canvasView.zoom * 100)}%</span>
+        </div>
+        <div class="websocket-status-box">
+          <div class="status-indicator" class:connected={isConnected}></div>
+          <span class="status-text">{apiResponse}</span>
+        </div>
+        <div class="bottom-right-controls">
+          {#if errorMessages.length > 0}
+            <div
+              role="presentation"
+              class="error-icon-wrapper"
+              on:click={toggleErrorModal}
+              title="오류 발생! 클릭하여 확인하세요."
+            >
+              <AlertTriangle color="white" size={24} />
+              <span class="error-badge">{errorMessages.length}</span>
+            </div>
+          {/if}
+          <button class="training-button" on:click={startTraining}> 학습하기 </button>
+        </div>
+      </div>
+
+      <!-- 분할선 -->
+      <div role="presentation" class="splitter" on:mousedown={handleSplitterMouseDown}></div>
+
+      <!-- 우측 패널 - 코드 뷰 -->
+      <div class="right-panel" style="width: {100 - splitterPosition}%;">
+        <div class="code-panel">
+          <div class="code-header">
+            <h3>Generated Python Code</h3>
+            <div class="code-header-actions">
+              {#if isLoadingCode}
+                <div class="loading-indicator">
+                  <RefreshCw size={16} class="spinning" />
+                  <span>생성 중...</span>
+                </div>
+              {:else}
+                <button
+                  class="refresh-button"
+                  on:click={refreshCode}
+                  title="코드 새로고침"
+                  disabled={isLoadingCode}
+                >
+                  <RefreshCw size={16} />
+                </button>
+              {/if}
+              <button class="close-button" on:click={closeCodeView} title="코드뷰 닫기">
+                <X size={20} />
+              </button>
+            </div>
+          </div>
+
+          {#if codeErrors.length > 0}
+            <div class="code-errors">
+              <div class="error-header">
+                <AlertTriangle size={16} />
+                <span>코드 생성 오류</span>
+              </div>
+              <ul>
+                {#each codeErrors as error}
+                  <li>{error}</li>
+                {/each}
+              </ul>
+            </div>
+          {/if}
+
+          <div class="code-content">
+            <pre><code>{generatedCode}</code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
   {:else}
+    <!-- 기존 전체 화면 캔버스는 유지 -->
+
     <div
       role="button"
       id="canvas-container"
@@ -731,6 +1060,8 @@
     </div>
   {/if}
 </div>
+
+<!-- ///////////////////////////////////////////////////////////////////////// -->
 
 <style>
   .canvas-wrapper {
@@ -922,5 +1253,175 @@
     font-size: 12px;
     font-weight: bold;
     border: 2px solid white;
+  }
+
+  /* 스플리터 관련 CSS 스타일 */
+  .splitter-container {
+    display: flex;
+    width: 100%;
+    height: 100%;
+  }
+
+  .left-panel {
+    position: relative;
+    height: 100%;
+    min-width: 200px;
+  }
+
+  .right-panel {
+    height: 100%;
+    min-width: 200px;
+    background-color: #f8f9fa;
+  }
+
+  .splitter {
+    width: 4px;
+    background-color: #ddd;
+    cursor: col-resize;
+    position: relative;
+    transition: background-color 0.2s;
+  }
+
+  .splitter:hover {
+    background-color: #2980b9;
+  }
+
+  .code-panel {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background-color: white;
+    border-left: 1px solid #e0e0e0;
+  }
+
+  .code-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 20px;
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #e0e0e0;
+  }
+
+  .code-header h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: #333;
+  }
+
+  .code-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .loading-indicator {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #666;
+    font-size: 14px;
+  }
+
+  .loading-indicator :global(.spinning) {
+    animation: spin 1s linear infinite;
+  }
+
+  @keyframes spin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .refresh-button {
+    background: none;
+    border: 1px solid #ddd;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 4px;
+    color: #666;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .refresh-button:hover:not(:disabled) {
+    background-color: #e9ecef;
+    color: #333;
+    border-color: #adb5bd;
+  }
+
+  .refresh-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .close-button {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    color: #666;
+    transition: background-color 0.2s;
+  }
+
+  .close-button:hover {
+    background-color: #e0e0e0;
+    color: #333;
+  }
+
+  .code-errors {
+    background-color: #f8d7da;
+    border: 1px solid #f5c6cb;
+    padding: 12px 16px;
+    margin: 0;
+  }
+
+  .error-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #721c24;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+
+  .code-errors ul {
+    margin: 0;
+    padding-left: 20px;
+    color: #721c24;
+  }
+
+  .code-errors li {
+    margin-bottom: 4px;
+  }
+
+  .code-content {
+    flex: 1;
+    overflow: auto;
+    padding: 20px;
+  }
+
+  .code-content pre {
+    margin: 0;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-family: "Monaco", "Menlo", "Ubuntu Mono", monospace;
+    font-size: 14px;
+    line-height: 1.5;
+    background-color: #f8f9fa;
+    padding: 20px;
+    border-radius: 8px;
+    border: 1px solid #e0e0e0;
+  }
+
+  .code-content code {
+    color: #333;
   }
 </style>

@@ -38,7 +38,6 @@
   }
 
   interface EndAckData extends WebSocketMessage {
-    //run_id: string;
     duration: number;
     loss: number[];
     acc: number[];
