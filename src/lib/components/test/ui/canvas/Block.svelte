@@ -14,8 +14,6 @@
   let isSettingsOpen = false;
   let blockWrapperElement;
 
-  // --- 이하 <script> 내부의 모든 기능(유효성 검사 없는 버전)은 이전과 동일하게 유지됩니다. ---
-
   onMount(() => {
     if (!blockWrapperElement) return;
     const observer = new ResizeObserver(() => {
@@ -291,12 +289,12 @@
   }
   .input-handle {
     top: -9px;
-    left: 50%;
+    left: 49%;
     transform: translateX(-50%);
   }
   .output-handle {
     bottom: -9px;
-    left: 50%;
+    left: 49%;
     transform: translateX(-50%);
     cursor: crosshair;
   }

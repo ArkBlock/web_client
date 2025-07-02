@@ -89,13 +89,13 @@
     }
   }
 
-  // [핵심] 제공된 JSON 형식에 정확히 맞춰서 데이터를 생성하도록 수정된 함수입니다.
   function generateTrainingJSON() {
     const allBlocks = get(blocks);
     const allConnections = get(connections);
     if (allBlocks.length === 0) {
       errorMessages = ["캔버스에 블록이 없습니다."];
       showErrorModal = true;
+      showResultModal = false;
       return null;
     }
     const blockMap = new Map(allBlocks.map((b) => [b.id, b]));
@@ -109,6 +109,7 @@
     if (startNodes.length !== 1 || startNodes[0].apiData.type !== "input_layer") {
       errorMessages = [`모델의 시작점은 'Input_Layer'여야 하며, 하나만 있어야 합니다.`];
       showErrorModal = true;
+      showResultModal = false;
       return null;
     }
     const startNode = startNodes[0];
@@ -117,13 +118,11 @@
     const queue = [startNode.id];
     const visitedBlockIds = new Set([startNode.id]);
 
-    // 그래프 순회하여 학습 레이어만 추출
     while (queue.length > 0) {
       const currentBlockId = queue.shift();
       const currentBlock = blockMap.get(currentBlockId);
       if (!currentBlock) continue;
 
-      // Input Layer는 최종 layers 배열에 포함하지 않음
       if (currentBlock.apiData.type !== "input_layer") {
         actualLayers.push(currentBlock);
       }
@@ -140,6 +139,7 @@
     if (actualLayers.length === 0) {
       errorMessages = ["모델은 Input Layer 외에 최소 하나 이상의 학습 레이어가 연결되어야 합니다."];
       showErrorModal = true;
+      showResultModal = false;
       return null;
     }
 
@@ -238,11 +238,10 @@
   async function startTraining() {
     errorMessages = [];
     showErrorModal = false;
+    showResultModal = false;
     const blockData = generateTrainingJSON();
     if (!blockData) return;
 
-    console.log("-> 서버로 전송될 JSON 데이터:", JSON.parse(JSON.stringify(blockData)));
-    showResultModal = true;
     liveTrainingData = {
       status: "connecting",
       message: "서버에 연결 중입니다...",
@@ -263,6 +262,7 @@
       apiResponse = msg;
       errorMessages = [...errorMessages, msg];
       showErrorModal = true;
+      showResultModal = false;
       return;
     }
     if (socket && socket.readyState === WebSocket.OPEN) {
@@ -276,6 +276,7 @@
         apiResponse = msg;
         errorMessages = [...errorMessages, msg];
         showErrorModal = true;
+        showResultModal = false;
       }
     }
   }
@@ -304,6 +305,7 @@
           apiResponse = "메시지 파싱 오류";
           errorMessages = [...errorMessages, msg];
           showErrorModal = true;
+          showResultModal = false;
           if (socket?.readyState === WebSocket.OPEN) socket.close(1001, "Invalid Data");
         }
       };
@@ -321,11 +323,13 @@
           liveTrainingData = { ...liveTrainingData, status: "error", message: msg };
           errorMessages = [...errorMessages, msg];
           showErrorModal = true;
+          showResultModal = false;
         }
       };
       socket.onerror = (err) => {
         console.error("WebSocket error:", err);
         apiResponse = "연결 오류 발생.";
+        showResultModal = false;
         reject(err);
       };
     });
@@ -350,8 +354,9 @@
       val_acc: values.map((v) => v.val_acc)
     };
   }
+
   function handleWebSocketMessage(data) {
-    if (!liveTrainingData && data.id !== "RuntimeErrorAck") return;
+    if (!liveTrainingData && data.id !== "RuntimeErrorAck" && data.id !== "BlockErrorAck") return;
     switch (data.id) {
       case "InitAck":
         runId = data.run_id;
@@ -361,6 +366,7 @@
           status: "training",
           message: "학습이 시작되었습니다."
         };
+        showResultModal = true;
         break;
       case "ProgressAck":
       case "EndAck":
@@ -385,11 +391,33 @@
           liveTrainingData = { ...liveTrainingData, status: "error", message: msg };
         errorMessages = [...errorMessages, data.message];
         showErrorModal = true;
+        showResultModal = false;
         break;
+      case "BlockErrorAck": {
+        if (data.errors && Array.isArray(data.errors)) {
+          const formatted = data.errors.map((err) => {
+            const errType = (err.type || "").toLowerCase();
+            if ((errType === "dimensionerror" || errType === "dimension") && err.data) {
+              return `블록 #${err.block_id} 입력/출력 차원 불일치: (출력 ${err.data.output_tensor}, 입력 ${err.data.input_tensor})`;
+            }
+            return `블록 #${err.block_id} 오류: ${err.message || err.type}`;
+          });
+          errorMessages = [...errorMessages, ...formatted];
+          showErrorModal = true;
+        } else {
+          errorMessages = [...errorMessages, "블록 구성 오류가 감지되었습니다."];
+          showErrorModal = true;
+        }
+        apiResponse = "❌ 블록 구성 오류 발생!";
+        showResultModal = false;
+        if (socket?.readyState === WebSocket.OPEN) socket.close(4000, "Block error");
+        break;
+      }
       default:
         apiResponse = `❓ 알 수 없는 메시지: ${data.id}`;
     }
   }
+
   function handleModalClose() {
     showResultModal = false;
     liveTrainingData = null;
@@ -410,7 +438,6 @@
     }
   });
 
-  // (이하 UI 상호작용 관련 함수들은 변경되지 않았습니다)
   function handleCanvasMouseDown(e) {
     const clickedBlockWrapper = e.target.closest(".block-wrapper");
     if (e.button === 0 && clickedBlockWrapper) {
@@ -612,7 +639,7 @@
       blocks.set([]);
       connections.set([]);
       selectedBlocks.set(new Set());
-      blockIdCounter = 0;
+      // blockIdCounter = 0; // 삭제: ID는 절대 초기화하지 않음!
       connectionIdCounter = 0;
       errorMessages = [];
       showErrorModal = false;
@@ -667,7 +694,12 @@
       >
         <svg class="connection-svg">
           {#each $connections as conn (conn.id)}
-            <ConnectionLine {conn} />
+            <ConnectionLine
+              {conn}
+              on:deleteConnection={(e) => {
+                connections.update((list) => list.filter((c) => c.id !== e.detail.id));
+              }}
+            />
           {/each}
           {#if connecting}
             <line
@@ -679,6 +711,7 @@
             />
           {/if}
         </svg>
+
         {#each $blocks as block (block.id)}
           <Block
             {block}
