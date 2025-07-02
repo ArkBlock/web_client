@@ -51,9 +51,6 @@
   let errorMessages = [];
   let showErrorModal = false;
 
-  // 캔버스 변환값
-  $: transform = { x: $canvasView.x, y: $canvasView.y, zoom: $canvasView.zoom };
-
   function toggleErrorModal() {
     showErrorModal = !showErrorModal;
   }
@@ -92,193 +89,152 @@
     }
   }
 
-  // 마우스 포인터 기준 휠 줌
-  function handleWheel(e) {
-    e.preventDefault();
-    const rect = e.currentTarget.getBoundingClientRect();
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
-
-    canvasView.update((v) => {
-      const minZoom = 0.2;
-      const maxZoom = 3;
-      const zoomFactor = 1.1;
-      const oldZoom = v.zoom;
-      const newZoom =
-        e.deltaY < 0
-          ? Math.min(maxZoom, oldZoom * zoomFactor)
-          : Math.max(minZoom, oldZoom / zoomFactor);
-
-      // 마우스 포인터가 가리키는 월드 좌표
-      const worldX = (mouseX - v.x) / oldZoom;
-      const worldY = (mouseY - v.y) / oldZoom;
-      // 줌 후, 마우스가 같은 월드 좌표를 가리키게 x, y 보정
-      const newX = mouseX - worldX * newZoom;
-      const newY = mouseY - worldY * newZoom;
-
-      return { ...v, x: newX, y: newY, zoom: newZoom };
-    });
-  }
-
-  function zoomIn() {
-    canvasView.update((v) => ({
-      ...v,
-      zoom: Math.min(3, v.zoom + 0.1)
-    }));
-  }
-  function zoomOut() {
-    canvasView.update((v) => ({
-      ...v,
-      zoom: Math.max(0.2, v.zoom - 0.1)
-    }));
-  }
-
-  function handleCanvasMouseDown(e) {
-    const clickedBlockWrapper = e.target.closest(".block-wrapper");
-    if (e.button === 0 && clickedBlockWrapper) {
-      const blockId = parseInt(clickedBlockWrapper.dataset.blockId, 10);
-      if ($selectedBlocks.has(blockId)) {
-        isMovingSelectedGroup = true;
-        const rect = e.currentTarget.getBoundingClientRect();
-        const scale = $canvasView.zoom;
-        selectedBlockMoveStartPos = {
-          x: (e.clientX - rect.left - $canvasView.x) / scale,
-          y: (e.clientY - rect.top - $canvasView.y) / scale
-        };
-        blockOriginalPositions.clear();
-        for (const id of $selectedBlocks) {
-          const block = get(blocks).find((b) => b.id === id);
-          if (block) blockOriginalPositions.set(id, { x: block.x, y: block.y });
-        }
-        window.addEventListener("mousemove", handleMoveSelectedBlocks);
-        window.addEventListener("mouseup", handleMoveSelectedBlocksEnd);
-        return;
-      }
-    }
-    if (e.button === 2 && !clickedBlockWrapper) {
-      isSelecting = true;
-      selectedBlocks.set(new Set());
-      const rect = e.currentTarget.getBoundingClientRect();
-      selectionStartPos = { x: e.clientX - rect.left, y: e.clientY - rect.top };
-      selectionRect = { x: selectionStartPos.x, y: selectionStartPos.y, width: 0, height: 0 };
-      window.addEventListener("mousemove", handleSelectionMove);
-      window.addEventListener("mouseup", handleSelectionEnd);
-      return;
-    }
-    if (e.button === 0 && !clickedBlockWrapper) {
-      isPanning = true;
-      panStart = { x: e.clientX, y: e.clientY };
-      viewStart = { x: $canvasView.x, y: $canvasView.y };
-      window.addEventListener("mousemove", handleCanvasMouseMove);
-      window.addEventListener("mouseup", handleCanvasMouseUp);
-      selectedBlocks.set(new Set());
-    }
-  }
-  function handleMoveSelectedBlocks(e) {
-    if (!isMovingSelectedGroup) return;
-    const rect = document.getElementById("canvas-container").getBoundingClientRect();
-    const scale = $canvasView.zoom;
-    const currentMouseX = (e.clientX - rect.left - $canvasView.x) / scale;
-    const currentMouseY = (e.clientY - rect.top - $canvasView.y) / scale;
-    const dx = currentMouseX - selectedBlockMoveStartPos.x;
-    const dy = currentMouseY - selectedBlockMoveStartPos.y;
-    blocks.update((currentBlocks) =>
-      currentBlocks.map((block) => {
-        if ($selectedBlocks.has(block.id)) {
-          const originalPos = blockOriginalPositions.get(block.id);
-          if (originalPos) return { ...block, x: originalPos.x + dx, y: originalPos.y + dy };
-        }
-        return block;
-      })
-    );
-  }
-  function handleMoveSelectedBlocksEnd() {
-    isMovingSelectedGroup = false;
-    window.removeEventListener("mousemove", handleMoveSelectedBlocks);
-    window.removeEventListener("mouseup", handleMoveSelectedBlocksEnd);
-    blockOriginalPositions.clear();
-  }
-  function handleCanvasMouseMove(e) {
-    if (!isPanning) return;
-    const dx = e.clientX - panStart.x;
-    const dy = e.clientY - panStart.y;
-    canvasView.update((v) => ({ ...v, x: viewStart.x + dx, y: viewStart.y + dy }));
-  }
-  function handleCanvasMouseUp() {
-    isPanning = false;
-    window.removeEventListener("mousemove", handleCanvasMouseMove);
-    window.removeEventListener("mouseup", handleCanvasMouseUp);
-  }
-  function handleSelectionMove(e) {
-    if (!isSelecting) return;
-    const rect = document.getElementById("canvas-container").getBoundingClientRect();
-    const currentPos = { x: e.clientX - rect.left, y: e.clientY - rect.top };
-    const newX = Math.min(selectionStartPos.x, currentPos.x);
-    const newY = Math.min(selectionStartPos.y, currentPos.y);
-    const newWidth = Math.abs(selectionStartPos.x - currentPos.x);
-    const newHeight = Math.abs(selectionStartPos.y - currentPos.y);
-    selectionRect = { x: newX, y: newY, width: newWidth, height: newHeight };
-    updateSelection();
-  }
-  function handleSelectionEnd() {
-    isSelecting = false;
-    selectionRect = { x: 0, y: 0, width: 0, height: 0 };
-    window.removeEventListener("mousemove", handleSelectionMove);
-    window.removeEventListener("mouseup", handleSelectionEnd);
-  }
-  function updateSelection() {
-    const scale = $canvasView.zoom;
-    const viewX = $canvasView.x;
-    const viewY = $canvasView.y;
-    const worldSelectionRect = {
-      x: (selectionRect.x - viewX) / scale,
-      y: (selectionRect.y - viewY) / scale,
-      width: selectionRect.width / scale,
-      height: selectionRect.height / scale
-    };
-    const newSelectedIds = new Set();
+  function generateTrainingJSON() {
     const allBlocks = get(blocks);
-    for (const block of allBlocks) {
-      const blockElement = document.querySelector(`div[data-block-id='${block.id}']`);
-      if (!blockElement) continue;
-      const blockWidth = blockElement.offsetWidth;
-      const blockHeight = blockElement.querySelector(".layer-block").offsetHeight;
-      const blockRight = block.x + blockWidth;
-      const blockBottom = block.y + blockHeight;
-      if (
-        worldSelectionRect.x < blockRight &&
-        worldSelectionRect.x + worldSelectionRect.width > block.x &&
-        worldSelectionRect.y < blockBottom &&
-        worldSelectionRect.y + worldSelectionRect.height > block.y
-      ) {
-        newSelectedIds.add(block.id);
+    const allConnections = get(connections);
+    if (allBlocks.length === 0) {
+      errorMessages = ["캔버스에 블록이 없습니다."];
+      showErrorModal = true;
+      showResultModal = false;
+      return null;
+    }
+    const blockMap = new Map(allBlocks.map((b) => [b.id, b]));
+    const adjacencyList = new Map();
+    allConnections.forEach((conn) => {
+      if (!adjacencyList.has(conn.from)) adjacencyList.set(conn.from, []);
+      adjacencyList.get(conn.from).push(conn.to);
+    });
+    const toNodeIds = new Set(allConnections.map((c) => c.to));
+    const startNodes = allBlocks.filter((b) => b.category === "layer" && !toNodeIds.has(b.id));
+    if (startNodes.length !== 1 || startNodes[0].apiData.type !== "input_layer") {
+      errorMessages = [`모델의 시작점은 'Input_Layer'여야 하며, 하나만 있어야 합니다.`];
+      showErrorModal = true;
+      showResultModal = false;
+      return null;
+    }
+    const startNode = startNodes[0];
+
+    const actualLayers = [];
+    const queue = [startNode.id];
+    const visitedBlockIds = new Set([startNode.id]);
+
+    while (queue.length > 0) {
+      const currentBlockId = queue.shift();
+      const currentBlock = blockMap.get(currentBlockId);
+      if (!currentBlock) continue;
+
+      if (currentBlock.apiData.type !== "input_layer") {
+        actualLayers.push(currentBlock);
+      }
+
+      const nextBlockIds = adjacencyList.get(currentBlockId) || [];
+      for (const nextId of nextBlockIds) {
+        if (!visitedBlockIds.has(nextId)) {
+          visitedBlockIds.add(nextId);
+          queue.push(nextId);
+        }
       }
     }
-    selectedBlocks.set(newSelectedIds);
-  }
-  function clearAll() {
-    if (browser && confirm("모든 블록과 연결을 삭제하시겠습니까?")) {
-      blocks.set([]);
-      connections.set([]);
-      selectedBlocks.set(new Set());
-      blockIdCounter = 0;
-      connectionIdCounter = 0;
-      errorMessages = [];
-      showErrorModal = false;
+
+    if (actualLayers.length === 0) {
+      errorMessages = ["모델은 Input Layer 외에 최소 하나 이상의 학습 레이어가 연결되어야 합니다."];
+      showErrorModal = true;
+      showResultModal = false;
+      return null;
     }
-  }
-  function saveCanvas() {
-    alert("파일 저장함수 아직 미구현");
-  }
-  function loadCanvas() {
-    alert("파일 불러오기 아직 미구현");
-  }
-  function showCode() {
-    generatedCode = "Python 코드 생성 로직이 필요합니다.";
-    isCodeView = true;
+
+    const processedLayers = [];
+    let needsFlatten = false;
+
+    for (const currentBlock of actualLayers) {
+      if (!currentBlock.apiData) continue;
+
+      const currentType = currentBlock.apiData.type;
+      const optionsObject = {};
+
+      if (currentBlock.apiData.options) {
+        currentBlock.apiData.options.forEach((opt) => {
+          const key = opt.key;
+          let value = opt.value;
+          if (value === null || value === undefined || value === "") return;
+
+          if (key === "activation" && value === "none") {
+            optionsObject[key] = null;
+          } else if (["kernel_size", "strides", "pool_size"].includes(key)) {
+            let parsedValue = [];
+            if (typeof value === "number") parsedValue = [value];
+            else if (typeof value === "string" && value.trim() !== "") {
+              parsedValue = value
+                .split(",")
+                .map((s) => parseInt(s.trim(), 10))
+                .filter((n) => !isNaN(n));
+            }
+            if (parsedValue.length > 0) optionsObject[key] = parsedValue;
+          } else if (key === "use_bias" || key === "mask_zero" || key === "keepdims") {
+            optionsObject[key] = value === "true" || value === true;
+          } else {
+            optionsObject[key] = value;
+          }
+        });
+      }
+
+      const isConvOrPool = [
+        "conv_1d",
+        "conv_2d",
+        "conv_3d",
+        "max_pooling_1d",
+        "max_pooling_2d",
+        "max_pooling_3d"
+      ].includes(currentType);
+      const isEmbedding = currentType === "embedding";
+
+      if (currentType === "dense" && needsFlatten) {
+        processedLayers.push({ id: -1, type: "flatten", options: {} });
+        needsFlatten = false;
+      }
+
+      processedLayers.push({
+        id: currentBlock.id,
+        type: currentType,
+        options: optionsObject
+      });
+
+      if (isConvOrPool || isEmbedding) {
+        needsFlatten = true;
+      }
+      if (
+        [
+          "dense",
+          "flatten",
+          "identity",
+          "activation",
+          "masking",
+          "einsum_dense",
+          "global_max_pooling_1d",
+          "global_max_pooling_2d",
+          "global_max_pooling_3d",
+          "global_average_pooling_1d",
+          "global_average_pooling_2d",
+          "global_average_pooling_3d"
+        ].includes(currentType)
+      ) {
+        needsFlatten = false;
+      }
+    }
+
+    return {
+      version: 1,
+      inputs: [{ id: 1 }],
+      layers: processedLayers,
+      compile: {
+        optimizer: "adam",
+        loss: "sparse_categorical_crossentropy",
+        metrics: ["accuracy"]
+      },
+      fit: { epochs: 10, batch_size: 128 }
+    };
   }
 
-  // --- 통신 및 기타 함수들 ---
   async function startTraining() {
     errorMessages = [];
     showErrorModal = false;
@@ -482,9 +438,88 @@
     }
   });
 
-  // 블록 연결(선) 관련
+  function handleCanvasMouseDown(e) {
+    const clickedBlockWrapper = e.target.closest(".block-wrapper");
+    if (e.button === 0 && clickedBlockWrapper) {
+      const blockId = parseInt(clickedBlockWrapper.dataset.blockId, 10);
+      if ($selectedBlocks.has(blockId)) {
+        isMovingSelectedGroup = true;
+        const rect = e.currentTarget.getBoundingClientRect();
+        const scale = $canvasView.zoom;
+        selectedBlockMoveStartPos = {
+          x: (e.clientX - rect.left - $canvasView.x) / scale,
+          y: (e.clientY - rect.top - $canvasView.y) / scale
+        };
+        blockOriginalPositions.clear();
+        for (const id of $selectedBlocks) {
+          const block = get(blocks).find((b) => b.id === id);
+          if (block) blockOriginalPositions.set(id, { x: block.x, y: block.y });
+        }
+        window.addEventListener("mousemove", handleMoveSelectedBlocks);
+        window.addEventListener("mouseup", handleMoveSelectedBlocksEnd);
+        return;
+      }
+    }
+    if (e.button === 2 && !clickedBlockWrapper) {
+      isSelecting = true;
+      selectedBlocks.set(new Set());
+      const rect = e.currentTarget.getBoundingClientRect();
+      selectionStartPos = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      selectionRect = { x: selectionStartPos.x, y: selectionStartPos.y, width: 0, height: 0 };
+      window.addEventListener("mousemove", handleSelectionMove);
+      window.addEventListener("mouseup", handleSelectionEnd);
+      return;
+    }
+    if (e.button === 0 && !clickedBlockWrapper) {
+      isPanning = true;
+      panStart = { x: e.clientX, y: e.clientY };
+      viewStart = { x: $canvasView.x, y: $canvasView.y };
+      window.addEventListener("mousemove", handleCanvasMouseMove);
+      window.addEventListener("mouseup", handleCanvasMouseUp);
+      selectedBlocks.set(new Set());
+    }
+  }
+  function handleMoveSelectedBlocks(e) {
+    if (!isMovingSelectedGroup) return;
+    const rect = document.getElementById("canvas-container").getBoundingClientRect();
+    const scale = $canvasView.zoom;
+    const currentMouseX = (e.clientX - rect.left - $canvasView.x) / scale;
+    const currentMouseY = (e.clientY - rect.top - $canvasView.y) / scale;
+    const dx = currentMouseX - selectedBlockMoveStartPos.x;
+    const dy = currentMouseY - selectedBlockMoveStartPos.y;
+    blocks.update((currentBlocks) =>
+      currentBlocks.map((block) => {
+        if ($selectedBlocks.has(block.id)) {
+          const originalPos = blockOriginalPositions.get(block.id);
+          if (originalPos) return { ...block, x: originalPos.x + dx, y: originalPos.y + dy };
+        }
+        return block;
+      })
+    );
+  }
+  function handleMoveSelectedBlocksEnd() {
+    isMovingSelectedGroup = false;
+    window.removeEventListener("mousemove", handleMoveSelectedBlocks);
+    window.removeEventListener("mouseup", handleMoveSelectedBlocksEnd);
+    blockOriginalPositions.clear();
+  }
+  function zoomIn() {
+    canvasView.update((v) => ({ ...v, zoom: Math.min(3, v.zoom + 0.1) }));
+  }
+  function zoomOut() {
+    canvasView.update((v) => ({ ...v, zoom: Math.max(0.2, v.zoom - 0.1) }));
+  }
+  function handleWheel(e) {
+    e.preventDefault();
+    const delta = e.deltaY > 0 ? -0.1 : 0.1;
+    canvasView.update((v) => {
+      let newZoom = v.zoom + delta * v.zoom;
+      newZoom = Math.max(0.2, Math.min(3, newZoom));
+      return { ...v, zoom: newZoom };
+    });
+  }
+  const SNAP_DISTANCE = 40;
   function handleStartConnection(e) {
-    // fromBlockId, startPos는 월드좌표계
     connecting = { fromBlockId: e.detail.fromBlockId, startPos: e.detail.startPos };
     window.addEventListener("mousemove", handleConnectionMove);
     window.addEventListener("mouseup", handleConnectionEnd);
@@ -493,7 +528,6 @@
     if (!connecting) return;
     const rect = document.getElementById("canvas-container").getBoundingClientRect();
     const scale = $canvasView.zoom;
-    // 화면 좌표를 월드 좌표로 변환
     mousePos = {
       x: (e.clientX - rect.left - $canvasView.x) / scale,
       y: (e.clientY - rect.top - $canvasView.y) / scale
@@ -508,7 +542,7 @@
       y: (e.clientY - rect.top - $canvasView.y) / scale
     };
     let bestTarget = null;
-    let minDistance = 40 / scale;
+    let minDistance = SNAP_DISTANCE / scale;
     for (const block of get(blocks)) {
       if (block.id === connecting.fromBlockId) continue;
       const targetBlockElement = document.querySelector(
@@ -541,6 +575,85 @@
     connecting = null;
     window.removeEventListener("mousemove", handleConnectionMove);
     window.removeEventListener("mouseup", handleConnectionEnd);
+  }
+  function handleCanvasMouseMove(e) {
+    if (!isPanning) return;
+    const dx = e.clientX - panStart.x;
+    const dy = e.clientY - panStart.y;
+    canvasView.update((v) => ({ ...v, x: viewStart.x + dx, y: viewStart.y + dy }));
+  }
+  function handleCanvasMouseUp() {
+    isPanning = false;
+    window.removeEventListener("mousemove", handleCanvasMouseMove);
+    window.removeEventListener("mouseup", handleCanvasMouseUp);
+  }
+  function handleSelectionMove(e) {
+    if (!isSelecting) return;
+    const rect = document.getElementById("canvas-container").getBoundingClientRect();
+    const currentPos = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    const newX = Math.min(selectionStartPos.x, currentPos.x);
+    const newY = Math.min(selectionStartPos.y, currentPos.y);
+    const newWidth = Math.abs(selectionStartPos.x - currentPos.x);
+    const newHeight = Math.abs(selectionStartPos.y - currentPos.y);
+    selectionRect = { x: newX, y: newY, width: newWidth, height: newHeight };
+    updateSelection();
+  }
+  function handleSelectionEnd() {
+    isSelecting = false;
+    selectionRect = { x: 0, y: 0, width: 0, height: 0 };
+    window.removeEventListener("mousemove", handleSelectionMove);
+    window.removeEventListener("mouseup", handleSelectionEnd);
+  }
+  function updateSelection() {
+    const scale = $canvasView.zoom;
+    const viewX = $canvasView.x;
+    const viewY = $canvasView.y;
+    const worldSelectionRect = {
+      x: (selectionRect.x - viewX) / scale,
+      y: (selectionRect.y - viewY) / scale,
+      width: selectionRect.width / scale,
+      height: selectionRect.height / scale
+    };
+    const newSelectedIds = new Set();
+    const allBlocks = get(blocks);
+    for (const block of allBlocks) {
+      const blockElement = document.querySelector(`div[data-block-id='${block.id}']`);
+      if (!blockElement) continue;
+      const blockWidth = blockElement.offsetWidth;
+      const blockHeight = blockElement.querySelector(".layer-block").offsetHeight;
+      const blockRight = block.x + blockWidth;
+      const blockBottom = block.y + blockHeight;
+      if (
+        worldSelectionRect.x < blockRight &&
+        worldSelectionRect.x + worldSelectionRect.width > block.x &&
+        worldSelectionRect.y < blockBottom &&
+        worldSelectionRect.y + worldSelectionRect.height > block.y
+      ) {
+        newSelectedIds.add(block.id);
+      }
+    }
+    selectedBlocks.set(newSelectedIds);
+  }
+  function clearAll() {
+    if (browser && confirm("모든 블록과 연결을 삭제하시겠습니까?")) {
+      blocks.set([]);
+      connections.set([]);
+      selectedBlocks.set(new Set());
+      // blockIdCounter = 0; // 삭제: ID는 절대 초기화하지 않음!
+      connectionIdCounter = 0;
+      errorMessages = [];
+      showErrorModal = false;
+    }
+  }
+  function saveCanvas() {
+    alert("파일 저장함수 아직 미구현");
+  }
+  function loadCanvas() {
+    alert("파일 불러오기 아직 미구현");
+  }
+  function showCode() {
+    generatedCode = "Python 코드 생성 로직이 필요합니다.";
+    isCodeView = true;
   }
 </script>
 
@@ -583,7 +696,6 @@
           {#each $connections as conn (conn.id)}
             <ConnectionLine
               {conn}
-              {transform}
               on:deleteConnection={(e) => {
                 connections.update((list) => list.filter((c) => c.id !== e.detail.id));
               }}
@@ -599,11 +711,11 @@
             />
           {/if}
         </svg>
+
         {#each $blocks as block (block.id)}
           <Block
             {block}
             selected={$selectedBlocks.has(block.id)}
-            {transform}
             on:startConnection={handleStartConnection}
           />
         {/each}
