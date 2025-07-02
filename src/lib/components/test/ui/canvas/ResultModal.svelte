@@ -6,38 +6,29 @@
   import { X } from "@lucide/svelte";
   import { createEventDispatcher } from "svelte";
 
-  // [수정] JSDoc을 사용하여 liveData의 타입을 명확하게 정의합니다.
   /**
    * @typedef {object} LiveData
-   * @property {string} status - 현재 학습 상태 ('connecting', 'training', 'complete', 'error')
-   * @property {string} message - 사용자에게 보여줄 메시지
-   * @property {number[]} epochs - 그래프의 x축 레이블 (예: [1, 2, 3])
-   * @property {(number | null)[]} loss - 학습 손실 값 배열
-   * @property {(number | null)[]} acc - 학습 정확도 값 배열
-   * @property {(number | null)[]} val_loss - 검증 손실 값 배열
-   * @property {(number | null)[]} val_acc - 검증 정확도 값 배열
-   * @property {number | null} total_time - 총 학습 시간
-   * @property {boolean} isComplete - 학습 완료 여부
-   * @property {number} total_epochs - 총 에포크 수
+   * @property {string} status
+   * @property {string} message
+   * @property {number[]} epochs
+   * @property {(number | null)[]} loss
+   * @property {(number | null)[]} acc
+   * @property {(number | null)[]} val_loss
+   * @property {(number | null)[]} val_acc
+   * @property {number | null} total_time
+   * @property {boolean} isComplete
+   * @property {number} total_epochs
    */
 
-  /** @type {boolean} */
   export let open = false;
-  /** @type {LiveData | null} */
   export let liveData = null;
 
   const dispatch = createEventDispatcher();
 
-  // [수정] JSDoc을 사용하여 변수 타입 명시
-  /** @type {HTMLCanvasElement} */
   let lossCanvas;
-  /** @type {HTMLCanvasElement} */
   let accCanvas;
-  /** @type {import('chart.js').Chart | undefined} */
   let lossChart;
-  /** @type {import('chart.js').Chart | undefined} */
   let accChart;
-  /** @type {any[]} */
   let tableData = [];
 
   onMount(() => {
@@ -131,11 +122,11 @@
     };
   });
 
-  $: if (liveData && lossChart && accChart) {
+  // liveData가 바뀔 때마다 항상 tableData를 새 배열로 할당(반응성 보장)
+  $: if (liveData) {
     updateChartsAndTable(liveData);
   }
 
-  /** @param {LiveData} data */
   function updateChartsAndTable(data) {
     const epochs = data.epochs || [];
 
@@ -153,22 +144,53 @@
       accChart.update();
     }
 
+    // reverse() 제거: Epoch 1이 위에, 2, 3, ... 순서로 아래로
     tableData =
       epochs.length > 0
-        ? epochs
-            .map((epochVal, i) => ({
-              epoch: epochVal,
-              loss: data.loss[i] !== null ? data.loss[i]?.toFixed(4) : "N/A",
-              acc: data.acc[i] !== null ? data.acc[i]?.toFixed(4) : "N/A",
-              val_loss: data.val_loss[i] !== null ? data.val_loss[i]?.toFixed(4) : "N/A",
-              val_acc: data.val_acc[i] !== null ? data.val_acc[i]?.toFixed(4) : "N/A"
-            }))
-            .reverse()
+        ? epochs.map((epochVal, i) => ({
+            epoch: epochVal,
+            loss: data.loss[i] !== null ? data.loss[i]?.toFixed(4) : "N/A",
+            acc: data.acc[i] !== null ? data.acc[i]?.toFixed(4) : "N/A",
+            val_loss: data.val_loss[i] !== null ? data.val_loss[i]?.toFixed(4) : "N/A",
+            val_acc: data.val_acc[i] !== null ? data.val_acc[i]?.toFixed(4) : "N/A"
+          }))
         : [];
   }
 
   function handleClose() {
     dispatch("close");
+    tableData = []; // 모달 닫을 때도 초기화(안해도 되지만 안전하게)
+  }
+
+  // ms/초 단위 자동 변환
+  function getTotalTimeSeconds(raw) {
+    if (raw == null) return null;
+    if (raw > 1000) return raw / 1000;
+    return raw;
+  }
+
+  function formatDuration(seconds) {
+    if (seconds == null) return "N/A";
+    if (seconds < 1) {
+      const ms = seconds * 1000;
+      return `${ms.toFixed(0)} ms`;
+    } else {
+      const h = Math.floor(seconds / 3600);
+      const m = Math.floor((seconds % 3600) / 60);
+      const s = seconds % 60;
+      if (h > 0) return `${h}h ${m}m ${s.toFixed(2)}s`;
+      if (m > 0) return `${m}m ${s.toFixed(2)}s`;
+      return `${s.toFixed(2)}s`;
+    }
+  }
+
+  function getProgressPercent(liveData) {
+    if (!liveData || !liveData.epochs || !liveData.total_epochs || liveData.total_epochs === 0)
+      return 0;
+    let percent = (liveData.epochs.length / liveData.total_epochs) * 100;
+    if (percent > 100) percent = 100;
+    if (percent < 0) percent = 0;
+    return percent;
   }
 </script>
 
@@ -184,29 +206,16 @@
           <div class="status-header">
             <div class="status-indicator {liveData.status}"></div>
             <p>{liveData.message}</p>
-            {#if liveData.status === "training"}
-              <div class="progress-bar-container">
-                <div
-                  class="progress-bar"
-                  style="width: {(liveData.epochs.length && liveData.total_epochs
-                    ? liveData.epochs.length / liveData.total_epochs
-                    : 0) * 100}%;"
-                ></div>
-              </div>
-            {/if}
+            <div class="progress-bar-container">
+              <div class="progress-bar" style="width: {getProgressPercent(liveData)}%;"></div>
+            </div>
           </div>
           {#if liveData.status === "complete"}
             <div class="summary">
-              <p><strong>총 학습 시간:</strong> {liveData.total_time?.toFixed(2)}초</p>
               <p>
-                <strong>최종 정확도:</strong>
-                {liveData.acc &&
-                liveData.acc.length > 0 &&
-                liveData.acc[liveData.acc.length - 1] !== null
-                  ? liveData.acc[liveData.acc.length - 1]?.toFixed(4)
-                  : "N/A"}
+                <strong>총 학습 시간:</strong>
+                {formatDuration(getTotalTimeSeconds(liveData.total_time))}
               </p>
-              <p><strong>총 학습 시간:</strong> {liveData.total_time?.toFixed(2)}초</p>
               <p>
                 <strong>최종 정확도:</strong>
                 {liveData.acc &&
@@ -232,18 +241,23 @@
           <h3>상세 결과</h3>
           <table>
             <thead>
-              <tr
-                ><th>Epoch</th><th>학습 손실</th><th>학습 정확도</th><th>검증 손실</th><th
-                  >검증 정확도</th
-                ></tr
-              >
+              <tr>
+                <th>Epoch</th>
+                <th>학습 손실</th>
+                <th>학습 정확도</th>
+                <th>검증 손실</th>
+                <th>검증 정확도</th>
+              </tr>
             </thead>
             <tbody>
               {#each tableData as row (row.epoch)}
-                <tr
-                  ><td>{row.epoch}</td><td>{row.loss}</td><td>{row.acc}</td><td>{row.val_loss}</td
-                  ><td>{row.val_acc}</td></tr
-                >
+                <tr>
+                  <td>{row.epoch}</td>
+                  <td>{row.loss}</td>
+                  <td>{row.acc}</td>
+                  <td>{row.val_loss}</td>
+                  <td>{row.val_acc}</td>
+                </tr>
               {:else}
                 <tr><td colspan="5">학습 완료 시 최종 결과가 표시됩니다.</td></tr>
               {/each}
@@ -356,7 +370,7 @@
     height: 100%;
     background-color: #2ecc71;
     border-radius: 4px;
-    transition: width 0.3s ease-in-out;
+    transition: width 0.3s cubic-bezier(0.4, 1, 0.4, 1);
   }
   .summary {
     padding: 16px;
@@ -377,10 +391,6 @@
     min-height: 300px;
     position: relative;
   }
-  /* canvas {
-    width: 100% !important;
-    height: 300px !important;
-  } */
   .table-container {
     max-height: 250px;
     overflow-y: auto;
