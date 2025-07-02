@@ -14,7 +14,9 @@
   let isSettingsOpen = false;
   let blockWrapperElement;
 
-  // --- 이하 <script> 내부의 모든 기능(유효성 검사 없는 버전)은 이전과 동일하게 유지됩니다. ---
+  // 설정 패널이 없는 블록(설정값이 없거나, 옵션 배열이 비어있는 경우) 비활성화
+  $: isSettingsDisabled =
+    !block.apiData || !block.apiData.options || block.apiData.options.length === 0;
 
   onMount(() => {
     if (!blockWrapperElement) return;
@@ -137,6 +139,8 @@
           class="settings-btn"
           on:click={() => (isSettingsOpen = !isSettingsOpen)}
           title="블록 설정"
+          disabled={isSettingsDisabled}
+          aria-disabled={isSettingsDisabled}
         >
           <Settings size={18} />
         </button>
@@ -242,7 +246,12 @@
       background-color 0.2s,
       color 0.2s;
   }
-  .settings-btn:hover {
+  .settings-btn:disabled,
+  .settings-btn[aria-disabled="true"] {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .settings-btn:hover:enabled {
     background-color: #e9ecef;
     color: #495057;
   }
@@ -291,12 +300,12 @@
   }
   .input-handle {
     top: -9px;
-    left: 50%;
+    left: 49%;
     transform: translateX(-50%);
   }
   .output-handle {
     bottom: -9px;
-    left: 50%;
+    left: 49%;
     transform: translateX(-50%);
     cursor: crosshair;
   }

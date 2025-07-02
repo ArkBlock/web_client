@@ -19,7 +19,6 @@
         <AlertTriangle size={22} class="danger-icon" />
         <h3>오류 로그</h3>
       </div>
-      <!-- [핵심 수정] 이제 이 버튼이 모달을 닫는 유일한 방법입니다. -->
       <button class="close-button" on:click={closeModal} title="닫기">&times;</button>
     </div>
 

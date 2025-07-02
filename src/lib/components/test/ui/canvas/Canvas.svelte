@@ -53,6 +53,10 @@
   let errorMessages = [];
   let showErrorModal = false;
 
+  $: gridSize = 20 * $canvasView.zoom;
+  $: gridPositionX = $canvasView.x % gridSize;
+  $: gridPositionY = $canvasView.y % gridSize;
+
   // 스플리터(Splitter) 관련 변수들
   let splitterPosition = 60; // 좌측 패널 크기 (%)
   let isDraggingSplitter = false;
@@ -117,13 +121,13 @@
     }
   }
 
-  // [핵심] 제공된 JSON 형식에 정확히 맞춰서 데이터를 생성하도록 수정된 함수입니다.
   function generateTrainingJSON() {
     const allBlocks = get(blocks);
     const allConnections = get(connections);
     if (allBlocks.length === 0) {
       errorMessages = ["캔버스에 블록이 없습니다."];
       showErrorModal = true;
+      showResultModal = false;
       return null;
     }
     const blockMap = new Map(allBlocks.map((b) => [b.id, b]));
@@ -137,6 +141,7 @@
     if (startNodes.length !== 1 || startNodes[0].apiData.type !== "input_layer") {
       errorMessages = [`모델의 시작점은 'Input_Layer'여야 하며, 하나만 있어야 합니다.`];
       showErrorModal = true;
+      showResultModal = false;
       return null;
     }
     const startNode = startNodes[0];
@@ -145,13 +150,11 @@
     const queue = [startNode.id];
     const visitedBlockIds = new Set([startNode.id]);
 
-    // 그래프 순회하여 학습 레이어만 추출
     while (queue.length > 0) {
       const currentBlockId = queue.shift();
       const currentBlock = blockMap.get(currentBlockId);
       if (!currentBlock) continue;
 
-      // Input Layer는 최종 layers 배열에 포함하지 않음
       if (currentBlock.apiData.type !== "input_layer") {
         actualLayers.push(currentBlock);
       }
@@ -168,6 +171,7 @@
     if (actualLayers.length === 0) {
       errorMessages = ["모델은 Input Layer 외에 최소 하나 이상의 학습 레이어가 연결되어야 합니다."];
       showErrorModal = true;
+      showResultModal = false;
       return null;
     }
 
@@ -266,11 +270,10 @@
   async function startTraining() {
     errorMessages = [];
     showErrorModal = false;
+    showResultModal = false;
     const blockData = generateTrainingJSON();
     if (!blockData) return;
 
-    console.log("-> 서버로 전송될 JSON 데이터:", JSON.parse(JSON.stringify(blockData)));
-    showResultModal = true;
     liveTrainingData = {
       status: "connecting",
       message: "서버에 연결 중입니다...",
@@ -279,6 +282,7 @@
       acc: [],
       val_loss: [],
       val_acc: [],
+      epoch_time: [],
       total_time: null,
       isComplete: false,
       total_epochs: blockData.fit.epochs
@@ -291,6 +295,7 @@
       apiResponse = msg;
       errorMessages = [...errorMessages, msg];
       showErrorModal = true;
+      showResultModal = false;
       return;
     }
     if (socket && socket.readyState === WebSocket.OPEN) {
@@ -304,6 +309,7 @@
         apiResponse = msg;
         errorMessages = [...errorMessages, msg];
         showErrorModal = true;
+        showResultModal = false;
       }
     }
   }
@@ -332,6 +338,7 @@
           apiResponse = "메시지 파싱 오류";
           errorMessages = [...errorMessages, msg];
           showErrorModal = true;
+          showResultModal = false;
           if (socket?.readyState === WebSocket.OPEN) socket.close(1001, "Invalid Data");
         }
       };
@@ -349,16 +356,22 @@
           liveTrainingData = { ...liveTrainingData, status: "error", message: msg };
           errorMessages = [...errorMessages, msg];
           showErrorModal = true;
+          showResultModal = false;
         }
       };
       socket.onerror = (err) => {
         console.error("WebSocket error:", err);
         apiResponse = "연결 오류 발생.";
+        showResultModal = false;
         reject(err);
       };
     });
   }
-  function optimizeAndCleanData(rawData) {
+
+  // epoch_total_durations를 epoch_time으로 변환
+  function optimizeAndCleanData(rawData, prevEpochTime = []) {
+    // epoch_total_durations가 undefined/null이면 이전 값 유지
+    const epoch_total_durations = rawData.epoch_total_durations ?? prevEpochTime;
     const epochDataMap = new Map();
     const rawEpochs = Array.from({ length: (rawData.loss || []).length }, (_, i) => i + 1);
     rawEpochs.forEach((epoch, i) => {
@@ -366,7 +379,8 @@
       const acc = rawData.acc[i] !== -1 ? rawData.acc[i] : null;
       const val_loss = rawData.val_loss[i] !== -1 ? rawData.val_loss[i] : null;
       const val_acc = rawData.val_acc[i] !== -1 ? rawData.val_acc[i] : null;
-      epochDataMap.set(epoch, { loss, acc, val_loss, val_acc });
+      const epoch_time = epoch_total_durations ? epoch_total_durations[i] : null;
+      epochDataMap.set(epoch, { loss, acc, val_loss, val_acc, epoch_time });
     });
     const epochs = Array.from(epochDataMap.keys()).sort((a, b) => a - b);
     const values = Array.from(epochDataMap.values());
@@ -375,11 +389,13 @@
       loss: values.map((v) => v.loss),
       acc: values.map((v) => v.acc),
       val_loss: values.map((v) => v.val_loss),
-      val_acc: values.map((v) => v.val_acc)
+      val_acc: values.map((v) => v.val_acc),
+      epoch_time: values.map((v) => v.epoch_time)
     };
   }
+
   function handleWebSocketMessage(data) {
-    if (!liveTrainingData && data.id !== "RuntimeErrorAck") return;
+    if (!liveTrainingData && data.id !== "RuntimeErrorAck" && data.id !== "BlockErrorAck") return;
     switch (data.id) {
       case "InitAck":
         runId = data.run_id;
@@ -389,11 +405,16 @@
           status: "training",
           message: "학습이 시작되었습니다."
         };
+        showResultModal = true;
         break;
       case "ProgressAck":
-      case "EndAck":
+      case "EndAck": {
         const isComplete = data.id === "EndAck";
-        const cleanedData = optimizeAndCleanData(data);
+        // EndAck에서 epoch_total_durations가 없으면 기존 값 유지
+        const cleanedData = optimizeAndCleanData(
+          data,
+          liveTrainingData && liveTrainingData.epoch_time ? liveTrainingData.epoch_time : []
+        );
         liveTrainingData = {
           ...liveTrainingData,
           status: isComplete ? "complete" : "training",
@@ -406,6 +427,7 @@
         if (isComplete && socket?.readyState === WebSocket.OPEN)
           socket.close(1000, "Training completed");
         break;
+      }
       case "RuntimeErrorAck":
         const msg = `서버 오류: ${data.message || "알 수 없는 오류"}`;
         apiResponse = `❌ 학습 오류 발생!`;
@@ -413,11 +435,33 @@
           liveTrainingData = { ...liveTrainingData, status: "error", message: msg };
         errorMessages = [...errorMessages, data.message];
         showErrorModal = true;
+        showResultModal = false;
         break;
+      case "BlockErrorAck": {
+        if (data.errors && Array.isArray(data.errors)) {
+          const formatted = data.errors.map((err) => {
+            const errType = (err.type || "").toLowerCase();
+            if ((errType === "dimensionerror" || errType === "dimension") && err.data) {
+              return `블록 #${err.block_id} 입력/출력 차원 불일치: (출력 ${err.data.output_tensor}, 입력 ${err.data.input_tensor})`;
+            }
+            return `블록 #${err.block_id} 오류: ${err.message || err.type}`;
+          });
+          errorMessages = [...errorMessages, ...formatted];
+          showErrorModal = true;
+        } else {
+          errorMessages = [...errorMessages, "블록 구성 오류가 감지되었습니다."];
+          showErrorModal = true;
+        }
+        apiResponse = "❌ 블록 구성 오류 발생!";
+        showResultModal = false;
+        if (socket?.readyState === WebSocket.OPEN) socket.close(4000, "Block error");
+        break;
+      }
       default:
         apiResponse = `❓ 알 수 없는 메시지: ${data.id}`;
     }
   }
+
   function handleModalClose() {
     showResultModal = false;
     liveTrainingData = null;
@@ -653,21 +697,71 @@
     window.removeEventListener("mouseup", handleMoveSelectedBlocksEnd);
     blockOriginalPositions.clear();
   }
-  function zoomIn() {
-    canvasView.update((v) => ({ ...v, zoom: Math.min(3, v.zoom + 0.1) }));
-  }
-  function zoomOut() {
-    canvasView.update((v) => ({ ...v, zoom: Math.max(0.2, v.zoom - 0.1) }));
-  }
+
   function handleWheel(e) {
     e.preventDefault();
-    const delta = e.deltaY > 0 ? -0.1 : 0.1;
-    canvasView.update((v) => {
-      let newZoom = v.zoom + delta * v.zoom;
-      newZoom = Math.max(0.2, Math.min(3, newZoom));
-      return { ...v, zoom: newZoom };
-    });
+    const rect = e.currentTarget.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+
+    const prevZoom = $canvasView.zoom;
+    let newZoom = prevZoom * (e.deltaY > 0 ? 0.9 : 1.1);
+    newZoom = Math.max(0.2, Math.min(3, newZoom));
+
+    const wx = (mouseX - $canvasView.x) / prevZoom;
+    const wy = (mouseY - $canvasView.y) / prevZoom;
+    const newX = mouseX - wx * newZoom;
+    const newY = mouseY - wy * newZoom;
+
+    canvasView.update((v) => ({
+      ...v,
+      zoom: newZoom,
+      x: newX,
+      y: newY
+    }));
   }
+
+  function zoomIn() {
+    const container = document.getElementById("canvas-container");
+    if (!container) return;
+    const rect = container.getBoundingClientRect();
+    const mouseX = rect.width / 2;
+    const mouseY = rect.height / 2;
+    const prevZoom = $canvasView.zoom;
+    let newZoom = prevZoom * 1.1;
+    newZoom = Math.max(0.2, Math.min(3, newZoom));
+    const wx = (mouseX - $canvasView.x) / prevZoom;
+    const wy = (mouseY - $canvasView.y) / prevZoom;
+    const newX = mouseX - wx * newZoom;
+    const newY = mouseY - wy * newZoom;
+    canvasView.update((v) => ({
+      ...v,
+      zoom: newZoom,
+      x: newX,
+      y: newY
+    }));
+  }
+  function zoomOut() {
+    const container = document.getElementById("canvas-container");
+    if (!container) return;
+    const rect = container.getBoundingClientRect();
+    const mouseX = rect.width / 2;
+    const mouseY = rect.height / 2;
+    const prevZoom = $canvasView.zoom;
+    let newZoom = prevZoom * 0.9;
+    newZoom = Math.max(0.2, Math.min(3, newZoom));
+    const wx = (mouseX - $canvasView.x) / prevZoom;
+    const wy = (mouseY - $canvasView.y) / prevZoom;
+    const newX = mouseX - wx * newZoom;
+    const newY = mouseY - wy * newZoom;
+    canvasView.update((v) => ({
+      ...v,
+      zoom: newZoom,
+      x: newX,
+      y: newY
+    }));
+  }
+
   const SNAP_DISTANCE = 40;
   function handleStartConnection(e) {
     connecting = { fromBlockId: e.detail.fromBlockId, startPos: e.detail.startPos };
@@ -793,7 +887,6 @@
       blocks.set([]);
       connections.set([]);
       selectedBlocks.set(new Set());
-      blockIdCounter = 0;
       connectionIdCounter = 0;
       errorMessages = [];
       showErrorModal = false;
@@ -982,6 +1075,10 @@
       on:wheel={handleWheel}
       on:mousedown={handleCanvasMouseDown}
       on:contextmenu|preventDefault
+      style="
+        background-size: {gridSize}px {gridSize}px;
+        background-position: {gridPositionX}px {gridPositionY}px;
+      "
     >
       {#if isSelecting}
         <div
@@ -996,7 +1093,12 @@
       >
         <svg class="connection-svg">
           {#each $connections as conn (conn.id)}
-            <ConnectionLine {conn} />
+            <ConnectionLine
+              {conn}
+              on:deleteConnection={(e) => {
+                connections.update((list) => list.filter((c) => c.id !== e.detail.id));
+              }}
+            />
           {/each}
           {#if connecting}
             <line
@@ -1008,6 +1110,7 @@
             />
           {/if}
         </svg>
+
         {#each $blocks as block (block.id)}
           <Block
             {block}
@@ -1076,7 +1179,6 @@
     overflow: hidden;
     background-color: #f8f9fa;
     background-image: radial-gradient(#e0e0e0 1px, transparent 1px);
-    background-size: 20px 20px;
   }
   .canvas-container:focus {
     outline: none;

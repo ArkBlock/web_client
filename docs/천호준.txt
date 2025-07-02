@@ -15,7 +15,7 @@ bun run prettier --write .
 bun run prettier --check . && bun run eslint .
 
 
-경고가 하도많아서 정욱씨가 보내줌 ㅋㅋ
+
 
 <!-- svelte-ignore a11y_label_has_associated_control -->
 => aria-label 사용
