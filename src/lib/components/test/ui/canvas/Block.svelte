@@ -16,9 +16,7 @@
 
   // 설정 패널이 없는 블록(설정값이 없거나, 옵션 배열이 비어있는 경우) 비활성화
   $: isSettingsDisabled =
-    !block.apiData ||
-    !block.apiData.options ||
-    block.apiData.options.length === 0;
+    !block.apiData || !block.apiData.options || block.apiData.options.length === 0;
 
   onMount(() => {
     if (!blockWrapperElement) return;
