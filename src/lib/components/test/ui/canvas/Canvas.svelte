@@ -51,6 +51,11 @@
   let errorMessages = [];
   let showErrorModal = false;
 
+  // 배경 그리드 동적 스타일 계산
+  $: gridSize = 20 * $canvasView.zoom;
+  $: gridPositionX = $canvasView.x % gridSize;
+  $: gridPositionY = $canvasView.y % gridSize;
+
   function toggleErrorModal() {
     showErrorModal = !showErrorModal;
   }
@@ -503,21 +508,78 @@
     window.removeEventListener("mouseup", handleMoveSelectedBlocksEnd);
     blockOriginalPositions.clear();
   }
-  function zoomIn() {
-    canvasView.update((v) => ({ ...v, zoom: Math.min(3, v.zoom + 0.1) }));
-  }
-  function zoomOut() {
-    canvasView.update((v) => ({ ...v, zoom: Math.max(0.2, v.zoom - 0.1) }));
-  }
+
+  // === [여기서부터 줌 로직 전체 수정] ===
+
+  // 마우스 위치 기준으로 줌인/아웃 (휠)
   function handleWheel(e) {
     e.preventDefault();
-    const delta = e.deltaY > 0 ? -0.1 : 0.1;
-    canvasView.update((v) => {
-      let newZoom = v.zoom + delta * v.zoom;
-      newZoom = Math.max(0.2, Math.min(3, newZoom));
-      return { ...v, zoom: newZoom };
-    });
+    const rect = e.currentTarget.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+
+    const prevZoom = $canvasView.zoom;
+    let newZoom = prevZoom * (e.deltaY > 0 ? 0.9 : 1.1);
+    newZoom = Math.max(0.2, Math.min(3, newZoom));
+
+    // 마우스 기준으로 화면이 확대/축소되도록 좌표 보정
+    const wx = (mouseX - $canvasView.x) / prevZoom;
+    const wy = (mouseY - $canvasView.y) / prevZoom;
+    const newX = mouseX - wx * newZoom;
+    const newY = mouseY - wy * newZoom;
+
+    canvasView.update((v) => ({
+      ...v,
+      zoom: newZoom,
+      x: newX,
+      y: newY
+    }));
   }
+
+  // 줌 버튼 클릭 시도 마우스 중앙 기준으로 줌 (중앙 기준)
+  function zoomIn() {
+    const container = document.getElementById("canvas-container");
+    if (!container) return;
+    const rect = container.getBoundingClientRect();
+    const mouseX = rect.width / 2;
+    const mouseY = rect.height / 2;
+    const prevZoom = $canvasView.zoom;
+    let newZoom = prevZoom * 1.1;
+    newZoom = Math.max(0.2, Math.min(3, newZoom));
+    const wx = (mouseX - $canvasView.x) / prevZoom;
+    const wy = (mouseY - $canvasView.y) / prevZoom;
+    const newX = mouseX - wx * newZoom;
+    const newY = mouseY - wy * newZoom;
+    canvasView.update((v) => ({
+      ...v,
+      zoom: newZoom,
+      x: newX,
+      y: newY
+    }));
+  }
+  function zoomOut() {
+    const container = document.getElementById("canvas-container");
+    if (!container) return;
+    const rect = container.getBoundingClientRect();
+    const mouseX = rect.width / 2;
+    const mouseY = rect.height / 2;
+    const prevZoom = $canvasView.zoom;
+    let newZoom = prevZoom * 0.9;
+    newZoom = Math.max(0.2, Math.min(3, newZoom));
+    const wx = (mouseX - $canvasView.x) / prevZoom;
+    const wy = (mouseY - $canvasView.y) / prevZoom;
+    const newX = mouseX - wx * newZoom;
+    const newY = mouseY - wy * newZoom;
+    canvasView.update((v) => ({
+      ...v,
+      zoom: newZoom,
+      x: newX,
+      y: newY
+    }));
+  }
+
+  // ==============================
+
   const SNAP_DISTANCE = 40;
   function handleStartConnection(e) {
     connecting = { fromBlockId: e.detail.fromBlockId, startPos: e.detail.startPos };
@@ -680,6 +742,10 @@
       on:wheel={handleWheel}
       on:mousedown={handleCanvasMouseDown}
       on:contextmenu|preventDefault
+      style="
+        background-size: {gridSize}px {gridSize}px;
+        background-position: {gridPositionX}px {gridPositionY}px;
+      "
     >
       {#if isSelecting}
         <div
@@ -778,7 +844,7 @@
     overflow: hidden;
     background-color: #f8f9fa;
     background-image: radial-gradient(#e0e0e0 1px, transparent 1px);
-    background-size: 20px 20px;
+    /* background-size, background-position은 script에서 동적으로 제어 */
   }
   .canvas-container:focus {
     outline: none;
