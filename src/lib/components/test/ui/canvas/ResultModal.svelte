@@ -144,7 +144,7 @@
       accChart.update();
     }
 
-    // reverse() 제거: Epoch 1이 위에, 2, 3, ... 순서로 아래로
+    // Epoch 1이 위에, 2, 3, ... 순서로 아래로
     tableData =
       epochs.length > 0
         ? epochs.map((epochVal, i) => ({
@@ -159,7 +159,7 @@
 
   function handleClose() {
     dispatch("close");
-    tableData = []; // 모달 닫을 때도 초기화(안해도 되지만 안전하게)
+    tableData = [];
   }
 
   // ms/초 단위 자동 변환
@@ -184,6 +184,7 @@
     }
   }
 
+  // 진행률 계산 함수 (epochs.length를 이용)
   function getProgressPercent(liveData) {
     if (!liveData || !liveData.epochs || !liveData.total_epochs || liveData.total_epochs === 0)
       return 0;
@@ -238,7 +239,6 @@
         </div>
 
         <div class="table-container">
-          <h3>상세 결과</h3>
           <table>
             <thead>
               <tr>
