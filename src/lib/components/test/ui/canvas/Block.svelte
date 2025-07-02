@@ -14,6 +14,12 @@
   let isSettingsOpen = false;
   let blockWrapperElement;
 
+  // 설정 패널이 없는 블록(설정값이 없거나, 옵션 배열이 비어있는 경우) 비활성화
+  $: isSettingsDisabled =
+    !block.apiData ||
+    !block.apiData.options ||
+    block.apiData.options.length === 0;
+
   onMount(() => {
     if (!blockWrapperElement) return;
     const observer = new ResizeObserver(() => {
@@ -135,6 +141,8 @@
           class="settings-btn"
           on:click={() => (isSettingsOpen = !isSettingsOpen)}
           title="블록 설정"
+          disabled={isSettingsDisabled}
+          aria-disabled={isSettingsDisabled}
         >
           <Settings size={18} />
         </button>
@@ -240,7 +248,12 @@
       background-color 0.2s,
       color 0.2s;
   }
-  .settings-btn:hover {
+  .settings-btn:disabled,
+  .settings-btn[aria-disabled="true"] {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .settings-btn:hover:enabled {
     background-color: #e9ecef;
     color: #495057;
   }
