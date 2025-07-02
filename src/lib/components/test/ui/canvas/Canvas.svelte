@@ -121,31 +121,39 @@
     }
   }
 
-  function generateTrainingJSON() {
+  function generateTrainingJSON(showModal = true) {
     const allBlocks = get(blocks);
     const allConnections = get(connections);
+
     if (allBlocks.length === 0) {
-      errorMessages = ["캔버스에 블록이 없습니다."];
-      showErrorModal = true;
-      showResultModal = false;
+      if (showModal) {
+        errorMessages = ["캔버스에 블록이 없습니다."];
+        showErrorModal = true;
+        showResultModal = false;
+      }
       return null;
     }
+
     const blockMap = new Map(allBlocks.map((b) => [b.id, b]));
     const adjacencyList = new Map();
     allConnections.forEach((conn) => {
       if (!adjacencyList.has(conn.from)) adjacencyList.set(conn.from, []);
       adjacencyList.get(conn.from).push(conn.to);
     });
+
     const toNodeIds = new Set(allConnections.map((c) => c.to));
     const startNodes = allBlocks.filter((b) => b.category === "layer" && !toNodeIds.has(b.id));
+
     if (startNodes.length !== 1 || startNodes[0].apiData.type !== "input_layer") {
-      errorMessages = [`모델의 시작점은 'Input_Layer'여야 하며, 하나만 있어야 합니다.`];
-      showErrorModal = true;
-      showResultModal = false;
+      if (showModal) {
+        errorMessages = [`모델의 시작점은 'Input_Layer'여야 하며, 하나만 있어야 합니다.`];
+        showErrorModal = true;
+        showResultModal = false;
+      }
       return null;
     }
-    const startNode = startNodes[0];
 
+    const startNode = startNodes[0];
     const actualLayers = [];
     const queue = [startNode.id];
     const visitedBlockIds = new Set([startNode.id]);
@@ -169,9 +177,13 @@
     }
 
     if (actualLayers.length === 0) {
-      errorMessages = ["모델은 Input Layer 외에 최소 하나 이상의 학습 레이어가 연결되어야 합니다."];
-      showErrorModal = true;
-      showResultModal = false;
+      if (showModal) {
+        errorMessages = [
+          "모델은 Input Layer 외에 최소 하나 이상의 학습 레이어가 연결되어야 합니다."
+        ];
+        showErrorModal = true;
+        showResultModal = false;
+      }
       return null;
     }
 
@@ -271,6 +283,7 @@
     errorMessages = [];
     showErrorModal = false;
     showResultModal = false;
+    // 기본값 true로 에러 모달 표시
     const blockData = generateTrainingJSON();
     if (!blockData) return;
 
@@ -504,7 +517,8 @@
 
   // Python API를 통한 에러 체크
   async function checkProjectErrors() {
-    const projectData = generateTrainingJSON();
+    // 에러 모달 표시하지 않기 위해, false 추가
+    const projectData = generateTrainingJSON(false);
     if (!projectData) return [];
 
     try {
@@ -549,9 +563,10 @@
       }
 
       // 2. 코드 생성 요청
-      const projectData = generateTrainingJSON();
+      // 에러 모달 표시하지 않기 위해, false 추가
+      const projectData = generateTrainingJSON(false);
       if (!projectData) {
-        generatedCode = "# 캔버스에 블록이 없습니다.";
+        //generatedCode = "# 캔버스에 블록이 없습니다.";
         isLoadingCode = false;
         return;
       }
@@ -900,7 +915,7 @@
   }
   async function showCode() {
     isCodeView = true;
-    generatedCode = "Python코드가 생성 중입니다.";
+    generatedCode = "이곳에 놓인 블록에 따라 Python 코드가 생성됩니다.";
     await generateCodeFromAPI();
   }
 </script>
@@ -917,101 +932,121 @@
   {#if showErrorModal}
     <ErrorModal messages={errorMessages} on:close={clearErrors} />
   {/if}
-  {#if isCodeView}
-    <!-- 스플리터 레이아웃 -->
-    <div class="splitter-container">
-      <!-- 좌측 패널 - 캔버스 -->
-      <div class="left-panel" style="width: {splitterPosition}%;">
-        <div
-          role="button"
-          id="canvas-container"
-          tabindex="0"
-          class="canvas-container"
-          on:dragover={handleDragOver}
-          on:drop={handleDrop}
-          on:wheel={handleWheel}
-          on:mousedown={handleCanvasMouseDown}
-          on:contextmenu|preventDefault
-        >
-          {#if isSelecting}
-            <div
-              class="selection-box"
-              style="left:{selectionRect.x}px; top:{selectionRect.y}px; width:{selectionRect.width}px; height:{selectionRect.height}px;"
-            ></div>
-          {/if}
+
+  <!-- 항상 스플리터 컨테이너 사용 -->
+  <div class="splitter-container">
+    <!-- 좌측 패널 - 캔버스 (항상 존재) -->
+    <div class="left-panel" style="width: {isCodeView ? splitterPosition : 100}%;">
+      <div
+        role="button"
+        id="canvas-container"
+        tabindex="0"
+        class="canvas-container"
+        on:dragover={handleDragOver}
+        on:drop={handleDrop}
+        on:wheel={handleWheel}
+        on:mousedown={handleCanvasMouseDown}
+        on:contextmenu|preventDefault
+        style="
+          background-size: {gridSize}px {gridSize}px;
+          background-position: {gridPositionX}px {gridPositionY}px;
+        "
+      >
+        {#if isSelecting}
           <div
-            id="canvas-content"
-            class="canvas-content"
-            style="transform: translate({$canvasView.x}px, {$canvasView.y}px) scale({$canvasView.zoom});"
-          >
-            <svg class="connection-svg">
-              {#each $connections as conn (conn.id)}
-                <ConnectionLine {conn} />
-              {/each}
-              {#if connecting}
-                <line
-                  x1={connecting.startPos.x}
-                  y1={connecting.startPos.y}
-                  x2={mousePos.x}
-                  y2={mousePos.y}
-                  class="connecting-line-preview"
-                />
-              {/if}
-            </svg>
-            {#each $blocks as block (block.id)}
-              <Block
-                {block}
-                selected={$selectedBlocks.has(block.id)}
-                on:startConnection={handleStartConnection}
+            class="selection-box"
+            style="left:{selectionRect.x}px; top:{selectionRect.y}px; width:{selectionRect.width}px; height:{selectionRect.height}px;"
+          ></div>
+        {/if}
+        <div
+          id="canvas-content"
+          class="canvas-content"
+          style="transform: translate({$canvasView.x}px, {$canvasView.y}px) scale({$canvasView.zoom});"
+        >
+          <svg class="connection-svg">
+            {#each $connections as conn (conn.id)}
+              <ConnectionLine
+                {conn}
+                on:deleteConnection={(e) => {
+                  connections.update((list) => list.filter((c) => c.id !== e.detail.id));
+                }}
               />
             {/each}
-          </div>
-        </div>
+            {#if connecting}
+              <line
+                x1={connecting.startPos.x}
+                y1={connecting.startPos.y}
+                x2={mousePos.x}
+                y2={mousePos.y}
+                class="connecting-line-preview"
+              />
+            {/if}
+          </svg>
 
-        <!-- 좌측 패널 툴바들 -->
-        <div class="toolbar-group toolbar-left">
-          <button class="toolbar-button" on:click={() => (showHelpModal = true)} title="도움말"
-            ><HelpCircle size={25} /></button
-          >
-          <button class="toolbar-button" on:click={clearAll} title="전체삭제"
-            ><Trash2 size={25} /></button
-          >
-          <button class="toolbar-button" on:click={saveCanvas} title="저장하기"
-            ><Save size={25} /></button
-          >
-          <button class="toolbar-button" on:click={loadCanvas} title="불러오기"
-            ><FileDown size={25} /></button
-          >
-          <button class="toolbar-button" on:click={closeCodeView} title="코드뷰 닫기"
-            ><X size={25} /></button
-          >
-        </div>
-        <div class="toolbar-group toolbar-right">
-          <button class="zoom-button" on:click={zoomOut}><Minus /></button>
-          <input type="range" min="0.2" max="3" step="0.01" bind:value={$canvasView.zoom} />
-          <button class="zoom-button" on:click={zoomIn}><Plus /></button>
-          <span>{Math.round($canvasView.zoom * 100)}%</span>
-        </div>
-        <div class="websocket-status-box">
-          <div class="status-indicator" class:connected={isConnected}></div>
-          <span class="status-text">{apiResponse}</span>
-        </div>
-        <div class="bottom-right-controls">
-          {#if errorMessages.length > 0}
-            <div
-              role="presentation"
-              class="error-icon-wrapper"
-              on:click={toggleErrorModal}
-              title="오류 발생! 클릭하여 확인하세요."
-            >
-              <AlertTriangle color="white" size={24} />
-              <span class="error-badge">{errorMessages.length}</span>
-            </div>
-          {/if}
-          <button class="training-button" on:click={startTraining}> 학습하기 </button>
+          {#each $blocks as block (block.id)}
+            <Block
+              {block}
+              selected={$selectedBlocks.has(block.id)}
+              on:startConnection={handleStartConnection}
+            />
+          {/each}
         </div>
       </div>
 
+      <!-- 툴바들 -->
+      <div class="toolbar-group toolbar-left">
+        <button class="toolbar-button" on:click={() => (showHelpModal = true)} title="도움말"
+          ><HelpCircle size={25} /></button
+        >
+        <button class="toolbar-button" on:click={clearAll} title="전체삭제"
+          ><Trash2 size={25} /></button
+        >
+        <button class="toolbar-button" on:click={saveCanvas} title="저장하기"
+          ><Save size={25} /></button
+        >
+        <button class="toolbar-button" on:click={loadCanvas} title="불러오기"
+          ><FileDown size={25} /></button
+        >
+        <button
+          class="toolbar-button"
+          on:click={isCodeView ? closeCodeView : showCode}
+          title={isCodeView ? "코드뷰 닫기" : "코드보기"}
+        >
+          {#if isCodeView}
+            <X size={25} />
+          {:else}
+            <CodeXml size={25} />
+          {/if}
+        </button>
+      </div>
+      <div class="toolbar-group toolbar-right">
+        <button class="zoom-button" on:click={zoomOut}><Minus /></button>
+        <input type="range" min="0.2" max="3" step="0.01" bind:value={$canvasView.zoom} />
+        <button class="zoom-button" on:click={zoomIn}><Plus /></button>
+        <span>{Math.round($canvasView.zoom * 100)}%</span>
+      </div>
+      <div class="websocket-status-box">
+        <div class="status-indicator" class:connected={isConnected}></div>
+        <span class="status-text">{apiResponse}</span>
+      </div>
+      <div class="bottom-right-controls">
+        {#if errorMessages.length > 0}
+          <div
+            role="presentation"
+            class="error-icon-wrapper"
+            on:click={toggleErrorModal}
+            title="오류 발생! 클릭하여 확인하세요."
+          >
+            <AlertTriangle color="white" size={24} />
+            <span class="error-badge">{errorMessages.length}</span>
+          </div>
+        {/if}
+        <button class="training-button" on:click={startTraining}> 학습하기 </button>
+      </div>
+    </div>
+
+    <!-- 코드보기 모드일 때만 분할선과 오른쪽 패널 표시 -->
+    {#if isCodeView}
       <!-- 분할선 -->
       <div role="presentation" class="splitter" on:mousedown={handleSplitterMouseDown}></div>
 
@@ -1061,107 +1096,8 @@
           </div>
         </div>
       </div>
-    </div>
-  {:else}
-    <!-- 기존 전체 화면 캔버스는 유지 -->
-
-    <div
-      role="button"
-      id="canvas-container"
-      tabindex="0"
-      class="canvas-container"
-      on:dragover={handleDragOver}
-      on:drop={handleDrop}
-      on:wheel={handleWheel}
-      on:mousedown={handleCanvasMouseDown}
-      on:contextmenu|preventDefault
-      style="
-        background-size: {gridSize}px {gridSize}px;
-        background-position: {gridPositionX}px {gridPositionY}px;
-      "
-    >
-      {#if isSelecting}
-        <div
-          class="selection-box"
-          style="left:{selectionRect.x}px; top:{selectionRect.y}px; width:{selectionRect.width}px; height:{selectionRect.height}px;"
-        ></div>
-      {/if}
-      <div
-        id="canvas-content"
-        class="canvas-content"
-        style="transform: translate({$canvasView.x}px, {$canvasView.y}px) scale({$canvasView.zoom});"
-      >
-        <svg class="connection-svg">
-          {#each $connections as conn (conn.id)}
-            <ConnectionLine
-              {conn}
-              on:deleteConnection={(e) => {
-                connections.update((list) => list.filter((c) => c.id !== e.detail.id));
-              }}
-            />
-          {/each}
-          {#if connecting}
-            <line
-              x1={connecting.startPos.x}
-              y1={connecting.startPos.y}
-              x2={mousePos.x}
-              y2={mousePos.y}
-              class="connecting-line-preview"
-            />
-          {/if}
-        </svg>
-
-        {#each $blocks as block (block.id)}
-          <Block
-            {block}
-            selected={$selectedBlocks.has(block.id)}
-            on:startConnection={handleStartConnection}
-          />
-        {/each}
-      </div>
-    </div>
-    <div class="toolbar-group toolbar-left">
-      <button class="toolbar-button" on:click={() => (showHelpModal = true)} title="도움말"
-        ><HelpCircle size={25} /></button
-      >
-      <button class="toolbar-button" on:click={clearAll} title="전체삭제"
-        ><Trash2 size={25} /></button
-      >
-      <button class="toolbar-button" on:click={saveCanvas} title="저장하기"
-        ><Save size={25} /></button
-      >
-      <button class="toolbar-button" on:click={loadCanvas} title="불러오기"
-        ><FileDown size={25} /></button
-      >
-      <button class="toolbar-button" on:click={showCode} title="코드보기"
-        ><CodeXml size={25} /></button
-      >
-    </div>
-    <div class="toolbar-group toolbar-right">
-      <button class="zoom-button" on:click={zoomOut}><Minus /></button>
-      <input type="range" min="0.2" max="3" step="0.01" bind:value={$canvasView.zoom} />
-      <button class="zoom-button" on:click={zoomIn}><Plus /></button>
-      <span>{Math.round($canvasView.zoom * 100)}%</span>
-    </div>
-    <div class="websocket-status-box">
-      <div class="status-indicator" class:connected={isConnected}></div>
-      <span class="status-text">{apiResponse}</span>
-    </div>
-    <div class="bottom-right-controls">
-      {#if errorMessages.length > 0}
-        <div
-          role="presentation"
-          class="error-icon-wrapper"
-          on:click={toggleErrorModal}
-          title="오류 발생! 클릭하여 확인하세요."
-        >
-          <AlertTriangle color="white" size={24} />
-          <span class="error-badge">{errorMessages.length}</span>
-        </div>
-      {/if}
-      <button class="training-button" on:click={startTraining}> 학습하기 </button>
-    </div>
-  {/if}
+    {/if}
+  </div>
 </div>
 
 <!-- ///////////////////////////////////////////////////////////////////////// -->
