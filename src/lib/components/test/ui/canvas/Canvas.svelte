@@ -515,8 +515,8 @@
         },
         body: JSON.stringify({
           code_lang: "keras",
-          project: projectData,
-        }),
+          project: projectData
+        })
       });
 
       if (!response.ok) {
@@ -563,8 +563,8 @@
         },
         body: JSON.stringify({
           code_lang: "keras",
-          project: `${projectData}`,
-        }),
+          project: `${projectData}`
+        })
       });
 
       if (!response.ok) {
