@@ -51,7 +51,6 @@
   let errorMessages = [];
   let showErrorModal = false;
 
-  // 배경 그리드 동적 스타일 계산
   $: gridSize = 20 * $canvasView.zoom;
   $: gridPositionX = $canvasView.x % gridSize;
   $: gridPositionY = $canvasView.y % gridSize;
@@ -255,6 +254,7 @@
       acc: [],
       val_loss: [],
       val_acc: [],
+      epoch_time: [],
       total_time: null,
       isComplete: false,
       total_epochs: blockData.fit.epochs
@@ -339,7 +339,11 @@
       };
     });
   }
-  function optimizeAndCleanData(rawData) {
+
+  // epoch_total_durations를 epoch_time으로 변환
+  function optimizeAndCleanData(rawData, prevEpochTime = []) {
+    // epoch_total_durations가 undefined/null이면 이전 값 유지
+    const epoch_total_durations = rawData.epoch_total_durations ?? prevEpochTime;
     const epochDataMap = new Map();
     const rawEpochs = Array.from({ length: (rawData.loss || []).length }, (_, i) => i + 1);
     rawEpochs.forEach((epoch, i) => {
@@ -347,7 +351,8 @@
       const acc = rawData.acc[i] !== -1 ? rawData.acc[i] : null;
       const val_loss = rawData.val_loss[i] !== -1 ? rawData.val_loss[i] : null;
       const val_acc = rawData.val_acc[i] !== -1 ? rawData.val_acc[i] : null;
-      epochDataMap.set(epoch, { loss, acc, val_loss, val_acc });
+      const epoch_time = epoch_total_durations ? epoch_total_durations[i] : null;
+      epochDataMap.set(epoch, { loss, acc, val_loss, val_acc, epoch_time });
     });
     const epochs = Array.from(epochDataMap.keys()).sort((a, b) => a - b);
     const values = Array.from(epochDataMap.values());
@@ -356,7 +361,8 @@
       loss: values.map((v) => v.loss),
       acc: values.map((v) => v.acc),
       val_loss: values.map((v) => v.val_loss),
-      val_acc: values.map((v) => v.val_acc)
+      val_acc: values.map((v) => v.val_acc),
+      epoch_time: values.map((v) => v.epoch_time)
     };
   }
 
@@ -374,9 +380,13 @@
         showResultModal = true;
         break;
       case "ProgressAck":
-      case "EndAck":
+      case "EndAck": {
         const isComplete = data.id === "EndAck";
-        const cleanedData = optimizeAndCleanData(data);
+        // EndAck에서 epoch_total_durations가 없으면 기존 값 유지
+        const cleanedData = optimizeAndCleanData(
+          data,
+          liveTrainingData && liveTrainingData.epoch_time ? liveTrainingData.epoch_time : []
+        );
         liveTrainingData = {
           ...liveTrainingData,
           status: isComplete ? "complete" : "training",
@@ -389,6 +399,7 @@
         if (isComplete && socket?.readyState === WebSocket.OPEN)
           socket.close(1000, "Training completed");
         break;
+      }
       case "RuntimeErrorAck":
         const msg = `서버 오류: ${data.message || "알 수 없는 오류"}`;
         apiResponse = `❌ 학습 오류 발생!`;
@@ -509,9 +520,6 @@
     blockOriginalPositions.clear();
   }
 
-  // === [여기서부터 줌 로직 전체 수정] ===
-
-  // 마우스 위치 기준으로 줌인/아웃 (휠)
   function handleWheel(e) {
     e.preventDefault();
     const rect = e.currentTarget.getBoundingClientRect();
@@ -522,7 +530,6 @@
     let newZoom = prevZoom * (e.deltaY > 0 ? 0.9 : 1.1);
     newZoom = Math.max(0.2, Math.min(3, newZoom));
 
-    // 마우스 기준으로 화면이 확대/축소되도록 좌표 보정
     const wx = (mouseX - $canvasView.x) / prevZoom;
     const wy = (mouseY - $canvasView.y) / prevZoom;
     const newX = mouseX - wx * newZoom;
@@ -536,7 +543,6 @@
     }));
   }
 
-  // 줌 버튼 클릭 시도 마우스 중앙 기준으로 줌 (중앙 기준)
   function zoomIn() {
     const container = document.getElementById("canvas-container");
     if (!container) return;
@@ -577,8 +583,6 @@
       y: newY
     }));
   }
-
-  // ==============================
 
   const SNAP_DISTANCE = 40;
   function handleStartConnection(e) {
@@ -701,7 +705,6 @@
       blocks.set([]);
       connections.set([]);
       selectedBlocks.set(new Set());
-      // blockIdCounter = 0; // 삭제: ID는 절대 초기화하지 않음!
       connectionIdCounter = 0;
       errorMessages = [];
       showErrorModal = false;
@@ -844,7 +847,6 @@
     overflow: hidden;
     background-color: #f8f9fa;
     background-image: radial-gradient(#e0e0e0 1px, transparent 1px);
-    /* background-size, background-position은 script에서 동적으로 제어 */
   }
   .canvas-container:focus {
     outline: none;

@@ -15,6 +15,7 @@
    * @property {(number | null)[]} acc
    * @property {(number | null)[]} val_loss
    * @property {(number | null)[]} val_acc
+   * @property {(number | null)[]} epoch_time
    * @property {number | null} total_time
    * @property {boolean} isComplete
    * @property {number} total_epochs
@@ -122,29 +123,25 @@
     };
   });
 
-  // liveData가 바뀔 때마다 항상 tableData를 새 배열로 할당(반응성 보장)
   $: if (liveData) {
     updateChartsAndTable(liveData);
   }
 
   function updateChartsAndTable(data) {
     const epochs = data.epochs || [];
-
+    const epoch_times = data.epoch_time || [];
     if (lossChart) {
       lossChart.data.labels = epochs;
       lossChart.data.datasets[0].data = data.loss || [];
       lossChart.data.datasets[1].data = data.val_loss || [];
       lossChart.update();
     }
-
     if (accChart) {
       accChart.data.labels = epochs;
       accChart.data.datasets[0].data = data.acc || [];
       accChart.data.datasets[1].data = data.val_acc || [];
       accChart.update();
     }
-
-    // Epoch 1이 위에, 2, 3, ... 순서로 아래로
     tableData =
       epochs.length > 0
         ? epochs.map((epochVal, i) => ({
@@ -152,7 +149,9 @@
             loss: data.loss[i] !== null ? data.loss[i]?.toFixed(4) : "N/A",
             acc: data.acc[i] !== null ? data.acc[i]?.toFixed(4) : "N/A",
             val_loss: data.val_loss[i] !== null ? data.val_loss[i]?.toFixed(4) : "N/A",
-            val_acc: data.val_acc[i] !== null ? data.val_acc[i]?.toFixed(4) : "N/A"
+            val_acc: data.val_acc[i] !== null ? data.val_acc[i]?.toFixed(4) : "N/A",
+            epoch_time:
+              epoch_times[i] != null ? formatDuration(getTotalTimeSeconds(epoch_times[i])) : "N/A"
           }))
         : [];
   }
@@ -162,29 +161,17 @@
     tableData = [];
   }
 
-  // ms/초 단위 자동 변환
   function getTotalTimeSeconds(raw) {
     if (raw == null) return null;
-    if (raw > 1000) return raw / 1000;
-    return raw;
+    return raw / 1000; // 무조건 ms → 초로 변환
   }
 
   function formatDuration(seconds) {
     if (seconds == null) return "N/A";
-    if (seconds < 1) {
-      const ms = seconds * 1000;
-      return `${ms.toFixed(0)} ms`;
-    } else {
-      const h = Math.floor(seconds / 3600);
-      const m = Math.floor((seconds % 3600) / 60);
-      const s = seconds % 60;
-      if (h > 0) return `${h}h ${m}m ${s.toFixed(2)}s`;
-      if (m > 0) return `${m}m ${s.toFixed(2)}s`;
-      return `${s.toFixed(2)}s`;
-    }
+    if (seconds < 1) return `${(seconds * 1000).toFixed(2)}ms`; // 1초 미만이면 ms 단위
+    return `${seconds.toFixed(3)}초`; // 1초 이상이면 초 단위
   }
 
-  // 진행률 계산 함수 (epochs.length를 이용)
   function getProgressPercent(liveData) {
     if (!liveData || !liveData.epochs || !liveData.total_epochs || liveData.total_epochs === 0)
       return 0;
@@ -247,6 +234,7 @@
                 <th>학습 정확도</th>
                 <th>검증 손실</th>
                 <th>검증 정확도</th>
+                <th>에포크 소요시간</th>
               </tr>
             </thead>
             <tbody>
@@ -257,9 +245,10 @@
                   <td>{row.acc}</td>
                   <td>{row.val_loss}</td>
                   <td>{row.val_acc}</td>
+                  <td>{row.epoch_time}</td>
                 </tr>
               {:else}
-                <tr><td colspan="5">학습 완료 시 최종 결과가 표시됩니다.</td></tr>
+                <tr><td colspan="6">학습 완료 시 최종 결과가 표시됩니다.</td></tr>
               {/each}
             </tbody>
           </table>
