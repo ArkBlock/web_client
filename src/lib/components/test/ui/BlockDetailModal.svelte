@@ -9,7 +9,6 @@
 
   const dispatch = createEventDispatcher();
 
-  
   function closeModal() {
     dispatch("close");
   }
@@ -22,7 +21,7 @@
 <div class="modal-popup" style="left: {x}px; top: {y}px;" role="dialog">
   <div class="modal-header">
     <h3>{blockInfo.title} 상세 설명</h3>
-    
+
     <button class="close-button" on:click={closeModal} title="닫기">&times</button>
   </div>
   <div class="modal-body">
@@ -107,7 +106,7 @@
     font-size: 1.2em;
     color: #2c3e50;
   }
-  
+
   .close-button {
     background: none;
     border: none;
@@ -116,7 +115,7 @@
     color: #888;
     line-height: 1;
     padding: 0 4px;
-  } 
+  }
   .modal-body {
     padding: 16px;
     overflow-y: auto;
