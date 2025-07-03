@@ -1063,7 +1063,7 @@
   }
 </script>
 
-<div class="sidebar" class:open={isPanelOpen} on:mouseleave={closeDetailModal}>
+<div role="presentation" class="sidebar" class:open={isPanelOpen} on:mouseleave={closeDetailModal}>
   <div class="category-nav">
     {#each mainCategories as category (category.name)}
       <button

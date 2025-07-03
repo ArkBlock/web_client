@@ -77,13 +77,37 @@
   const CODE_PYTHON_URL = `${API_PYTHON_URL}/code`;
   const ERROR_PYTHON_URL = `${API_PYTHON_URL}/error`;
 
-  // 블록 변경사항 감지 및 자동 코드 업데이트
+  /**
+   * 블록 변경사항 감지 및 자동 코드 업데이트
+   */
   $: if (isCodeView) {
     const currentHash = getBlocksHash();
-    if (currentHash !== lastBlocksHash) {
+    if (currentHash !== lastBlocksHash && lastBlocksHash !== "") {
+      lastBlocksHash = currentHash;
+      console.log("블록 구조 변경 감지 - 코드 업데이트 시작");
+      debounceCodeUpdate();
+    } else if (lastBlocksHash === "") {
+      // 처음 코드뷰를 열 때
       lastBlocksHash = currentHash;
       generateCodeFromAPI();
     }
+  }
+
+  $: if (isCodeView && (trainingBatchSize || trainingConfig)) {
+    debounceCodeUpdate();
+  }
+
+  // 학습 설정 변경 시에도 코드 업데이트
+  $: if (isCodeView && (trainingEpochs || trainingBatchSize)) {
+    debounceCodeUpdate();
+  }
+  // 블록 store 변경 감지를 위한 reactive statement
+  $: if (isCodeView && $blocks) {
+    debounceCodeUpdate();
+  }
+  // 연결 store 변경 감지를 위한 reactive statement
+  $: if (isCodeView && $connections) {
+    debounceCodeUpdate();
   }
 
   function toggleErrorModal() {
@@ -518,18 +542,44 @@
   function getBlocksHash() {
     const allBlocks = get(blocks);
     const allConnections = get(connections);
+
     const blockData = {
       blocks: allBlocks.map((b) => ({
         id: b.id,
         type: b.apiData?.type,
-        options: b.apiData?.options,
-        x: b.x,
-        y: b.y
+        options: b.apiData?.options ? JSON.parse(JSON.stringify(b.apiData.options)) : null,
+        x: Math.round(b.x),
+        y: Math.round(b.y),
+        parameterChild: b.parameterChild,
+        apiDataString: b.apiData ? JSON.stringify(b.apiData) : null
       })),
-      connections: allConnections.map((c) => ({ from: c.from, to: c.to }))
+      connections: allConnections.map((c) => ({
+        from: c.from,
+        to: c.to,
+        id: c.id
+      })),
+      // 학습 설정값도 포함하여 설정 변경 감지
+      trainingConfig: {
+        epochs: trainingEpochs,
+        batchSize: trainingBatchSize
+      }
     };
     return JSON.stringify(blockData);
   }
+
+  // 디바운스 함수 - 너무 자주 업데이트되지 않도록 조절
+  // let updateCodeTimeout = null;
+  // function debounceCodeUpdate() {
+  //   if (updateCodeTimeout) {
+  //     clearTimeout(updateCodeTimeout);
+  //   }
+
+  //   updateCodeTimeout = setTimeout(() => {
+  //     if (isCodeView && !isLoadingCode) {
+  //       generateCodeFromAPI();
+  //     }
+  //   }, 300); // 300ms 지연
+  // }
 
   // Python API를 통한 에러 체크
   async function checkProjectErrors() {
@@ -633,6 +683,13 @@
         isLoadingCode = false;
         return;
       }
+
+      // 사용자가 설정한 에포크와 배치 사이즈 반영.
+      if (!projectData.fit) {
+        projectData.fit = {};
+      }
+      projectData.fit.epochs = trainingEpochs;
+      projectData.fit.batch_size = trainingBatchSize;
 
       const response = await fetch(CODE_PYTHON_URL, {
         method: "POST",
@@ -1040,7 +1097,7 @@
   }
   async function showCode() {
     isCodeView = true;
-    generatedCode = "사용자가 놓은 블록에 따라 Python 코드가 생성됩니다.";
+    // generatedCode = "사용자가 놓은 블록에 따라 Python 코드가 생성됩니다.";
     await generateCodeFromAPI();
   }
   function openEpochModal() {
