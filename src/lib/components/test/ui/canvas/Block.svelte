@@ -312,7 +312,7 @@
 
   /* [핵심] 여기서 카테고리별 색상을 지정합니다. */
 
-  /* 입력/전처리 카테고리 색상 (보라색 계열) */
+  /* [입력] 카테고리 색상 (보라색 계열) */
   :global([data-type="input_layer"]),
   :global([data-type="embedding"]),
   :global([data-type="masking"]),
@@ -320,18 +320,13 @@
     --category-color: #2c3e50;
   }
 
-  /* 밀집연결/일반연산 카테고리 색상 (짙은 남색 계열) */
+  /* [연산] 카테고리 색상 (짙은 남색 계열) */
   :global([data-type="dense"]),
-  :global([data-type="activation"]),
-  :global([data-type="einsum_dense"]),
-  :global([data-type="flatten"]),
-  :global([data-type="reshape"]),
-  :global([data-type="permute"]),
-  :global([data-type="repeat_vector"]) {
+  :global([data-type="einsum_dense"]) {
     --category-color: #16a085;
   }
 
-  /* 합성곱 카테고리 색상 (파란색 계열) */
+  /* [합성곱] 카테고리 색상 (파란색 계열) */
   :global([data-type="conv_1d"]),
   :global([data-type="conv_2d"]),
   :global([data-type="conv_3d"]),
@@ -345,7 +340,7 @@
     --category-color: #2980b9;
   }
 
-  /* 풀링 카테고리 색상 (초록색 계열) */
+  /* [풀링] 카테고리 색상 (초록색 계열) */
   :global([data-type="max_pooling_1d"]),
   :global([data-type="max_pooling_2d"]),
   :global([data-type="max_pooling_3d"]),
@@ -357,7 +352,18 @@
   :global([data-type="global_max_pooling_3d"]),
   :global([data-type="global_average_pooling_1d"]),
   :global([data-type="global_average_pooling_2d"]),
-  :global([data-type="global_average_pooling_3d"]),
+  :global([data-type="global_average_pooling_3d"]) {
+    --category-color: #8e44ad;
+  }
+  /* [정규화] 카테고리 색상 (빨간색 계열) */
+  :global([data-type="dropout"]) {
+    --category-color: #e74c3c;
+  }
+  /* [변환]  색상 (주황색 계열) */
+  :global([data-type="reshape"]),
+  :global([data-type="flatten"]),
+  :global([data-type="permute"]),
+  :global([data-type="repeat_vector"]),
   :global([data-type="cropping_1d"]),
   :global([data-type="cropping_2d"]),
   :global([data-type="cropping_3d"]),
@@ -367,6 +373,6 @@
   :global([data-type="zero_padding_1d"]),
   :global([data-type="zero_padding_2d"]),
   :global([data-type="zero_padding_3d"]) {
-    --category-color: #8e44ad;
+    --category-color: #f39c12;
   }
 </style>
