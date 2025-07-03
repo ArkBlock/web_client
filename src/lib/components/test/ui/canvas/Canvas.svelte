@@ -660,12 +660,17 @@
       // result.success && 잠시삭제
       if (result.code) {
         generatedCode = result.code;
+      } else if (result.success === false && result.message) {
+        // 명시적으로 실패하고, 메시지가 있는 경우,
+        throw new Error(result.message);
       } else {
-        throw new Error(result.message || "코드 생성에 실패했습니다.");
+        throw new Error(
+          result.message || `코드 생성에 실패했습니다.\n API 응답: ${JSON.stringify(result)}`
+        );
       }
     } catch (error) {
       console.error("Code generation failed:", error);
-      generatedCode = `# 코드 생성 실패: ${error.message}\n# 네트워크 연결을 확인하고 다시 시도해주세요.`;
+      generatedCode = `# 코드 생성 실패: ${error.message}`;
       codeErrors = [error.message];
     }
 
@@ -714,6 +719,57 @@
 
   function closeCodeView() {
     isCodeView = false;
+  }
+
+  // 코드보기 복사 기능 함수
+  async function copyCodeSplitter() {
+    try {
+      const textArea = document.createElement("textarea");
+      textArea.value = generatedCode;
+      document.body.appendChild(textArea);
+      textArea.select();
+      document.execCommand("copy");
+      document.body.removeChild(textArea);
+      // 성공 피드백 -> 구현 한다면 여기 아래에 토스트로 구현.
+      alert("코드가 클립보드에 복사되었습니다!");
+    } catch (error) {
+      console.error("복사 실패:", error);
+
+      // fallback: 텍스트 선택 방식
+      try {
+        const testCopyCode = await navigator.clipboard.writeText(generatedCode);
+        // 성공 피드백 -> 구현 한다면 여기 아래에 토스트로 구현.
+        console.log(typeof testCopyCode);
+      } catch (fallbackError) {
+        console.error("Fallback 복사도 실패:", fallbackError);
+        alert("복사에 실패했습니다.\n브라우저가 지원하지 않을 수 있습니다.");
+      }
+    }
+  }
+
+  // 코드보기 다운로드 기능 함수
+  async function downloadCodeSplitter() {
+    try {
+      const dateTime = new Date();
+      const timeStamp = dateTime.toISOString().slice(0, 19).replace(/[:-]/g, "").replace("T", "_");
+      const fileName = `python_model_data_code_${timeStamp}`;
+
+      const blob = new Blob([generatedCode], { type: "text/plain; charset=UTF-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = fileName;
+
+      // 링크 클릭하여 다운로드 시작
+      document.body.appendChild(link);
+      link.click();
+
+      // 정리
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error(`파일 다운로드 실패: ${error}`);
+    }
   }
 
   // 이하 UI 상호작용 관련 함수들은 변경X
@@ -984,7 +1040,7 @@
   }
   async function showCode() {
     isCodeView = true;
-    generatedCode = "이곳에 놓인 블록에 따라 Python 코드가 생성됩니다.";
+    generatedCode = "사용자가 놓은 블록에 따라 Python 코드가 생성됩니다.";
     await generateCodeFromAPI();
   }
   function openEpochModal() {
@@ -1151,9 +1207,31 @@
                 </div>
               {:else}
                 <button
+                  class="action-button"
+                  on:click={copyCodeSplitter}
+                  title="코드 복사"
+                  disabled={!generatedCode ||
+                    generatedCode.startsWith("# 코드 생성 실패") ||
+                    generatedCode.startsWith("# 프로젝트에 오류가")}
+                >
+                  <Copy size={16} />
+                </button>
+
+                <button
+                  class="action-button"
+                  on:click={downloadCodeSplitter}
+                  title="코드 다운로드"
+                  disabled={!generatedCode ||
+                    generatedCode.startsWith("# 코드 생성 실패") ||
+                    generatedCode.startsWith("# 프로젝트에 오류가")}
+                >
+                  <Download size={16} />
+                </button>
+
+                <button
                   class="refresh-button"
                   on:click={refreshCode}
-                  title="코드 새로고침"
+                  title="새로고침"
                   disabled={isLoadingCode}
                 >
                   <RefreshCw size={16} />
@@ -1549,5 +1627,95 @@
 
   .code-content code {
     color: #333;
+  }
+
+  /* 스플리터 복사, 다운로드 스타일 */
+  .action-button {
+    background: none;
+    border: 1px solid #ddd;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 4px;
+    color: #666;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    height: 32px;
+  }
+
+  .action-button:hover:not(:disabled) {
+    background-color: #e9ecef;
+    color: #333;
+    border-color: #adb5bd;
+  }
+
+  .action-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    background-color: #f8f9fa;
+  }
+
+  /* 복사 버튼 hover 시 특별한 색상 */
+  :global(.action-button:hover:not(:disabled):has(svg[data-lucide="copy"])) {
+    background-color: #e7f3ff;
+    border-color: #007acc;
+    color: #007acc;
+  }
+
+  /* 다운로드 버튼 hover 시 특별한 색상 */
+  :global(.action-button:hover:not(:disabled):has(svg[data-lucide="download"])) {
+    background-color: #e8f5e8;
+    border-color: #28a745;
+    color: #28a745;
+  }
+
+  /* 기존 refresh-button 스타일을 action-button과 통일 */
+  .refresh-button {
+    background: none;
+    border: 1px solid #ddd;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 4px;
+    color: #666;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    height: 32px;
+  }
+
+  .refresh-button:hover:not(:disabled) {
+    background-color: #fff3cd;
+    color: #856404;
+    border-color: #ffc107;
+  }
+
+  .refresh-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* 코드 헤더 액션 버튼들 간격 조정 */
+  .code-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px; /* 간격을 8px로 조정 */
+  }
+
+  /* 반응형 디자인 - 작은 화면에서 버튼 크기 조정 */
+  @media (max-width: 768px) {
+    .action-button,
+    .refresh-button {
+      min-width: 28px;
+      height: 28px;
+      padding: 4px;
+    }
+
+    .code-header-actions {
+      gap: 6px;
+    }
   }
 </style>
