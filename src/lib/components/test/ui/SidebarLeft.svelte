@@ -19,7 +19,7 @@
   ];
 
   const categoryMap = {
-    Input_Layer: "입력/전처리",
+    InputLayer: "입력/전처리",
     Embedding: "입력/전처리",
     Masking: "입력/전처리",
     Identity: "입력/전처리",
@@ -54,7 +54,7 @@
   const availableBlocks = [
     // --- 모든 블록 정의는 이전과 동일하게 유지됩니다 ---
     {
-      title: "Input_Layer",
+      title: "InputLayer",
       description: "모델의 시작점",
       category: "layer",
       type: "input_layer",

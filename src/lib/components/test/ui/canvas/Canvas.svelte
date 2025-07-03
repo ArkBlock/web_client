@@ -24,7 +24,9 @@
     Minus,
     FileDown,
     X,
-    RefreshCw
+    RefreshCw,
+    Copy,
+    Download
   } from "@lucide/svelte";
 
   let blockIdCounter = 0;
@@ -46,7 +48,7 @@
   let apiResponse = "학습하기 버튼을 눌러 시작하세요.";
   let isConnected = false;
   let runId = null;
-  const WS_URL = "wss://api-dev.bit41.net/ws/train";
+  const WS_URL = "wss://api-dev.bit41.net/v1/ws/train";
   let showResultModal = false;
   let liveTrainingData = null;
   let showHelpModal = false;
@@ -66,7 +68,7 @@
   let codeErrors = [];
   let lastBlocksHash = "";
   // 코드보기 관련 상수
-  const API_PYTHON_URL = "https://api-dev.bit41.net/v1/train";
+  const API_PYTHON_URL = "https://api-dev.bit41.net/v1/ws/train";
   const CODE_PYTHON_URL = `${API_PYTHON_URL}/code`;
   const ERROR_PYTHON_URL = `${API_PYTHON_URL}/error`;
 
@@ -538,7 +540,21 @@
       }
 
       const result = await response.json();
-      return result.errors || [];
+
+      // + 디버깅을 위한 로그 추가
+      console.log("API Response:", result);
+      console.log("Errors array:", result.errors);
+
+      const errors = result.errors || [];
+
+      // + 각 오류의 타입 및 구조 확인
+      if (errors.length > 0) {
+        errors.forEach((error, index) => {
+          console.log(`Error ${index}: `, error, typeof error);
+        });
+      }
+
+      return errors;
     } catch (error) {
       console.error("Error checking project:", error);
       return [`에러 체크 실패: ${error.message}`];
@@ -556,8 +572,41 @@
       // 1. 먼저 에러 체크
       const errors = await checkProjectErrors();
       if (errors.length > 0) {
-        codeErrors = errors;
-        generatedCode = `# 프로젝트에 오류가 있습니다:\n${errors.map((err) => `# - ${err}`).join("\n")}\n\n# 오류를 수정한 후 다시 시도해주세요.`;
+        const formattedErrors = errors.map((err) => {
+          // err가 문자열인 경우, 그대로 반환
+          if (typeof err === "string") {
+            return err;
+          }
+
+          // err가 객체인 경우 API 응답 구조에 맞춰 처리
+          if (typeof err === "object" && err !== null) {
+            const errType = (err.type || "").toLowerCase();
+            const blockId = err.block_id !== undefined ? err.block_id : "Unknown";
+
+            if (errType === "dimensionerror" && err.data) {
+              return `블록 #${blockId} 블럭아이디 오류: 출력 블럭 [${err.data.output_tensor}] => 입력 블럭 [${err.data.input_tensor}] 불일치`;
+            }
+
+            // message가 있는 경우 해당 메시지 사용 (개행 문자 제거)
+            if (err.message) {
+              return `블록 #${blockId} 오류: ${err.message.replace(/\n/g, " ").trim()}`;
+            }
+
+            // message가 없는 경우 type 사용
+            if (err.type) {
+              return `블록 #${blockId} 오류: ${err.type}`;
+            }
+
+            // 기타 경우 JSON으로 표시
+            return `블록 #${blockId} 오류: ${JSON.stringify(err)}`;
+          }
+
+          // 기타 경우, 그냥 변환
+          return String(err);
+        });
+
+        codeErrors = formattedErrors;
+        generatedCode = `# 프로젝트에 오류가 있습니다:\n${formattedErrors.map((err) => `# - ${err}`).join("\n")}\n\n# 오류를 수정한 후 다시 시도해주세요.`;
         isLoadingCode = false;
         return;
       }
@@ -578,7 +627,7 @@
         },
         body: JSON.stringify({
           code_lang: "keras",
-          project: `${projectData}`
+          project: projectData
         })
       });
 
@@ -588,7 +637,14 @@
 
       const result = await response.json();
 
-      if (result.success && result.code) {
+      // + 디버깅을 위한 로그 추가
+      console.log("Code Generation API Response:", result);
+      console.log("Success:", result.success);
+      console.log("Code:", result.code ? "Present" : "Missing");
+      console.log("Message:", result.message);
+
+      // result.success && 잠시삭제
+      if (result.code) {
         generatedCode = result.code;
       } else {
         throw new Error(result.message || "코드 생성에 실패했습니다.");
