@@ -14,6 +14,7 @@
   import { canvasView } from "$lib/stores/test/ui/canvasView.js";
   import { connections } from "$lib/stores/test/ui/connections.js";
   import { selectedBlocks } from "$lib/stores/test/ui/selectedBlocks.js";
+  import EpochControlModal from "./EpochControlModal.svelte";
   import {
     AlertTriangle,
     HelpCircle,
@@ -26,7 +27,8 @@
     X,
     RefreshCw,
     Copy,
-    Download
+    Download,
+    Cog
   } from "@lucide/svelte";
 
   let blockIdCounter = 0;
@@ -54,6 +56,9 @@
   let showHelpModal = false;
   let errorMessages = [];
   let showErrorModal = false;
+  let isEpochModalOpen = false;
+  let trainingEpochs = 10; // 학습 에포크 기본값
+  let trainingBatchSize = 128; // 배치 사이즈 기본값
 
   $: gridSize = 20 * $canvasView.zoom;
   $: gridPositionX = $canvasView.x % gridSize;
@@ -68,7 +73,7 @@
   let codeErrors = [];
   let lastBlocksHash = "";
   // 코드보기 관련 상수
-  const API_PYTHON_URL = "https://api-dev.bit41.net/v1/ws/train";
+  const API_PYTHON_URL = "https://api-dev.bit41.net/v1/train";
   const CODE_PYTHON_URL = `${API_PYTHON_URL}/code`;
   const ERROR_PYTHON_URL = `${API_PYTHON_URL}/error`;
 
@@ -284,10 +289,18 @@
   async function startTraining() {
     errorMessages = [];
     showErrorModal = false;
-    showResultModal = false;
-    // 기본값 true로 에러 모달 표시
+    showResultModal = true;
+
     const blockData = generateTrainingJSON();
     if (!blockData) return;
+
+    // [핵심 수정 1] blockData 객체에 에포크와 배치 사이즈 값을 설정합니다.
+    // 이렇게 하면 서버로 전송되는 데이터에 사용자가 설정한 값이 포함됩니다.
+    if (!blockData.fit) {
+      blockData.fit = {};
+    }
+    blockData.fit.epochs = trainingEpochs;
+    blockData.fit.batch_size = trainingBatchSize;
 
     liveTrainingData = {
       status: "connecting",
@@ -300,8 +313,9 @@
       epoch_time: [],
       total_time: null,
       isComplete: false,
-      total_epochs: blockData.fit.epochs
+      total_epochs: trainingEpochs
     };
+
     try {
       await connectWebSocket();
     } catch (error) {
@@ -768,7 +782,6 @@
     window.removeEventListener("mouseup", handleMoveSelectedBlocksEnd);
     blockOriginalPositions.clear();
   }
-
   function handleWheel(e) {
     e.preventDefault();
     const rect = e.currentTarget.getBoundingClientRect();
@@ -974,6 +987,14 @@
     generatedCode = "이곳에 놓인 블록에 따라 Python 코드가 생성됩니다.";
     await generateCodeFromAPI();
   }
+  function openEpochModal() {
+    isEpochModalOpen = true;
+  }
+  function handleEpochSave(event) {
+    trainingEpochs = event.detail.epochs;
+    trainingBatchSize = event.detail.batchSize;
+    isEpochModalOpen = false; // 저장 후 모달 닫기
+  }
 </script>
 
 <!-- ///////////////////////////////////////////////////////////////////////// -->
@@ -987,6 +1008,14 @@
   {/if}
   {#if showErrorModal}
     <ErrorModal messages={errorMessages} on:close={clearErrors} />
+  {/if}
+  {#if isEpochModalOpen}
+    <EpochControlModal
+      epochs={trainingEpochs}
+      batchSize={trainingBatchSize}
+      on:save={handleEpochSave}
+      on:close={() => (isEpochModalOpen = false)}
+    />
   {/if}
 
   <!-- 항상 스플리터 컨테이너 사용 -->
@@ -1074,6 +1103,9 @@
             <CodeXml size={25} />
           {/if}
         </button>
+        <button class="toolbar-button" on:click={openEpochModal} title="학습 설정"
+          ><Cog size={25} /></button
+        >
       </div>
       <div class="toolbar-group toolbar-right">
         <button class="zoom-button" on:click={zoomOut}><Minus /></button>
