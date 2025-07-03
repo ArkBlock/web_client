@@ -7,9 +7,15 @@
   let selectedBlockForDetail = null;
   let searchTerm = "";
 
-  // [핵심] 패널의 열림/닫힘 상태와 선택된 카테고리를 제어합니다.
-  let isPanelOpen = false; // 기본값은 '닫힘'
-  let selectedMainCategory = null; // 처음에는 아무것도 선택되지 않음
+  let isPanelOpen = false;
+  let selectedMainCategory = null;
+
+  // [핵심 수정 1] 검색어가 입력되면, 카테고리 선택을 해제하고 패널을 엽니다.
+  // 이렇게 하면 검색 시 항상 전체 블록 리스트를 대상으로 검색할 수 있습니다.
+  $: if (searchTerm.trim() !== "") {
+    isPanelOpen = true;
+    selectedMainCategory = null; // 카테고리 선택 해제
+  }
 
   const mainCategories = [
     { name: "입력/전처리", icon: CornerDownLeft, label: "입력", color: "#2c3e50" },
@@ -18,6 +24,7 @@
     { name: "풀링", icon: Layers, label: "풀링", color: "#8e44ad" }
   ];
 
+  // (categoryMap, availableBlocks 등 나머지 데이터는 이전과 동일하게 유지됩니다)
   const categoryMap = {
     InputLayer: "입력/전처리",
     Embedding: "입력/전처리",
@@ -982,30 +989,30 @@
     }
   ];
 
-  // [핵심] On/Off 토글 로직을 처리하는 함수
   function handleCategoryClick(categoryName) {
-    // 이미 열려있고, 같은 카테고리를 다시 클릭했다면 패널을 닫습니다.
     if (isPanelOpen && selectedMainCategory === categoryName) {
       isPanelOpen = false;
-      selectedMainCategory = null; // 선택된 카테고리 초기화
+      selectedMainCategory = null;
     } else {
-      // 그 외의 경우 (닫혀있었거나 다른 카테고리를 클릭)
       selectedMainCategory = categoryName;
       isPanelOpen = true;
-      searchTerm = ""; // 새 카테고리를 열 때 검색어는 초기화
+      searchTerm = ""; // 카테고리 선택 시 검색어 초기화
     }
   }
 
+  // [핵심 수정 2] 블록 필터링 로직 변경
   $: filteredBlocks = availableBlocks.filter((block) => {
-    if (!isPanelOpen) return false; // 패널이 닫혀있으면 아무것도 보여주지 않음
+    const isSearching = searchTerm.trim() !== "";
 
-    const myCategory = categoryMap[block.title];
-    const categoryMatch = myCategory === selectedMainCategory;
-    const searchMatch =
-      searchTerm.trim() === "" || block.title.toLowerCase().includes(searchTerm.toLowerCase());
-
-    // 검색어가 있으면 현재 선택된 카테고리 내에서 검색합니다.
-    return categoryMatch && searchMatch;
+    if (isSearching) {
+      // 검색 중일 경우: 카테고리와 상관없이 전체 블록에서 검색어와 일치하는 블록을 찾음
+      return block.title.toLowerCase().includes(searchTerm.trim().toLowerCase());
+    } else {
+      // 검색 중이 아닐 경우: 기존과 동일하게 선택된 카테고리의 블록만 표시
+      if (!isPanelOpen) return false;
+      const myCategory = categoryMap[block.title];
+      return myCategory === selectedMainCategory;
+    }
   });
 
   function handleDragStart(e, blockInfo) {
@@ -1042,10 +1049,22 @@
   {#if isPanelOpen}
     <div class="main-content">
       <div class="main-header">
-        <h3 class="category-title">{selectedMainCategory}</h3>
+        <!-- [핵심 수정 3] 검색 시 "검색 결과" 제목 표시 -->
+        <h3 class="category-title">
+          {#if searchTerm.trim() !== ""}
+            검색 결과
+          {:else}
+            {selectedMainCategory}
+          {/if}
+        </h3>
       </div>
       <div class="search-container">
-        <input type="text" placeholder="검색" bind:value={searchTerm} class="search-input" />
+        <input
+          type="text"
+          placeholder="전체 블록 검색"
+          bind:value={searchTerm}
+          class="search-input"
+        />
       </div>
 
       <div class="block-list-container">
@@ -1141,7 +1160,7 @@
     padding: 16px;
     gap: 16px;
     overflow: hidden;
-    width: calc(400px - 80px); /* 전체 너비에서 네비게이션 너비 제외 */
+    width: calc(400px - 80px);
     flex-shrink: 0;
   }
 
@@ -1163,7 +1182,7 @@
   .search-input {
     width: 100%;
     box-sizing: border-box;
-    padding: 10px 16px 10px 40px;
+    padding: 10px 16px;
     border: 1px solid #dee2e6;
     border-radius: 8px;
     font-size: 1rem;
