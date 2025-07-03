@@ -46,7 +46,9 @@
               borderColor: "rgba(231, 76, 60, 1)",
               backgroundColor: "rgba(231, 76, 60, 0.2)",
               fill: false,
-              yAxisID: "y"
+              yAxisID: "y",
+              // 학습 손실: 점선
+              borderDash: [5, 5]
             },
             {
               label: "검증 손실",
@@ -54,7 +56,7 @@
               borderColor: "rgba(241, 196, 15, 1)",
               backgroundColor: "rgba(241, 196, 15, 0.2)",
               fill: false,
-              borderDash: [5, 5],
+              // [수정] 검증 손실을 실선으로 변경 (borderDash 속성 제거)
               yAxisID: "y"
             }
           ]
@@ -88,7 +90,9 @@
               borderColor: "rgba(52, 152, 219, 1)",
               backgroundColor: "rgba(52, 152, 219, 0.2)",
               fill: false,
-              yAxisID: "y"
+              yAxisID: "y",
+              // 학습 정확도: 점선
+              borderDash: [5, 5]
             },
             {
               label: "검증 정확도",
@@ -96,7 +100,7 @@
               borderColor: "rgba(46, 204, 113, 1)",
               backgroundColor: "rgba(46, 204, 113, 0.2)",
               fill: false,
-              borderDash: [5, 5],
+              // 검증 정확도: 실선
               yAxisID: "y"
             }
           ]
