@@ -425,6 +425,33 @@
       }
     },
     {
+      title: "DepthwiseConv1D",
+      type: "depthwise_conv_1d",
+      apiDataTemplate: {
+        type: "depthwise_conv_1d",
+        options: [
+          { key: "kernel_size", label: "Kernel Size", type: "text", value: "3" },
+          { key: "strides", label: "Strides", type: "text", value: "1,1" },
+          { key: "depth_multiplier", label: "Depth Multiplier", type: "number", value: 1 },
+          {
+            key: "activation",
+            label: "Activation",
+            type: "select",
+            value: "relu",
+            choices: activationFunctionChoices
+          }
+        ]
+      },
+      details: {
+        description: "각 입력 채널에 독립적으로 공간적 합성곱을 수행합니다.",
+        usage: "효율적인 모델 아키텍처(예: MobileNet)의 구성 요소입니다.",
+        parameters: [
+          { name: "kernel_size", explanation: "필터 크기." },
+          { name: "depth_multiplier", explanation: "각 입력 채널 당 출력 필터 수." }
+        ]
+      }
+    },
+    {
       title: "DepthwiseConv2D",
       type: "depthwise_conv_2d",
       apiDataTemplate: {
@@ -589,6 +616,25 @@
       }
     },
     {
+      title: "AveragePooling1D",
+      type: "average_pooling_1d",
+      apiDataTemplate: {
+        type: "average_pooling_1d",
+        options: [
+          { key: "pool_size", label: "Pool Size", type: "text", value: "2" },
+          { key: "strides", label: "Strides", type: "text", value: "none" }
+        ]
+      },
+      details: {
+        description: "1D 데이터의 차원을 줄이고, 특징을 부드럽게 요약합니다.",
+        usage: "Conv1D 레이어 다음에 사용하며, MaxPooling보다 덜 공격적입니다.",
+        parameters: [
+          { name: "pool_size", explanation: "평균을 계산할 영역의 크기." },
+          { name: "strides", explanation: "이동 거리. 'none'이면 pool_size와 동일." }
+        ]
+      }
+    },
+    {
       title: "AveragePooling2D",
       type: "average_pooling_2d",
       apiDataTemplate: {
@@ -605,6 +651,46 @@
           { name: "pool_size", explanation: "평균을 계산할 영역의 크기." },
           { name: "strides", explanation: "이동 거리. 'none'이면 pool_size와 동일." }
         ]
+      }
+    },
+    {
+      title: "AveragePooling3D",
+      type: "average_pooling_3d",
+      apiDataTemplate: {
+        type: "average_pooling_3d",
+        options: [
+          { key: "pool_size", label: "Pool Size", type: "text", value: "2,2,2" },
+          { key: "strides", label: "Strides", type: "text", value: "none" }
+        ]
+      },
+      details: {
+        description: "3D 데이터의 차원을 줄이고, 특징을 부드럽게 요약합니다.",
+        usage: "Conv3D 레이어 다음에 사용하며, MaxPooling보다 덜 공격적입니다.",
+        parameters: [
+          { name: "pool_size", explanation: "평균을 계산할 영역의 크기." },
+          { name: "strides", explanation: "이동 거리. 'none'이면 pool_size와 동일." }
+        ]
+      }
+    },
+    {
+      title: "GlobalMaxPooling1D",
+      type: "global_max_pooling_1d",
+      apiDataTemplate: {
+        type: "global_max_pooling_1d",
+        options: [
+          {
+            key: "keepdims",
+            label: "Keep Dims",
+            type: "select",
+            value: false,
+            choices: [true, false]
+          }
+        ]
+      },
+      details: {
+        description: "각 특징 채널 전체에서 가장 큰 값을 추출하여 하나의 값으로 만듭니다.",
+        usage: "Flatten 대신 사용되어 파라미터 수를 줄이고 과적합을 방지합니다.",
+        parameters: [{ name: "keepdims", explanation: "True일 경우, 공간 차원을 크기 1로 유지." }]
       }
     },
     {
@@ -628,11 +714,75 @@
         parameters: [{ name: "keepdims", explanation: "True일 경우, 공간 차원을 크기 1로 유지." }]
       }
     },
+
+    {
+      title: "GlobalMaxPooling3D",
+      type: "global_max_pooling_3d",
+      apiDataTemplate: {
+        type: "global_max_pooling_3d",
+        options: [
+          {
+            key: "keepdims",
+            label: "Keep Dims",
+            type: "select",
+            value: false,
+            choices: [true, false]
+          }
+        ]
+      },
+      details: {
+        description: "각 특징 채널 전체에서 가장 큰 값을 추출하여 하나의 값으로 만듭니다.",
+        usage: "Flatten 대신 사용되어 파라미터 수를 줄이고 과적합을 방지합니다.",
+        parameters: [{ name: "keepdims", explanation: "True일 경우, 공간 차원을 크기 1로 유지." }]
+      }
+    },
+    {
+      title: "GlobalAveragePooling1D",
+      type: "global_average_pooling_1d",
+      apiDataTemplate: {
+        type: "global_average_pooling_1d",
+        options: [
+          {
+            key: "keepdims",
+            label: "Keep Dims",
+            type: "select",
+            value: false,
+            choices: [true, false]
+          }
+        ]
+      },
+      details: {
+        description: "각 특징 채널 전체의 평균 값을 추출하여 하나의 값으로 만듭니다.",
+        usage: "Flatten 대신 사용되어 파라미터 수를 줄이고 과적합을 방지합니다.",
+        parameters: [{ name: "keepdims", explanation: "True일 경우, 공간 차원을 크기 1로 유지." }]
+      }
+    },
     {
       title: "GlobalAveragePooling2D",
       type: "global_average_pooling_2d",
       apiDataTemplate: {
         type: "global_average_pooling_2d",
+        options: [
+          {
+            key: "keepdims",
+            label: "Keep Dims",
+            type: "select",
+            value: false,
+            choices: [true, false]
+          }
+        ]
+      },
+      details: {
+        description: "각 특징 채널 전체의 평균 값을 추출하여 하나의 값으로 만듭니다.",
+        usage: "Flatten 대신 사용되어 파라미터 수를 줄이고 과적합을 방지합니다.",
+        parameters: [{ name: "keepdims", explanation: "True일 경우, 공간 차원을 크기 1로 유지." }]
+      }
+    },
+    {
+      title: "GlobalAveragePooling3D",
+      type: "global_average_pooling_3d",
+      apiDataTemplate: {
+        type: "global_average_pooling_3d",
         options: [
           {
             key: "keepdims",
@@ -722,6 +872,21 @@
       }
     },
     {
+      title: "Cropping1D",
+      type: "cropping_1d",
+      apiDataTemplate: {
+        type: "cropping_1d",
+        options: [{ key: "cropping", label: "Cropping", type: "text", value: "1,1" }]
+      },
+      details: {
+        description: "1D 입력(시퀀스)의 가장자리를 잘라냅니다.",
+        usage: "특징 맵의 크기를 조절할 때 사용됩니다.",
+        parameters: [
+          { name: "cropping", explanation: "잘라낼 크기. ((top, bottom), (left, right))" }
+        ]
+      }
+    },
+    {
       title: "Cropping2D",
       type: "cropping_2d",
       apiDataTemplate: {
@@ -733,6 +898,49 @@
         usage: "특징 맵의 크기를 조절할 때 사용됩니다.",
         parameters: [
           { name: "cropping", explanation: "잘라낼 크기. ((top, bottom), (left, right))" }
+        ]
+      }
+    },
+    {
+      title: "Cropping3D",
+      type: "cropping_3d",
+      apiDataTemplate: {
+        type: "cropping_3d",
+        options: [{ key: "cropping", label: "Cropping", type: "text", value: "1,1,1" }]
+      },
+      details: {
+        description: "3D 입력(비디오)의 가장자리를 잘라냅니다.",
+        usage: "특징 맵의 크기를 조절할 때 사용됩니다.",
+        parameters: [
+          {
+            name: "cropping",
+            explanation: "잘라낼 크기. ((top, bottom), (left, right), (front, back))"
+          }
+        ]
+      }
+    },
+    {
+      title: "UpSampling1D",
+      type: "up_sampling_1d",
+      apiDataTemplate: {
+        type: "up_sampling_1d",
+        options: [
+          { key: "size", label: "Size", type: "text", value: "2" },
+          {
+            key: "interpolation",
+            label: "Interpolation",
+            type: "select",
+            value: "nearest",
+            choices: ["nearest", "bilinear"]
+          }
+        ]
+      },
+      details: {
+        description: "1D 입력의 시퀀스를 반복하여 업샘플링합니다.",
+        usage: "생성 모델이나 시퀀스 데이터에서 해상도를 높일 때 사용됩니다.",
+        parameters: [
+          { name: "size", explanation: "업샘플링 비율." },
+          { name: "interpolation", explanation: "보간 방법." }
         ]
       }
     },
@@ -762,6 +970,44 @@
       }
     },
     {
+      title: "UpSampling3D",
+      type: "up_sampling_3d",
+      apiDataTemplate: {
+        type: "up_sampling_3d",
+        options: [
+          { key: "size", label: "Size", type: "text", value: "2,2,2" },
+          {
+            key: "interpolation",
+            label: "Interpolation",
+            type: "select",
+            value: "nearest",
+            choices: ["nearest", "bilinear"]
+          }
+        ]
+      },
+      details: {
+        description: "3D 입력의 깊이, 행과 열을 반복하여 업샘플링합니다.",
+        usage: "생성 모델이나 비디오 데이터에서 해상도를 높일 때 사용됩니다.",
+        parameters: [
+          { name: "size", explanation: "업샘플링 비율." },
+          { name: "interpolation", explanation: "보간 방법." }
+        ]
+      }
+    },
+    {
+      title: "ZeroPadding1D",
+      type: "zero_padding_1d",
+      apiDataTemplate: {
+        type: "zero_padding_1d",
+        options: [{ key: "padding", label: "Padding", type: "text", value: "1" }]
+      },
+      details: {
+        description: "1D 입력의 가장자리에 0으로 채워진 패딩을 추가합니다.",
+        usage: "합성곱 연산 후에도 특징 맵의 크기를 유지하고 싶을 때 사용됩니다.",
+        parameters: [{ name: "padding", explanation: "패딩 크기. (left, right)" }]
+      }
+    },
+    {
       title: "ZeroPadding2D",
       type: "zero_padding_2d",
       apiDataTemplate: {
@@ -772,6 +1018,19 @@
         description: "2D 입력의 가장자리에 0으로 채워진 패딩을 추가합니다.",
         usage: "합성곱 연산 후에도 특징 맵의 크기를 유지하고 싶을 때 사용됩니다.",
         parameters: [{ name: "padding", explanation: "패딩 크기. ((top, bottom), (left, right))" }]
+      }
+    },
+    {
+      title: "ZeroPadding3D",
+      type: "zero_padding_3d",
+      apiDataTemplate: {
+        type: "zero_padding_3d",
+        options: [{ key: "padding", label: "Padding", type: "text", value: "1,1,1" }]
+      },
+      details: {
+        description: "3D 입력의 가장자리에 0으로 채워진 패딩을 추가합니다.",
+        usage: "합성곱 연산 후에도 특징 맵의 크기를 유지하고 싶을 때 사용됩니다.",
+        parameters: [{ name: "padding", explanation: "패딩 크기. (left, right, depth)" }]
       }
     }
   ].map((b) => {
