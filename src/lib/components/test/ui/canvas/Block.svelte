@@ -6,7 +6,7 @@
   import { selectedBlocks } from "$lib/stores/test/ui/selectedBlocks.js";
   import { connections } from "$lib/stores/test/ui/connections.js";
   import DeleteButton from "./DeleteButton.svelte";
-  import { Settings, FileUp, FileText, UploadCloud } from "@lucide/svelte";
+  import { Settings, FileUp, FileText, PackagePlus } from "@lucide/svelte";
 
   export let block;
   export let selected = false;
@@ -185,7 +185,7 @@
         aria-disabled={isSettingsDisabled}
       >
         {#if block.apiData.type === "custom_dataset"}
-          <UploadCloud size={18} />
+          <PackagePlus size={21} color="black"/>
         {:else}
           <Settings size={18} />
         {/if}
