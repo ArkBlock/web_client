@@ -410,10 +410,6 @@
     padding: 8px 12px;
     width: 100%;
   }
-  .file-icon {
-    color: #1abc9c;
-    flex-shrink: 0;
-  }
   .file-name {
     flex-grow: 1;
     white-space: nowrap;

@@ -144,7 +144,7 @@
       };
       blocks.update((list) => [...list, newBlock]);
     } catch (err) {
-      console.error("Failed to parse block info:", err);
+      console.error("블록 정보를 분석하지 못했습니다.:", err);
     }
   }
 
@@ -173,7 +173,7 @@
 
     if (startNodes.length !== 1 || startNodes[0].apiData.type !== "input_layer") {
       if (showModal) {
-        errorMessages = [`모델의 시작점은 'Input_Layer'여야 하며, 하나만 있어야 합니다.`];
+        errorMessages = [`모델의 시작점은 "Input_Layer"여야 하며, 하나만 있어야 합니다.`];
         showErrorModal = true;
         showResultModal = false;
       }
@@ -1306,8 +1306,8 @@
             value={Math.round($canvasView.zoom * 100)}
             on:input={handleZoomInput}
             on:keydown={handleZoomKeydown}
-          />%</span
-        >
+          /> %
+        </span>
       </div>
       <div class="websocket-status-box">
         <div class="status-indicator" class:connected={isConnected}></div>
