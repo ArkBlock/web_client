@@ -185,7 +185,7 @@
         aria-disabled={isSettingsDisabled}
       >
         {#if block.apiData.type === "custom_dataset"}
-          <PackagePlus size={21} color="black"/>
+          <PackagePlus size={21} color="black" />
         {:else}
           <Settings size={18} />
         {/if}

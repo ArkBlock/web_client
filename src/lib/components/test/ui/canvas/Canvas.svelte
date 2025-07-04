@@ -5,7 +5,6 @@
   import { browser } from "$app/environment";
   import { get } from "svelte/store";
   import ResultModal from "./ResultModal.svelte";
-  import CodeView from "./CodeView.svelte";
   import Block from "./Block.svelte";
   import ConnectionLine from "./ConnectionLine.svelte";
   import HelpModal from "./HelpModal.svelte";
