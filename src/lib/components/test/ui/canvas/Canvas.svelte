@@ -143,10 +143,6 @@
         parameterChild: null
       };
       blocks.update((list) => [...list, newBlock]);
-      // 블록이 추가되었을 때, 코드뷰가 열러 있다면 자동으로 python코드 업데이트 X
-      // if (isCodeView) {
-      //   generateCodeFromAPI();
-      // }
     } catch (err) {
       console.error("Failed to parse block info:", err);
     }
@@ -918,12 +914,17 @@
     }));
   }
 
+  /**
+   * 줌 인 ( zoom in )
+   */
   function zoomIn() {
     const container = document.getElementById("canvas-container");
     if (!container) return;
+    // 화면 중앙을 기준으로 줌
     const rect = container.getBoundingClientRect();
     const mouseX = rect.width / 2;
     const mouseY = rect.height / 2;
+
     const prevZoom = $canvasView.zoom;
     let newZoom = prevZoom * 1.1;
     newZoom = Math.max(0.2, Math.min(3, newZoom));
@@ -938,12 +939,17 @@
       y: newY
     }));
   }
+  /**
+   * 줌 아웃 ( zoom out )
+   */
   function zoomOut() {
     const container = document.getElementById("canvas-container");
     if (!container) return;
+    // 화면 중앙을 기준으로 줌
     const rect = container.getBoundingClientRect();
     const mouseX = rect.width / 2;
     const mouseY = rect.height / 2;
+
     const prevZoom = $canvasView.zoom;
     let newZoom = prevZoom * 0.9;
     newZoom = Math.max(0.2, Math.min(3, newZoom));
@@ -957,6 +963,70 @@
       x: newX,
       y: newY
     }));
+  }
+  /**
+   * 사용자 줌 설정 ( zoom setting )
+   */
+  function setZoom(targetZoom) {
+    const container = document.getElementById("canvas-container");
+    if (!container) return;
+
+    // 줌 범위 제한
+    const newZoom = Math.max(0.1, Math.min(3, targetZoom));
+
+    // 화면 중앙을 기준으로 줌
+    const rect = container.getBoundingClientRect();
+    const centerX = rect.width / 2;
+    const centerY = rect.height / 2;
+
+    const prevZoom = $canvasView.zoom;
+    const wx = (centerX - $canvasView.x) / prevZoom;
+    const wy = (centerY - $canvasView.y) / prevZoom;
+    const newX = centerX - wx * newZoom;
+    const newY = centerY - wy * newZoom;
+    canvasView.update((v) => ({
+      ...v,
+      zoom: newZoom,
+      x: newX,
+      y: newY
+    }));
+  }
+
+  /**
+   * 줌 리셋 ( 100% )
+   */
+  // function resetZoom() {
+  //   setZoom(1.0);
+  // }
+
+  /**
+   * 줌 입력 처리 ( zoom input handling )
+   */
+  function handleZoomInput(event) {
+    const value = parseFloat(event.target.value);
+    if (!isNaN(value)) {
+      // 퍼센트를 소수점으로 변환 (100% = 1.0)
+      const zoomValue = value / 100;
+      setZoom(zoomValue);
+    }
+  }
+
+  /**
+   * 키보드 입력 처리 (Enter 키)
+   */
+  function handleZoomKeydown(event) {
+    if (event.key === "Enter") {
+      handleZoomInput(event);
+      event.target.blur(); // 포커스 해제
+    }
+  }
+
+  /**
+   * 슬라이더 값 변경 처리
+   */
+  function handleSliderChange(event) {
+    const newZoom = parseFloat(event.target.value);
+    setZoom(newZoom);
   }
 
   const SNAP_DISTANCE = 40;
@@ -1011,10 +1081,6 @@
           ...list,
           { id: connectionIdCounter++, from: connecting.fromBlockId, to: toBlockId }
         ]);
-        // 블록이 추가되었을 때, 코드뷰가 열러 있다면 자동으로 python코드 업데이트 X
-        // if (isCodeView) {
-        //   generateCodeFromAPI();
-        // }
       }
     }
     connecting = null;
@@ -1222,9 +1288,26 @@
       </div>
       <div class="toolbar-group toolbar-right">
         <button class="zoom-button" on:click={zoomOut}><Minus /></button>
-        <input type="range" min="0.2" max="3" step="0.01" bind:value={$canvasView.zoom} />
+        <input
+          type="range"
+          min="0.1"
+          max="3"
+          step="0.01"
+          on:input={handleSliderChange}
+          bind:value={$canvasView.zoom}
+        />
         <button class="zoom-button" on:click={zoomIn}><Plus /></button>
-        <span>{Math.round($canvasView.zoom * 100)}%</span>
+        <span>
+          <input
+            type="number"
+            min="10"
+            max="300"
+            value={Math.round($canvasView.zoom * 100)}
+            on:input={handleZoomInput}
+            on:keydown={handleZoomKeydown}
+          />%</span
+        >
+        <!-- <span>{Math.round($canvasView.zoom * 100)}%</span> -->
       </div>
       <div class="websocket-status-box">
         <div class="status-indicator" class:connected={isConnected}></div>
