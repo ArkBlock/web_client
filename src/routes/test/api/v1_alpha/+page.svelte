@@ -70,7 +70,7 @@
 
   // WebSocket 관련
   let socket: WebSocket | null = null;
-  const WS_URL = "wss://api-dev.bit41.net/ws/train";
+  const WS_URL = "wss://api-dev.bit41.net/v1/ws/train";
 
   // 고정 설정값
   const optimizer = "adam";

@@ -4,7 +4,7 @@ import { modalRune } from "./modalRunes.svelte.js";
 
 export class WebSocketService {
   private socket: WebSocket | null = null;
-  private readonly WS_URL = "wss://api-dev.bit41.net/ws/train";
+  private readonly WS_URL = "wss://api-dev.bit41.net/v1/ws/train";
 
   async startTraining(projectData: ProjectJSON): Promise<void> {
     try {
