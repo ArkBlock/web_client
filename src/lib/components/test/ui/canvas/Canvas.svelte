@@ -143,10 +143,10 @@
         parameterChild: null
       };
       blocks.update((list) => [...list, newBlock]);
-      // 블록이 추가되었을 때, 코드뷰가 열러 있다면 자동으로 python코드 업데이트
-      if (isCodeView) {
-        generateCodeFromAPI();
-      }
+      // 블록이 추가되었을 때, 코드뷰가 열러 있다면 자동으로 python코드 업데이트 X
+      // if (isCodeView) {
+      //   generateCodeFromAPI();
+      // }
     } catch (err) {
       console.error("Failed to parse block info:", err);
     }
@@ -568,18 +568,18 @@
   }
 
   // 디바운스 함수 - 너무 자주 업데이트되지 않도록 조절
-  // let updateCodeTimeout = null;
-  // function debounceCodeUpdate() {
-  //   if (updateCodeTimeout) {
-  //     clearTimeout(updateCodeTimeout);
-  //   }
+  let updateCodeTimeout = null;
+  function debounceCodeUpdate() {
+    if (updateCodeTimeout) {
+      clearTimeout(updateCodeTimeout);
+    }
 
-  //   updateCodeTimeout = setTimeout(() => {
-  //     if (isCodeView && !isLoadingCode) {
-  //       generateCodeFromAPI();
-  //     }
-  //   }, 300); // 300ms 지연
-  // }
+    updateCodeTimeout = setTimeout(() => {
+      if (isCodeView && !isLoadingCode) {
+        generateCodeFromAPI();
+      }
+    }, 300); // 300ms 지연
+  }
 
   // Python API를 통한 에러 체크
   async function checkProjectErrors() {
@@ -1011,10 +1011,10 @@
           ...list,
           { id: connectionIdCounter++, from: connecting.fromBlockId, to: toBlockId }
         ]);
-        // 블록이 추가되었을 때, 코드뷰가 열러 있다면 자동으로 python코드 업데이트
-        if (isCodeView) {
-          generateCodeFromAPI();
-        }
+        // 블록이 추가되었을 때, 코드뷰가 열러 있다면 자동으로 python코드 업데이트 X
+        // if (isCodeView) {
+        //   generateCodeFromAPI();
+        // }
       }
     }
     connecting = null;
