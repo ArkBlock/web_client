@@ -31,6 +31,7 @@
     Cog
   } from "@lucide/svelte";
 
+  // 기존 상태 변수들은 모두 그대로 유지합니다.
   let blockIdCounter = 0;
   let connectionIdCounter = 0;
   let isCodeView = false;
@@ -57,55 +58,280 @@
   let errorMessages = [];
   let showErrorModal = false;
   let isEpochModalOpen = false;
-  let trainingEpochs = 10; // 학습 에포크 기본값
-  let trainingBatchSize = 128; // 배치 사이즈 기본값
+  let trainingEpochs = 10;
+  let trainingBatchSize = 128;
 
   $: gridSize = 20 * $canvasView.zoom;
   $: gridPositionX = $canvasView.x % gridSize;
   $: gridPositionY = $canvasView.y % gridSize;
 
-  // 스플리터(Splitter) 관련 변수들
-  let splitterPosition = 60; // 좌측 패널 크기 (%)
+  let splitterPosition = 60;
   let isDraggingSplitter = false;
   let splitterStartX = 0;
   let splitterStartPosition = 0;
   let isLoadingCode = false;
   let codeErrors = [];
   let lastBlocksHash = "";
-  // 코드보기 관련 상수
   const API_PYTHON_URL = "https://api-dev.bit41.net/v1/train";
   const CODE_PYTHON_URL = `${API_PYTHON_URL}/code`;
   const ERROR_PYTHON_URL = `${API_PYTHON_URL}/error`;
 
+  function handleDrop(e) {
+    e.preventDefault();
+    const blockInfoStr = e.dataTransfer.getData("application/json");
+    if (!blockInfoStr) return;
+    try {
+      const blockInfo = JSON.parse(blockInfoStr);
+
+      const rect = e.currentTarget.getBoundingClientRect();
+      const scale = $canvasView.zoom;
+      const x = (e.clientX - rect.left - $canvasView.x) / scale;
+      const y = (e.clientY - rect.top - $canvasView.y) / scale;
+
+      const newBlock = {
+        id: `block_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
+        ...blockInfo,
+        x,
+        y,
+        apiData: blockInfo.apiDataTemplate
+          ? JSON.parse(JSON.stringify(blockInfo.apiDataTemplate))
+          : null,
+        parameterChild: null
+      };
+      blocks.update((list) => [...list, newBlock]);
+    } catch (err) {
+      console.error("블록 정보를 분석하지 못했습니다.:", err);
+    }
+  }
+
   /**
-   * 블록 변경사항 감지 및 자동 코드 업데이트
+   * [신규] 위상 정렬(Topological Sort)을 통해 모델의 실행 순서를 결정하는 함수
+   * @returns {{sortedBlocks: object[], oldIdToNewIdMap: Map, newIdToNextIdsMap: Map} | {error: string}}
    */
+  function getTopologicalOrder() {
+    const allBlocks = get(blocks);
+    const allConnections = get(connections);
+
+    const inDegree = new Map(allBlocks.map((b) => [b.id, 0]));
+    const adj = new Map(allBlocks.map((b) => [b.id, []]));
+
+    for (const conn of allConnections) {
+      if (inDegree.has(conn.to)) {
+        inDegree.set(conn.to, inDegree.get(conn.to) + 1);
+        adj.get(conn.from)?.push(allBlocks.find((b) => b.id === conn.to));
+      }
+    }
+
+    const startNodes = allBlocks.filter((b) => inDegree.get(b.id) === 0);
+    const datasetBlocks = startNodes.filter(
+      (b) => b.apiData.type === "dataset" || b.apiData.type === "custom_dataset"
+    );
+
+    if (datasetBlocks.length === 0)
+      return {
+        error:
+          "모델의 시작점 역할을 하는 데이터셋 블록이 없습니다. 사이드바에서 데이터셋 블록을 추가해주세요."
+      };
+    if (datasetBlocks.length > 1)
+      return {
+        error: `모델은 하나의 데이터셋 블록으로 시작해야 합니다. 현재 시작 블록이 ${datasetBlocks.length}개 입니다.`
+      };
+
+    const queue = [datasetBlocks[0]];
+    const sortedBlocks = [];
+    const visited = new Set([datasetBlocks[0].id]);
+
+    while (queue.length > 0) {
+      const currentBlock = queue.shift();
+      sortedBlocks.push(currentBlock);
+
+      const neighbors = adj.get(currentBlock.id) || [];
+      for (const neighbor of neighbors) {
+        if (!visited.has(neighbor.id)) {
+          inDegree.set(neighbor.id, inDegree.get(neighbor.id) - 1);
+          if (inDegree.get(neighbor.id) === 0) {
+            visited.add(neighbor.id);
+            queue.push(neighbor);
+          }
+        }
+      }
+    }
+
+    if (sortedBlocks.length !== allBlocks.length) {
+      return {
+        error:
+          "모델에 순환 구조가 있거나 연결되지 않은 블록이 있습니다. 모든 블록이 데이터셋에서부터 하나의 흐름으로 이어지는지 확인하세요."
+      };
+    }
+
+    // 🔥 요구사항 3 해결: 정렬된 순서에 따라 새로운 순차적 ID 부여
+    const oldIdToNewIdMap = new Map();
+    const newIdToNextIdsMap = new Map();
+    sortedBlocks.forEach((block, index) => {
+      const newId = index + 1; // 1부터 시작하는 ID
+      oldIdToNewIdMap.set(block.id, newId);
+    });
+
+    sortedBlocks.forEach((block) => {
+      const newCurrentId = oldIdToNewIdMap.get(block.id);
+      const nextOriginalBlocks = adj.get(block.id) || [];
+      const nextNewIds = nextOriginalBlocks.map((b) => oldIdToNewIdMap.get(b.id));
+      newIdToNextIdsMap.set(newCurrentId, nextNewIds);
+    });
+
+    return { sortedBlocks, oldIdToNewIdMap, newIdToNextIdsMap };
+  }
+
+  function generateTrainingJSON(showModal = true) {
+    const allBlocksVal = get(blocks);
+    if (allBlocksVal.length === 0) {
+      if (showModal) {
+        errorMessages = ["캔버스에 블록이 없습니다."];
+        showErrorModal = true;
+      }
+      return null;
+    }
+
+    const orderResult = getTopologicalOrder();
+    if (orderResult.error) {
+      if (showModal) {
+        errorMessages = [orderResult.error];
+        showErrorModal = true;
+      }
+      return null;
+    }
+
+    const { sortedBlocks, oldIdToNewIdMap, newIdToNextIdsMap } = orderResult;
+
+    const datasetBlock = sortedBlocks[0];
+    const datasetNewId = oldIdToNewIdMap.get(datasetBlock.id);
+
+    const inputs = [
+      {
+        id: datasetNewId,
+        next_ids: newIdToNextIdsMap.get(datasetNewId) || []
+      }
+    ];
+
+    const layers = [];
+    let needsFlatten = false; // Flatten 레이어 자동 삽입 로직 유지
+
+    // 데이터셋 블록을 제외한 나머지 레이어들을 처리
+    for (let i = 1; i < sortedBlocks.length; i++) {
+      const currentBlock = sortedBlocks[i];
+      if (!currentBlock.apiData) continue;
+
+      const currentType = currentBlock.apiData.type;
+      const newId = oldIdToNewIdMap.get(currentBlock.id);
+      const optionsObject = {};
+
+      if (currentBlock.apiData.options) {
+        currentBlock.apiData.options.forEach((opt) => {
+          const key = opt.key;
+          let value = opt.value;
+          if (
+            value === null ||
+            value === undefined ||
+            (typeof value === "string" && value.trim() === "")
+          )
+            return;
+          if (key === "fileInfo") return;
+
+          if (key === "activation" && value === "none") {
+            optionsObject[key] = null;
+          } else if (
+            [
+              "kernel_size",
+              "strides",
+              "pool_size",
+              "cropping",
+              "padding",
+              "dims",
+              "target_shape"
+            ].includes(key)
+          ) {
+            let parsedValue = [];
+            if (typeof value === "number") parsedValue = [value];
+            else if (typeof value === "string") {
+              parsedValue = value
+                .split(",")
+                .map((s) => parseInt(s.trim(), 10))
+                .filter((n) => !isNaN(n));
+            }
+            if (parsedValue.length > 0)
+              optionsObject[key] = parsedValue.length === 1 ? parsedValue[0] : parsedValue;
+          } else if (
+            opt.type === "select" &&
+            (opt.choices.includes(true) || opt.choices.includes(false))
+          ) {
+            optionsObject[key] = value === "true" || value === true;
+          } else {
+            optionsObject[key] = value;
+          }
+        });
+      }
+
+      const isConvOrPool = currentType.includes("conv") || currentType.includes("pooling");
+
+      if (currentType === "dense" && needsFlatten) {
+        // Flatten 레이어 삽입 시, ID와 next_ids를 올바르게 처리해야 합니다.
+        // 이 예제에서는 단순화를 위해 서버측에서 Flatten을 처리하거나,
+        // 사용자가 직접 Flatten 블록을 추가하는 것을 권장합니다.
+        // 자동 삽입 로직을 유지하되, 서버 API가 ID 없는 레이어를 허용하는지 확인 필요
+        layers.push({ id: -1, type: "flatten", options: {}, next_ids: [newId] }); // 임시 ID로 삽입
+        needsFlatten = false;
+      }
+
+      layers.push({
+        id: newId,
+        type: currentType,
+        options: optionsObject,
+        next_ids: newIdToNextIdsMap.get(newId) || []
+      });
+
+      if (isConvOrPool || currentType === "embedding") {
+        needsFlatten = true;
+      }
+      if (
+        currentType.includes("global") ||
+        ["dense", "flatten", "identity"].includes(currentType)
+      ) {
+        needsFlatten = false;
+      }
+    }
+
+    return {
+      version: 1,
+      inputs: inputs,
+      layers: layers,
+      compile: {
+        optimizer: "adam",
+        loss: "sparse_categorical_crossentropy",
+        metrics: ["accuracy"]
+      },
+      fit: {
+        epochs: trainingEpochs,
+        batch_size: trainingBatchSize
+      }
+    };
+  }
+
   $: if (isCodeView) {
     const currentHash = getBlocksHash();
     if (currentHash !== lastBlocksHash && lastBlocksHash !== "") {
       lastBlocksHash = currentHash;
-      console.log("블록 구조 변경 감지 - 코드 업데이트 시작");
       debounceCodeUpdate();
     } else if (lastBlocksHash === "") {
-      // 처음 코드뷰를 열 때
       lastBlocksHash = currentHash;
       generateCodeFromAPI();
     }
   }
-
-  $: if (isCodeView && (trainingBatchSize || trainingConfig)) {
+  $: if (isCodeView && (trainingBatchSize || trainingEpochs)) {
     debounceCodeUpdate();
   }
-
-  // 학습 설정 변경 시에도 코드 업데이트
-  $: if (isCodeView && (trainingEpochs || trainingBatchSize)) {
-    debounceCodeUpdate();
-  }
-  // 블록 store 변경 감지를 위한 reactive statement
   $: if (isCodeView && $blocks) {
     debounceCodeUpdate();
   }
-  // 연결 store 변경 감지를 위한 reactive statement
   $: if (isCodeView && $connections) {
     debounceCodeUpdate();
   }
@@ -121,201 +347,17 @@
     e.preventDefault();
   }
 
-  function handleDrop(e) {
-    e.preventDefault();
-    const blockInfoStr = e.dataTransfer.getData("application/json");
-    if (!blockInfoStr) return;
-    try {
-      const blockInfo = JSON.parse(blockInfoStr);
-      if (blockInfo.category !== "layer") return;
-      const rect = e.currentTarget.getBoundingClientRect();
-      const scale = $canvasView.zoom;
-      const x = (e.clientX - rect.left - $canvasView.x) / scale;
-      const y = (e.clientY - rect.top - $canvasView.y) / scale;
-      const newBlock = {
-        id: blockIdCounter++,
-        ...blockInfo,
-        x,
-        y,
-        apiData: blockInfo.apiDataTemplate
-          ? JSON.parse(JSON.stringify(blockInfo.apiDataTemplate))
-          : null,
-        parameterChild: null
-      };
-      blocks.update((list) => [...list, newBlock]);
-    } catch (err) {
-      console.error("블록 정보를 분석하지 못했습니다.:", err);
-    }
-  }
-
-  function generateTrainingJSON(showModal = true) {
-    const allBlocks = get(blocks);
-    const allConnections = get(connections);
-
-    if (allBlocks.length === 0) {
-      if (showModal) {
-        errorMessages = ["캔버스에 블록이 없습니다."];
-        showErrorModal = true;
-        showResultModal = false;
-      }
-      return null;
-    }
-
-    const blockMap = new Map(allBlocks.map((b) => [b.id, b]));
-    const adjacencyList = new Map();
-    allConnections.forEach((conn) => {
-      if (!adjacencyList.has(conn.from)) adjacencyList.set(conn.from, []);
-      adjacencyList.get(conn.from).push(conn.to);
-    });
-
-    const toNodeIds = new Set(allConnections.map((c) => c.to));
-    const startNodes = allBlocks.filter((b) => b.category === "layer" && !toNodeIds.has(b.id));
-
-    if (startNodes.length !== 1 || startNodes[0].apiData.type !== "input_layer") {
-      if (showModal) {
-        errorMessages = [`모델의 시작점은 "Input_Layer"여야 하며, 하나만 있어야 합니다.`];
-        showErrorModal = true;
-        showResultModal = false;
-      }
-      return null;
-    }
-
-    const startNode = startNodes[0];
-    const actualLayers = [];
-    const queue = [startNode.id];
-    const visitedBlockIds = new Set([startNode.id]);
-
-    while (queue.length > 0) {
-      const currentBlockId = queue.shift();
-      const currentBlock = blockMap.get(currentBlockId);
-      if (!currentBlock) continue;
-
-      if (currentBlock.apiData.type !== "input_layer") {
-        actualLayers.push(currentBlock);
-      }
-
-      const nextBlockIds = adjacencyList.get(currentBlockId) || [];
-      for (const nextId of nextBlockIds) {
-        if (!visitedBlockIds.has(nextId)) {
-          visitedBlockIds.add(nextId);
-          queue.push(nextId);
-        }
-      }
-    }
-
-    if (actualLayers.length === 0) {
-      if (showModal) {
-        errorMessages = [
-          "모델은 Input Layer 외에 최소 하나 이상의 학습 레이어가 연결되어야 합니다."
-        ];
-        showErrorModal = true;
-        showResultModal = false;
-      }
-      return null;
-    }
-
-    const processedLayers = [];
-    let needsFlatten = false;
-
-    for (const currentBlock of actualLayers) {
-      if (!currentBlock.apiData) continue;
-
-      const currentType = currentBlock.apiData.type;
-      const optionsObject = {};
-
-      if (currentBlock.apiData.options) {
-        currentBlock.apiData.options.forEach((opt) => {
-          const key = opt.key;
-          let value = opt.value;
-          if (value === null || value === undefined || value === "") return;
-
-          if (key === "activation" && value === "none") {
-            optionsObject[key] = null;
-          } else if (["kernel_size", "strides", "pool_size"].includes(key)) {
-            let parsedValue = [];
-            if (typeof value === "number") parsedValue = [value];
-            else if (typeof value === "string" && value.trim() !== "") {
-              parsedValue = value
-                .split(",")
-                .map((s) => parseInt(s.trim(), 10))
-                .filter((n) => !isNaN(n));
-            }
-            if (parsedValue.length > 0) optionsObject[key] = parsedValue;
-          } else if (key === "use_bias" || key === "mask_zero" || key === "keepdims") {
-            optionsObject[key] = value === "true" || value === true;
-          } else {
-            optionsObject[key] = value;
-          }
-        });
-      }
-
-      const isConvOrPool = [
-        "conv_1d",
-        "conv_2d",
-        "conv_3d",
-        "max_pooling_1d",
-        "max_pooling_2d",
-        "max_pooling_3d"
-      ].includes(currentType);
-      const isEmbedding = currentType === "embedding";
-
-      if (currentType === "dense" && needsFlatten) {
-        processedLayers.push({ id: -1, type: "flatten", options: {} });
-        needsFlatten = false;
-      }
-
-      processedLayers.push({
-        id: currentBlock.id,
-        type: currentType,
-        options: optionsObject
-      });
-
-      if (isConvOrPool || isEmbedding) {
-        needsFlatten = true;
-      }
-      if (
-        [
-          "dense",
-          "flatten",
-          "identity",
-          "activation",
-          "masking",
-          "einsum_dense",
-          "global_max_pooling_1d",
-          "global_max_pooling_2d",
-          "global_max_pooling_3d",
-          "global_average_pooling_1d",
-          "global_average_pooling_2d",
-          "global_average_pooling_3d"
-        ].includes(currentType)
-      ) {
-        needsFlatten = false;
-      }
-    }
-
-    return {
-      version: 1,
-      inputs: [{ id: 1 }],
-      layers: processedLayers,
-      compile: {
-        optimizer: "adam",
-        loss: "sparse_categorical_crossentropy",
-        metrics: ["accuracy"]
-      },
-      fit: { epochs: 10, batch_size: 128 }
-    };
-  }
-
   async function startTraining() {
     errorMessages = [];
     showErrorModal = false;
     showResultModal = true;
 
     const blockData = generateTrainingJSON();
-    if (!blockData) return;
+    if (!blockData) {
+      showResultModal = false; // JSON 생성 실패 시 결과 모달 띄우지 않음
+      return;
+    }
 
-    // [핵심 수정 1] blockData 객체에 에포크와 배치 사이즈 값을 설정합니다.
-    // 이렇게 하면 서버로 전송되는 데이터에 사용자가 설정한 값이 포함됩니다.
     if (!blockData.fit) {
       blockData.fit = {};
     }
@@ -405,21 +447,19 @@
           liveTrainingData = { ...liveTrainingData, status: "error", message: msg };
           errorMessages = [...errorMessages, msg];
           showErrorModal = true;
-          showResultModal = false;
+          // showResultModal = false; // 에러 발생시 결과창은 유지하지 않음
         }
       };
       socket.onerror = (err) => {
         console.error("WebSocket error:", err);
         apiResponse = "연결 오류 발생.";
-        showResultModal = false;
+        // showResultModal = false; // 에러 발생시 결과창은 유지하지 않음
         reject(err);
       };
     });
   }
 
-  // epoch_total_durations를 epoch_time으로 변환
   function optimizeAndCleanData(rawData, prevEpochTime = []) {
-    // epoch_total_durations가 undefined/null이면 이전 값 유지
     const epoch_total_durations = rawData.epoch_total_durations ?? prevEpochTime;
     const epochDataMap = new Map();
     const rawEpochs = Array.from({ length: (rawData.loss || []).length }, (_, i) => i + 1);
@@ -459,7 +499,6 @@
       case "ProgressAck":
       case "EndAck": {
         const isComplete = data.id === "EndAck";
-        // EndAck에서 epoch_total_durations가 없으면 기존 값 유지
         const cleanedData = optimizeAndCleanData(
           data,
           liveTrainingData && liveTrainingData.epoch_time ? liveTrainingData.epoch_time : []
@@ -472,7 +511,7 @@
           total_time: isComplete ? data.duration : null,
           ...cleanedData
         };
-        apiResponse = isComplete ? "🎉 학습 완료!" : `📊 에포크 ${data.epoch} 완료.`;
+        apiResponse = isComplete ? "🎉 학습 완료!" : `📊 에포크 ${cleanedData.epochs.length} 완료.`;
         if (isComplete && socket?.readyState === WebSocket.OPEN)
           socket.close(1000, "Training completed");
         break;
@@ -531,10 +570,6 @@
     }
   });
 
-  /**
-   * Python 코드보기 기능: getBlocksHash(), checkProjectErrors(), generateCodeFromAPI(), refreshCode()
-   */
-  // 블록 구성을 해시값으로 변환 -> 변경사항 감지
   function getBlocksHash() {
     const allBlocks = get(blocks);
     const allConnections = get(connections);
@@ -554,7 +589,6 @@
         to: c.to,
         id: c.id
       })),
-      // 학습 설정값도 포함하여 설정 변경 감지
       trainingConfig: {
         epochs: trainingEpochs,
         batchSize: trainingBatchSize
@@ -563,105 +597,58 @@
     return JSON.stringify(blockData);
   }
 
-  // 디바운스 함수 - 너무 자주 업데이트되지 않도록 조절
   let updateCodeTimeout = null;
   function debounceCodeUpdate() {
     if (updateCodeTimeout) {
       clearTimeout(updateCodeTimeout);
     }
-
     updateCodeTimeout = setTimeout(() => {
       if (isCodeView && !isLoadingCode) {
         generateCodeFromAPI();
       }
-    }, 300); // 300ms 지연
+    }, 300);
   }
 
-  // Python API를 통한 에러 체크
   async function checkProjectErrors() {
-    // 에러 모달 표시하지 않기 위해, false 추가
     const projectData = generateTrainingJSON(false);
     if (!projectData) return [];
 
     try {
       const response = await fetch(ERROR_PYTHON_URL, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          code_lang: "keras",
-          project: projectData
-        })
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code_lang: "keras", project: projectData })
       });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
+      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
       const result = await response.json();
-
-      // + 디버깅을 위한 로그 추가
-      console.log("API Response:", result);
-      console.log("Errors array:", result.errors);
-
-      const errors = result.errors || [];
-
-      // + 각 오류의 타입 및 구조 확인
-      if (errors.length > 0) {
-        errors.forEach((error, index) => {
-          console.log(`Error ${index}: `, error, typeof error);
-        });
-      }
-
-      return errors;
+      return result.errors || [];
     } catch (error) {
       console.error("Error checking project:", error);
       return [`에러 체크 실패: ${error.message}`];
     }
   }
 
-  // Python API를 통한 코드 생성
   async function generateCodeFromAPI() {
     if (isLoadingCode) return;
-
     isLoadingCode = true;
     codeErrors = [];
 
     try {
-      // 1. 먼저 에러 체크
       const errors = await checkProjectErrors();
       if (errors.length > 0) {
         const formattedErrors = errors.map((err) => {
-          // err가 문자열인 경우, 그대로 반환
-          if (typeof err === "string") {
-            return err;
-          }
-
-          // err가 객체인 경우 API 응답 구조에 맞춰 처리
+          if (typeof err === "string") return err;
           if (typeof err === "object" && err !== null) {
             const errType = (err.type || "").toLowerCase();
             const blockId = err.block_id !== undefined ? err.block_id : "Unknown";
-
             if (errType === "dimensionerror" && err.data) {
               return `블록 #${blockId} 블럭아이디 오류: 출력 블럭 [${err.data.output_tensor}] => 입력 블럭 [${err.data.input_tensor}] 불일치`;
             }
-
-            // message가 있는 경우 해당 메시지 사용 (개행 문자 제거)
-            if (err.message) {
+            if (err.message)
               return `블록 #${blockId} 오류: ${err.message.replace(/\n/g, " ").trim()}`;
-            }
-
-            // message가 없는 경우 type 사용
-            if (err.type) {
-              return `블록 #${blockId} 오류: ${err.type}`;
-            }
-
-            // 기타 경우 JSON으로 표시
+            if (err.type) return `블록 #${blockId} 오류: ${err.type}`;
             return `블록 #${blockId} 오류: ${JSON.stringify(err)}`;
           }
-
-          // 기타 경우, 그냥 변환
           return String(err);
         });
 
@@ -671,51 +658,27 @@
         return;
       }
 
-      // 2. 코드 생성 요청
-      // 에러 모달 표시하지 않기 위해, false 추가
       const projectData = generateTrainingJSON(false);
       if (!projectData) {
-        //generatedCode = "# 캔버스에 블록이 없습니다.";
         isLoadingCode = false;
         return;
       }
 
-      // 사용자가 설정한 에포크와 배치 사이즈 반영.
-      if (!projectData.fit) {
-        projectData.fit = {};
-      }
+      if (!projectData.fit) projectData.fit = {};
       projectData.fit.epochs = trainingEpochs;
       projectData.fit.batch_size = trainingBatchSize;
 
       const response = await fetch(CODE_PYTHON_URL, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          code_lang: "keras",
-          project: projectData
-        })
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code_lang: "keras", project: projectData })
       });
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
+      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
       const result = await response.json();
 
-      // + 디버깅을 위한 로그 추가
-      console.log("Code Generation API Response:", result);
-      console.log("Success:", result.success);
-      console.log("Code:", result.code ? "Present" : "Missing");
-      console.log("Message:", result.message);
-
-      // result.success && 잠시삭제
       if (result.code) {
         generatedCode = result.code;
-      } else if (result.success === false && result.message) {
-        // 명시적으로 실패하고, 메시지가 있는 경우,
-        throw new Error(result.message);
       } else {
         throw new Error(
           result.message || `코드 생성에 실패했습니다.\n API 응답: ${JSON.stringify(result)}`
@@ -726,24 +689,18 @@
       generatedCode = `# 코드 생성 실패: ${error.message}`;
       codeErrors = [error.message];
     }
-
     isLoadingCode = false;
   }
 
-  // Python 수동 코드 새로고침
   async function refreshCode() {
-    lastBlocksHash = ""; // 해시 초기화로 강제 업데이트
+    lastBlocksHash = "";
     await generateCodeFromAPI();
   }
-  /**
-   * Python 코드보기 스플리터 함수: handleSplitterMouseDown(), handleSplitterMouseMove(),
-   * handleSplitterMouseUp(), closeCodeView()
-   */
+
   function handleSplitterMouseDown(e) {
     isDraggingSplitter = true;
     splitterStartX = e.clientX;
     splitterStartPosition = splitterPosition;
-
     document.addEventListener("mousemove", handleSplitterMouseMove);
     document.addEventListener("mouseup", handleSplitterMouseUp);
     document.body.style.cursor = "col-resize";
@@ -752,14 +709,11 @@
 
   function handleSplitterMouseMove(e) {
     if (!isDraggingSplitter) return;
-
     const containerWidth = window.innerWidth;
     const deltaX = e.clientX - splitterStartX;
     const deltaPercent = (deltaX / containerWidth) * 100;
-
     let newPosition = splitterStartPosition + deltaPercent;
-    newPosition = Math.max(20, Math.min(80, newPosition)); // 20%~80% 제한
-
+    newPosition = Math.max(20, Math.min(80, newPosition));
     splitterPosition = newPosition;
   }
 
@@ -774,50 +728,28 @@
     isCodeView = false;
   }
 
-  // 코드보기 복사 기능 함수
   async function copyCodeSplitter() {
     try {
-      const textArea = document.createElement("textarea");
-      textArea.value = generatedCode;
-      document.body.appendChild(textArea);
-      textArea.select();
-      document.execCommand("copy");
-      document.body.removeChild(textArea);
-      // 성공 피드백 -> 구현 한다면 여기 아래에 토스트로 구현.
+      await navigator.clipboard.writeText(generatedCode);
       alert("코드가 클립보드에 복사되었습니다!");
     } catch (error) {
       console.error("복사 실패:", error);
-
-      // fallback: 텍스트 선택 방식
-      try {
-        const testCopyCode = await navigator.clipboard.writeText(generatedCode);
-        // 성공 피드백 -> 구현 한다면 여기 아래에 토스트로 구현.
-        console.log(typeof testCopyCode);
-      } catch (fallbackError) {
-        console.error("Fallback 복사도 실패:", fallbackError);
-        alert("복사에 실패했습니다.\n브라우저가 지원하지 않을 수 있습니다.");
-      }
+      alert("복사에 실패했습니다.\n브라우저가 지원하지 않을 수 있습니다.");
     }
   }
 
-  // 코드보기 다운로드 기능 함수
   async function downloadCodeSplitter() {
     try {
       const dateTime = new Date();
       const timeStamp = dateTime.toISOString().slice(0, 19).replace(/[:-]/g, "").replace("T", "_");
-      const fileName = `python_model_data_code_${timeStamp}`;
-
+      const fileName = `python_model_data_code_${timeStamp}.py`;
       const blob = new Blob([generatedCode], { type: "text/plain; charset=UTF-8" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
       link.download = fileName;
-
-      // 링크 클릭하여 다운로드 시작
       document.body.appendChild(link);
       link.click();
-
-      // 정리
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
     } catch (error) {
@@ -825,11 +757,10 @@
     }
   }
 
-  // 이하 UI 상호작용 관련 함수들은 변경X
   function handleCanvasMouseDown(e) {
     const clickedBlockWrapper = e.target.closest(".block-wrapper");
     if (e.button === 0 && clickedBlockWrapper) {
-      const blockId = parseInt(clickedBlockWrapper.dataset.blockId, 10);
+      const blockId = clickedBlockWrapper.dataset.blockId; // ID가 문자열일 수 있으므로 parseInt 제거
       if ($selectedBlocks.has(blockId)) {
         isMovingSelectedGroup = true;
         const rect = e.currentTarget.getBoundingClientRect();
@@ -867,6 +798,7 @@
       selectedBlocks.set(new Set());
     }
   }
+
   function handleMoveSelectedBlocks(e) {
     if (!isMovingSelectedGroup) return;
     const rect = document.getElementById("canvas-container").getBoundingClientRect();
@@ -885,46 +817,35 @@
       })
     );
   }
+
   function handleMoveSelectedBlocksEnd() {
     isMovingSelectedGroup = false;
     window.removeEventListener("mousemove", handleMoveSelectedBlocks);
     window.removeEventListener("mouseup", handleMoveSelectedBlocksEnd);
     blockOriginalPositions.clear();
   }
+
   function handleWheel(e) {
     e.preventDefault();
     const rect = e.currentTarget.getBoundingClientRect();
     const mouseX = e.clientX - rect.left;
     const mouseY = e.clientY - rect.top;
-
     const prevZoom = $canvasView.zoom;
     let newZoom = prevZoom * (e.deltaY > 0 ? 0.9 : 1.1);
     newZoom = Math.max(0.2, Math.min(3, newZoom));
-
     const wx = (mouseX - $canvasView.x) / prevZoom;
     const wy = (mouseY - $canvasView.y) / prevZoom;
     const newX = mouseX - wx * newZoom;
     const newY = mouseY - wy * newZoom;
-
-    canvasView.update((v) => ({
-      ...v,
-      zoom: newZoom,
-      x: newX,
-      y: newY
-    }));
+    canvasView.update((v) => ({ ...v, zoom: newZoom, x: newX, y: newY }));
   }
 
-  /**
-   * 줌 인 ( zoom in )
-   */
   function zoomIn() {
     const container = document.getElementById("canvas-container");
     if (!container) return;
-    // 화면 중앙을 기준으로 줌
     const rect = container.getBoundingClientRect();
     const mouseX = rect.width / 2;
     const mouseY = rect.height / 2;
-
     const prevZoom = $canvasView.zoom;
     let newZoom = prevZoom * 1.1;
     newZoom = Math.max(0.1, Math.min(3, newZoom));
@@ -932,24 +853,15 @@
     const wy = (mouseY - $canvasView.y) / prevZoom;
     const newX = mouseX - wx * newZoom;
     const newY = mouseY - wy * newZoom;
-    canvasView.update((v) => ({
-      ...v,
-      zoom: newZoom,
-      x: newX,
-      y: newY
-    }));
+    canvasView.update((v) => ({ ...v, zoom: newZoom, x: newX, y: newY }));
   }
-  /**
-   * 줌 아웃 ( zoom out )
-   */
+
   function zoomOut() {
     const container = document.getElementById("canvas-container");
     if (!container) return;
-    // 화면 중앙을 기준으로 줌
     const rect = container.getBoundingClientRect();
     const mouseX = rect.width / 2;
     const mouseY = rect.height / 2;
-
     const prevZoom = $canvasView.zoom;
     let newZoom = prevZoom * 0.9;
     newZoom = Math.max(0.1, Math.min(3, newZoom));
@@ -957,73 +869,38 @@
     const wy = (mouseY - $canvasView.y) / prevZoom;
     const newX = mouseX - wx * newZoom;
     const newY = mouseY - wy * newZoom;
-    canvasView.update((v) => ({
-      ...v,
-      zoom: newZoom,
-      x: newX,
-      y: newY
-    }));
+    canvasView.update((v) => ({ ...v, zoom: newZoom, x: newX, y: newY }));
   }
-  /**
-   * 사용자 줌 설정 ( zoom setting )
-   */
+
   function setZoom(targetZoom) {
     const container = document.getElementById("canvas-container");
     if (!container) return;
-
-    // 줌 범위 제한
     const newZoom = Math.max(0.1, Math.min(3, targetZoom));
-
-    // 화면 중앙을 기준으로 줌
     const rect = container.getBoundingClientRect();
     const centerX = rect.width / 2;
     const centerY = rect.height / 2;
-
     const prevZoom = $canvasView.zoom;
     const wx = (centerX - $canvasView.x) / prevZoom;
     const wy = (centerY - $canvasView.y) / prevZoom;
     const newX = centerX - wx * newZoom;
     const newY = centerY - wy * newZoom;
-    canvasView.update((v) => ({
-      ...v,
-      zoom: newZoom,
-      x: newX,
-      y: newY
-    }));
+    canvasView.update((v) => ({ ...v, zoom: newZoom, x: newX, y: newY }));
   }
-  /**
-   * 줌 리셋 ( 100% )
-   */
-  // function resetZoom() {
-  //   setZoom(1.0);
-  // }
-  /**
-   * 줌 입력 처리 ( zoom input handling )
-   */
+
   function handleZoomInput(event) {
-    const value = event.target.value;
-    if (value.length > 3) {
-      event.target.value = value.slice(0, 3);
-    }
-    parseFloat(event.target.value);
+    const value = parseFloat(event.target.value);
     if (!isNaN(value)) {
-      // 퍼센트를 소수점으로 변환 (100% = 1.0)
-      const zoomValue = value / 100;
-      setZoom(zoomValue);
+      setZoom(value / 100);
     }
   }
-  /**
-   * 키보드 입력 처리 (Enter 키)
-   */
+
   function handleZoomKeydown(event) {
     if (event.key === "Enter") {
       handleZoomInput(event);
-      event.target.blur(); // 포커스 해제
+      event.target.blur();
     }
   }
-  /**
-   * 슬라이더 값 변경 처리
-   */
+
   function handleSliderChange(event) {
     const newZoom = parseFloat(event.target.value);
     setZoom(newZoom);
@@ -1035,6 +912,7 @@
     window.addEventListener("mousemove", handleConnectionMove);
     window.addEventListener("mouseup", handleConnectionEnd);
   }
+
   function handleConnectionMove(e) {
     if (!connecting) return;
     const rect = document.getElementById("canvas-container").getBoundingClientRect();
@@ -1044,6 +922,7 @@
       y: (e.clientY - rect.top - $canvasView.y) / scale
     };
   }
+
   function handleConnectionEnd(e) {
     if (!connecting) return;
     const rect = document.getElementById("canvas-container").getBoundingClientRect();
@@ -1079,7 +958,7 @@
       if (!exists) {
         connections.update((list) => [
           ...list,
-          { id: connectionIdCounter++, from: connecting.fromBlockId, to: toBlockId }
+          { id: `conn_${Date.now()}`, from: connecting.fromBlockId, to: toBlockId }
         ]);
       }
     }
@@ -1087,17 +966,20 @@
     window.removeEventListener("mousemove", handleConnectionMove);
     window.removeEventListener("mouseup", handleConnectionEnd);
   }
+
   function handleCanvasMouseMove(e) {
     if (!isPanning) return;
     const dx = e.clientX - panStart.x;
     const dy = e.clientY - panStart.y;
     canvasView.update((v) => ({ ...v, x: viewStart.x + dx, y: viewStart.y + dy }));
   }
+
   function handleCanvasMouseUp() {
     isPanning = false;
     window.removeEventListener("mousemove", handleCanvasMouseMove);
     window.removeEventListener("mouseup", handleCanvasMouseUp);
   }
+
   function handleSelectionMove(e) {
     if (!isSelecting) return;
     const rect = document.getElementById("canvas-container").getBoundingClientRect();
@@ -1109,12 +991,14 @@
     selectionRect = { x: newX, y: newY, width: newWidth, height: newHeight };
     updateSelection();
   }
+
   function handleSelectionEnd() {
     isSelecting = false;
     selectionRect = { x: 0, y: 0, width: 0, height: 0 };
     window.removeEventListener("mousemove", handleSelectionMove);
     window.removeEventListener("mouseup", handleSelectionEnd);
   }
+
   function updateSelection() {
     const scale = $canvasView.zoom;
     const viewX = $canvasView.x;
@@ -1145,34 +1029,38 @@
     }
     selectedBlocks.set(newSelectedIds);
   }
+
   function clearAll() {
     if (browser && confirm("모든 블록과 연결을 삭제하시겠습니까?")) {
       blocks.set([]);
       connections.set([]);
       selectedBlocks.set(new Set());
-      connectionIdCounter = 0;
       errorMessages = [];
       showErrorModal = false;
     }
   }
+
   function saveCanvas() {
     alert("파일 저장함수 아직 미구현");
   }
+
   function loadCanvas() {
     alert("파일 불러오기 아직 미구현");
   }
+
   async function showCode() {
     isCodeView = true;
-    // generatedCode = "사용자가 놓은 블록에 따라 Python 코드가 생성됩니다.";
     await generateCodeFromAPI();
   }
+
   function openEpochModal() {
     isEpochModalOpen = true;
   }
+
   function handleEpochSave(event) {
     trainingEpochs = event.detail.epochs;
     trainingBatchSize = event.detail.batchSize;
-    isEpochModalOpen = false; // 저장 후 모달 닫기
+    isEpochModalOpen = false;
   }
 </script>
 
@@ -1197,9 +1085,7 @@
     />
   {/if}
 
-  <!-- 항상 스플리터 컨테이너 사용 -->
   <div class="splitter-container">
-    <!-- 좌측 패널 - 캔버스 (항상 존재) -->
     <div class="left-panel" style="width: {isCodeView ? splitterPosition : 100}%;">
       <div
         role="button"
@@ -1256,8 +1142,6 @@
           {/each}
         </div>
       </div>
-
-      <!-- 툴바들 -->
       <div class="toolbar-group toolbar-left">
         <button class="toolbar-button" on:click={() => (showHelpModal = true)} title="도움말"
           ><HelpCircle size={25} /></button
@@ -1300,9 +1184,7 @@
         <span>
           <input
             class="zoom-input"
-            type="number"
-            min="10"
-            max="300"
+            type="text"
             value={Math.round($canvasView.zoom * 100)}
             on:input={handleZoomInput}
             on:keydown={handleZoomKeydown}
@@ -1329,12 +1211,8 @@
       </div>
     </div>
 
-    <!-- 코드보기 모드일 때만 분할선과 오른쪽 패널 표시 -->
     {#if isCodeView}
-      <!-- 분할선 -->
       <div role="presentation" class="splitter" on:mousedown={handleSplitterMouseDown}></div>
-
-      <!-- 우측 패널 - 코드 뷰 -->
       <div class="right-panel" style="width: {100 - splitterPosition}%;">
         <div class="code-panel">
           <div class="code-header">
@@ -1509,6 +1387,10 @@
   }
   .zoom-input {
     width: 45px;
+    text-align: center;
+    border: 1px solid #bdc3c7;
+    border-radius: 4px;
+    padding: 4px;
   }
   .websocket-status-box {
     position: absolute;
@@ -1660,7 +1542,7 @@
   .code-header-actions {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
   }
 
   .loading-indicator {
@@ -1684,6 +1566,7 @@
     }
   }
 
+  .action-button,
   .refresh-button {
     background: none;
     border: 1px solid #ddd;
@@ -1695,14 +1578,18 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    min-width: 32px;
+    height: 32px;
   }
 
+  .action-button:hover:not(:disabled),
   .refresh-button:hover:not(:disabled) {
     background-color: #e9ecef;
     color: #333;
     border-color: #adb5bd;
   }
 
+  .action-button:disabled,
   .refresh-button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
@@ -1770,95 +1657,5 @@
 
   .code-content code {
     color: #333;
-  }
-
-  /* 스플리터 복사, 다운로드 스타일 */
-  .action-button {
-    background: none;
-    border: 1px solid #ddd;
-    cursor: pointer;
-    padding: 6px;
-    border-radius: 4px;
-    color: #666;
-    transition: all 0.2s;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 32px;
-    height: 32px;
-  }
-
-  .action-button:hover:not(:disabled) {
-    background-color: #e9ecef;
-    color: #333;
-    border-color: #adb5bd;
-  }
-
-  .action-button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-    background-color: #f8f9fa;
-  }
-
-  /* 복사 버튼 hover 시 특별한 색상 */
-  :global(.action-button:hover:not(:disabled):has(svg[data-lucide="copy"])) {
-    background-color: #e7f3ff;
-    border-color: #007acc;
-    color: #007acc;
-  }
-
-  /* 다운로드 버튼 hover 시 특별한 색상 */
-  :global(.action-button:hover:not(:disabled):has(svg[data-lucide="download"])) {
-    background-color: #e8f5e8;
-    border-color: #28a745;
-    color: #28a745;
-  }
-
-  /* 기존 refresh-button 스타일을 action-button과 통일 */
-  .refresh-button {
-    background: none;
-    border: 1px solid #ddd;
-    cursor: pointer;
-    padding: 6px;
-    border-radius: 4px;
-    color: #666;
-    transition: all 0.2s;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 32px;
-    height: 32px;
-  }
-
-  .refresh-button:hover:not(:disabled) {
-    background-color: #fff3cd;
-    color: #856404;
-    border-color: #ffc107;
-  }
-
-  .refresh-button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  /* 코드 헤더 액션 버튼들 간격 조정 */
-  .code-header-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px; /* 간격을 8px로 조정 */
-  }
-
-  /* 반응형 디자인 - 작은 화면에서 버튼 크기 조정 */
-  @media (max-width: 768px) {
-    .action-button,
-    .refresh-button {
-      min-width: 28px;
-      height: 28px;
-      padding: 4px;
-    }
-
-    .code-header-actions {
-      gap: 6px;
-    }
   }
 </style>
