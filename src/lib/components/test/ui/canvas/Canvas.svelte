@@ -100,7 +100,7 @@
       };
       blocks.update((list) => [...list, newBlock]);
     } catch (err) {
-      console.error("Failed to parse block info:", err);
+      console.error("블록 정보를 분석하지 못했습니다.:", err);
     }
   }
 
@@ -1188,8 +1188,8 @@
             value={Math.round($canvasView.zoom * 100)}
             on:input={handleZoomInput}
             on:keydown={handleZoomKeydown}
-          />%</span
-        >
+          /> %
+        </span>
       </div>
       <div class="websocket-status-box">
         <div class="status-indicator" class:connected={isConnected}></div>
