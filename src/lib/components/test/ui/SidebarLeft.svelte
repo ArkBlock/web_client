@@ -774,7 +774,10 @@
         parameters: [{ name: "padding", explanation: "패딩 크기. ((top, bottom), (left, right))" }]
       }
     }
-  ].map((b) => ({ ...b, category: "layer" }));
+  ].map((b) => {
+    const category = b.type === "dataset" || b.type === "custom_dataset" ? "dataset" : "layer";
+    return { ...b, category: category };
+  });
 
   function handleCategoryClick(categoryName) {
     if (isPanelOpen && selectedMainCategory === categoryName) {
