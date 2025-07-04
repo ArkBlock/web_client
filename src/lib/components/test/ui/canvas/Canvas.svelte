@@ -927,7 +927,7 @@
 
     const prevZoom = $canvasView.zoom;
     let newZoom = prevZoom * 1.1;
-    newZoom = Math.max(0.2, Math.min(3, newZoom));
+    newZoom = Math.max(0.1, Math.min(3, newZoom));
     const wx = (mouseX - $canvasView.x) / prevZoom;
     const wy = (mouseY - $canvasView.y) / prevZoom;
     const newX = mouseX - wx * newZoom;
@@ -952,7 +952,7 @@
 
     const prevZoom = $canvasView.zoom;
     let newZoom = prevZoom * 0.9;
-    newZoom = Math.max(0.2, Math.min(3, newZoom));
+    newZoom = Math.max(0.1, Math.min(3, newZoom));
     const wx = (mouseX - $canvasView.x) / prevZoom;
     const wy = (mouseY - $canvasView.y) / prevZoom;
     const newX = mouseX - wx * newZoom;
@@ -991,26 +991,27 @@
       y: newY
     }));
   }
-
   /**
    * 줌 리셋 ( 100% )
    */
   // function resetZoom() {
   //   setZoom(1.0);
   // }
-
   /**
    * 줌 입력 처리 ( zoom input handling )
    */
   function handleZoomInput(event) {
-    const value = parseFloat(event.target.value);
+    const value = event.target.value;
+    if (value.length > 3) {
+      event.target.value = value.slice(0, 3);
+    }
+    parseFloat(event.target.value);
     if (!isNaN(value)) {
       // 퍼센트를 소수점으로 변환 (100% = 1.0)
       const zoomValue = value / 100;
       setZoom(zoomValue);
     }
   }
-
   /**
    * 키보드 입력 처리 (Enter 키)
    */
@@ -1020,7 +1021,6 @@
       event.target.blur(); // 포커스 해제
     }
   }
-
   /**
    * 슬라이더 값 변경 처리
    */
@@ -1299,6 +1299,7 @@
         <button class="zoom-button" on:click={zoomIn}><Plus /></button>
         <span>
           <input
+            class="zoom-input"
             type="number"
             min="10"
             max="300"
@@ -1307,7 +1308,6 @@
             on:keydown={handleZoomKeydown}
           />%</span
         >
-        <!-- <span>{Math.round($canvasView.zoom * 100)}%</span> -->
       </div>
       <div class="websocket-status-box">
         <div class="status-indicator" class:connected={isConnected}></div>
@@ -1506,6 +1506,9 @@
   }
   .zoom-button:hover {
     background-color: #f0f0f0;
+  }
+  .zoom-input {
+    width: 45px;
   }
   .websocket-status-box {
     position: absolute;
