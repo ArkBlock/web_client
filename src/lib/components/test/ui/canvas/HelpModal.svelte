@@ -67,7 +67,7 @@
   <div class="modal-backdrop" role="presentation" on:click={handleClose}>
     <div class="modal-content" role="presentation" on:click|stopPropagation>
       <div class="modal-header">
-        <h2>도움말</h2>
+        <h2>도움말(영상 추가 예정)</h2>
         <button class="close-button" on:click={handleClose}><X /></button>
       </div>
       <div class="modal-body">

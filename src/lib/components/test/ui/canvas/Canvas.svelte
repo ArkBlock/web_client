@@ -31,7 +31,8 @@
     Download,
     Cog,
     User,
-    PanelsTopLeft
+    PanelsTopLeft,
+    UserCog
   } from "@lucide/svelte";
 
   let blockIdCounter = 0;
@@ -1072,10 +1073,6 @@
   function projectSelect() {
     window.location.href = "/test/ui/choice";
   }
-
-  function showTutorialAgain() {
-    alert("튜토리얼 다시보기 아직 미구현");
-  }
 </script>
 
 <!-- ///////////////////////////////////////////////////////////////////////// -->
@@ -1207,14 +1204,16 @@
         <!-- 오른쪽 툴바들 -->
         <div class="toolbar-right-wrapper">
           <div class="toolbar-group">
-            <button class="toolbar-button" on:click={showMyInfo} title="내 정보 보기">
-              <User size={25} />
+            <button class="toolbar-button" on:click={showMyInfo} title="내 정보 수정">
+              <UserCog size={25} />
             </button>
             <button class="toolbar-button" on:click={goBack} title="돌아가기">
               <PanelsTopLeft size={25} />
             </button>
             <button class="toolbar-button" on:click={showTutorialAgain} title="튜토리얼 다시보기">
               <HelpCircle size={25} />
+            <button class="toolbar-button" on:click={projectSelect} title="돌아가기">
+              <PanelsTopLeft size={25} />
             </button>
           </div>
           <div class="toolbar-group">
