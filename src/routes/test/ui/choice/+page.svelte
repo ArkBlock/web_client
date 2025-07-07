@@ -13,7 +13,7 @@
     Folder,
     X
   } from "lucide-svelte";
-  import NewProjectModal from "$lib/components/NewProjectModal.svelte";
+  import NewProjectModal from "$lib/components/NEWProjectModal.svelte";
 
   let projects = [];
   let showCreateModal = false;
