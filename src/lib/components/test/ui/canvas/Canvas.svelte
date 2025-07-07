@@ -28,6 +28,9 @@
     RefreshCw,
     Copy,
     Download,
+    Cog,
+    User,
+    ArrowLeft
   } from "@lucide/svelte";
 
   // 기존 상태 변수들은 모두 그대로 유지합니다.
@@ -1074,6 +1077,17 @@
     trainingBatchSize = event.detail.batchSize;
     isEpochModalOpen = false;
   }
+  function showMyInfo() {
+    alert("내 정보 보기 아직 미구현");
+  }
+
+  function goBack() {
+    alert("프로젝트 선택 페이지로 돌아가기 아직 미구현");
+  }
+
+  function showTutorialAgain() {
+    alert("튜토리얼 다시보기 아직 미구현");
+  }
 </script>
 
 <!-- ///////////////////////////////////////////////////////////////////////// -->
@@ -1200,27 +1214,39 @@
           ><Cog size={25} /></button
         >
       </div>
-
-      <div class="toolbar-group toolbar-right">
-        <button class="zoom-button" on:click={zoomOut}><Minus /></button>
-        <input
-          type="range"
-          min="0.1"
-          max="3"
-          step="0.01"
-          on:input={handleSliderChange}
-          bind:value={$canvasView.zoom}
-        />
-        <button class="zoom-button" on:click={zoomIn}><Plus /></button>
-        <span>
+      <div class="toolbar-right-wrapper">
+        <div class="toolbar-group">
+          <button class="toolbar-button" on:click={showMyInfo} title="내 정보 보기">
+            <User size={25} />
+          </button>
+          <button class="toolbar-button" on:click={goBack} title="돌아가기">
+            <ArrowLeft size={25} />
+          </button>
+          <button class="toolbar-button" on:click={showTutorialAgain} title="튜토리얼 다시보기">
+            <HelpCircle size={25} />
+          </button>
+        </div>
+        <div class="toolbar-group">
+          <button class="zoom-button" on:click={zoomOut}><Minus /></button>
           <input
-            class="zoom-input"
-            type="text"
-            value={Math.round($canvasView.zoom * 100)}
-            on:input={handleZoomInput}
-            on:keydown={handleZoomKeydown}
-          /> %
-        </span>
+            type="range"
+            min="0.1"
+            max="3"
+            step="0.01"
+            on:input={handleSliderChange}
+            bind:value={$canvasView.zoom}
+          />
+          <button class="zoom-button" on:click={zoomIn}><Plus /></button>
+          <span>
+            <input
+              class="zoom-input"
+              type="text"
+              value={Math.round($canvasView.zoom * 100)}
+              on:input={handleZoomInput}
+              on:keydown={handleZoomKeydown}
+            /> %</span
+          >
+        </div>
       </div>
       <div class="websocket-status-box">
         <div class="status-indicator" class:connected={isConnected}></div>
@@ -1364,9 +1390,6 @@
     stroke-dasharray: 5, 5;
   }
   .toolbar-group {
-    position: absolute;
-    top: 10px;
-    z-index: 1000;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -1377,11 +1400,22 @@
     backdrop-filter: blur(5px);
   }
   .toolbar-left {
+    position: absolute;
+    top: 10px;
     left: 15px;
+    z-index: 1000;
   }
-  .toolbar-right {
+  /* --- 신규 기능 추가: 오른쪽 툴바들을 감싸는 컨테이너 스타일 --- */
+  .toolbar-right-wrapper {
+    position: absolute;
+    top: 10px;
     right: 15px;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    gap: 10px; /* 새 툴바와 기존 줌 툴바 사이의 간격 */
   }
+
   .toolbar-button {
     display: flex;
     align-items: center;
