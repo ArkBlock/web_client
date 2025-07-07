@@ -26,9 +26,9 @@
   async function apiCall(endpoint, options = {}) {
     const url = `${API_BASE_URL}${endpoint}`;
     const defaultOptions = {
-      credentials: 'include',
+      credentials: "include",
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
         ...options.headers
       },
       ...options
@@ -53,8 +53,8 @@
    * 회원가입 API 호출
    */
   async function registerUser(userData) {
-    return await apiCall('/v1/users', {
-      method: 'POST',
+    return await apiCall("/v1/users", {
+      method: "POST",
       body: JSON.stringify({
         email: userData.email,
         password: userData.password,
@@ -67,8 +67,8 @@
    * 로그인 API 호출
    */
   async function loginUser(credentials) {
-    return await apiCall('/v1/sessions/login', {
-      method: 'POST',
+    return await apiCall("/v1/sessions/login", {
+      method: "POST",
       body: JSON.stringify({
         email: credentials.email,
         password: credentials.password
@@ -80,8 +80,8 @@
    * 현재 사용자 정보 조회
    */
   async function getCurrentUser() {
-    return await apiCall('/v1/users/me', {
-      method: 'GET'
+    return await apiCall("/v1/users/me", {
+      method: "GET"
     });
   }
 
@@ -116,13 +116,14 @@
     try {
       if (isLogin) {
         // 로그인
-        const response = await loginUser({
+        // const response =
+        await loginUser({
           email: formData.email,
           password: formData.password
         });
-        
+
         successMessage = "로그인 성공!";
-        
+
         // 로그인 후 사용자 정보 조회
         setTimeout(async () => {
           try {
@@ -133,17 +134,17 @@
             dispatch("loginSuccess", { user: { email: formData.email } });
           }
         }, 1000);
-
       } else {
         // 회원가입
-        const response = await registerUser({
+        // const response =
+        await registerUser({
           email: formData.email,
           password: formData.password,
           username: formData.username
         });
-        
+
         successMessage = "회원가입이 완료되었습니다! 로그인해주세요.";
-        
+
         // 회원가입 성공 후 로그인 폼으로 전환
         setTimeout(() => {
           isLogin = true;
@@ -214,7 +215,7 @@
         <h1>AI Model Builder</h1>
         <p class="tagline">시각적으로 AI 모델을 구성하고 학습하세요</p>
       </div>
-      
+
       <div class="features-list">
         <div class="feature-item">
           <div class="feature-icon">🎯</div>
@@ -245,7 +246,11 @@
       <div class="form-container">
         <div class="form-header">
           <h2>{isLogin ? "로그인" : "회원가입"}</h2>
-          <p>{isLogin ? "계정에 로그인하여 AI 모델 빌더를 시작하세요" : "새 계정을 만들어 AI 모델 빌더를 시작하세요"}</p>
+          <p>
+            {isLogin
+              ? "계정에 로그인하여 AI 모델 빌더를 시작하세요"
+              : "새 계정을 만들어 AI 모델 빌더를 시작하세요"}
+          </p>
         </div>
 
         <form class="sessions-form" on:submit|preventDefault={handleSubmit}>
@@ -301,7 +306,7 @@
               <button
                 type="button"
                 class="password-toggle"
-                on:click={() => showPassword = !showPassword}
+                on:click={() => (showPassword = !showPassword)}
                 disabled={loading}
               >
                 {#if showPassword}
@@ -328,11 +333,7 @@
           {/if}
 
           <!-- 제출 버튼 -->
-          <button
-            type="submit"
-            class="submit-button"
-            disabled={loading}
-          >
+          <button type="submit" class="submit-button" disabled={loading}>
             {#if loading}
               <div class="loading-spinner"></div>
               처리 중...
@@ -343,12 +344,7 @@
 
           <!-- 데모 계정 버튼 (로그인 모드에서만) -->
           {#if isLogin}
-            <button
-              type="button"
-              class="demo-button"
-              on:click={loginDemo}
-              disabled={loading}
-            >
+            <button type="button" class="demo-button" on:click={loginDemo} disabled={loading}>
               🎯 데모 계정으로 체험하기
             </button>
           {/if}
@@ -358,12 +354,7 @@
             <span>
               {isLogin ? "계정이 없으신가요?" : "이미 계정이 있으신가요?"}
             </span>
-            <button
-              type="button"
-              class="toggle-button"
-              on:click={toggleMode}
-              disabled={loading}
-            >
+            <button type="button" class="toggle-button" on:click={toggleMode} disabled={loading}>
               {isLogin ? "회원가입" : "로그인"}
             </button>
           </div>

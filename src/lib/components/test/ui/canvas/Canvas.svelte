@@ -1111,8 +1111,8 @@
     />
   {/if}
   {#if showAuthModal}
-    <AuthModal 
-      open={showAuthModal} 
+    <AuthModal
+      open={showAuthModal}
       on:close={() => (showAuthModal = false)}
       on:loginSuccess={handleLoginSuccess}
       on:logoutSuccess={handleLogoutSuccess}
@@ -1177,16 +1177,16 @@
         </div>
       </div>
       <div class="toolbar-group toolbar-left">
-          <button 
-            class="toolbar-button user-button" 
-            on:click={() => (showAuthModal = true)} 
-            title={currentUser ? `${currentUser.user_name || currentUser.username} 프로필` : "로그인"}
-          >
-            <User size={25} />
-            {#if currentUser}
-              <span class="user-indicator"></span>
-            {/if}
-          </button>
+        <button
+          class="toolbar-button user-button"
+          on:click={() => (showAuthModal = true)}
+          title={currentUser ? `${currentUser.user_name || currentUser.username} 프로필` : "로그인"}
+        >
+          <User size={25} />
+          {#if currentUser}
+            <span class="user-indicator"></span>
+          {/if}
+        </button>
         <button class="toolbar-button" on:click={() => (showHelpModal = true)} title="도움말"
           ><HelpCircle size={25} /></button
         >

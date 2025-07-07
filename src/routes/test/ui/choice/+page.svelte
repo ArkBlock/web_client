@@ -2,7 +2,6 @@
   //@ts-nocheck
   import { goto } from "$app/navigation";
   import { onMount } from "svelte";
-  // 1. 삭제 아이콘(X)을 가져옵니다.
   import {
     FolderPlus,
     Search,
@@ -39,6 +38,7 @@
       projects = updatedProjects;
 
       // 변경된 프로젝트 목록을 로컬 스토리지에 저장합니다.
+      // 뭐 나중엔 로그인한 정보에 맞춰서 저장되도록 바꿔야함
       localStorage.setItem("my-projects", JSON.stringify(updatedProjects));
     }
   }
@@ -77,13 +77,13 @@
       </div>
       <div class="user-info">
         <UserCircle size={20} color="white" />
-        <span>admin@blockai.kr</span>
+        <span>로그인한@사용자명.com</span>
       </div>
     </div>
     <div class="header-center">
       <div class="search-bar">
         <Search size={18} />
-        <input type="text" placeholder="검색" />
+        <input type="text" placeholder="프로젝트 명 검색" />
       </div>
     </div>
   </header>
@@ -96,29 +96,29 @@
           <!-- 현재 링크들은 없는 경로니까 나중에 추가되면 경로만 바꿔서 쓰시오 -->
           <li>
             <a href="/test/ui/project" class="nav-item active">
-              <Folder size={20} /><span>프로젝트</span></a
+              <Folder size={30} /><span>프로젝트</span></a
             >
           </li>
 
           <li>
-            <a href="/test/ui/data" class="nav-item"> <Database size={20} /><span>데이터</span></a>
+            <a href="/test/ui/data" class="nav-item"> <Database size={30} /><span>데이터</span></a>
           </li>
 
           <li>
             <a href="/test/ui/status" class="nav-item">
-              <LayoutDashboard size={20} /><span>현황</span></a
+              <LayoutDashboard size={30} /><span>현황</span></a
             >
           </li>
 
           <li>
             <a href="/test/ui/settings" class="nav-item">
-              <Settings size={20} /><span>설정</span></a
+              <Settings size={30} /><span>설정</span></a
             >
           </li>
 
           <li>
             <a href="/test/ui/community" class="nav-item">
-              <MessageSquare size={20} /><span>커뮤니티</span></a
+              <MessageSquare size={30} /><span>커뮤니티</span></a
             >
           </li>
         </ul>
@@ -207,6 +207,8 @@
     align-items: center;
     gap: 20px;
   }
+
+  /* 로고와 사용자 정보 */
   .logo {
     display: flex;
     align-items: center;
@@ -215,8 +217,10 @@
     font-size: 18px;
     color: white;
   }
+
+  /* 로고사이즈 */
   .logo img {
-    height: 36px;
+    height: 80px;
   }
   .user-info {
     display: flex;
