@@ -4,6 +4,7 @@
   import { onMount, onDestroy } from "svelte";
   import { browser } from "$app/environment";
   import { get } from "svelte/store";
+  import { page } from "$app/stores";
   import ResultModal from "./ResultModal.svelte";
   import Block from "./Block.svelte";
   import ConnectionLine from "./ConnectionLine.svelte";
@@ -30,10 +31,9 @@
     Download,
     Cog,
     User,
-    ArrowLeft
+    PanelsTopLeft
   } from "@lucide/svelte";
 
-  // 기존 상태 변수들은 모두 그대로 유지합니다.
   let blockIdCounter = 0;
   let connectionIdCounter = 0;
   let isCodeView = false;
@@ -77,6 +77,7 @@
   const API_PYTHON_URL = "https://api-dev.bit41.net/v1/train";
   const CODE_PYTHON_URL = `${API_PYTHON_URL}/code`;
   const ERROR_PYTHON_URL = `${API_PYTHON_URL}/error`;
+  const { projectId } = $page.params;
   // 회원가입/로그인 관련 변수
   let showAuthPage = false;
   let currentUser = null;
@@ -187,10 +188,9 @@
     return { sortedBlocks, oldIdToNewIdMap, newIdToNextIdsMap };
   }
 
-  function generateTrainingJSON(showModal = true) {
-    const allBlocksVal = get(blocks);
-    if (allBlocksVal.length === 0) {
-      if (showModal) {
+  function generateTrainingJSON(showModalOnError = true) {
+    if (get(blocks).length === 0) {
+      if (showModalOnError) {
         errorMessages = ["캔버스에 블록이 없습니다."];
         showErrorModal = true;
       }
@@ -199,7 +199,7 @@
 
     const orderResult = getTopologicalOrder();
     if (orderResult.error) {
-      if (showModal) {
+      if (showModalOnError) {
         errorMessages = [orderResult.error];
         showErrorModal = true;
       }
@@ -208,25 +208,24 @@
 
     const { sortedBlocks, oldIdToNewIdMap, newIdToNextIdsMap } = orderResult;
 
+    // 1. inputs 배열 생성 (새로운 형식)
     const datasetBlock = sortedBlocks[0];
     const datasetNewId = oldIdToNewIdMap.get(datasetBlock.id);
-
     const inputs = [
       {
         id: datasetNewId,
+        type:
+          datasetBlock.apiData.type === "custom_dataset"
+            ? "custom"
+            : datasetBlock.title.toLowerCase(),
         next_ids: newIdToNextIdsMap.get(datasetNewId) || []
       }
     ];
 
+    // 2. layers 배열 생성
     const layers = [];
-    let needsFlatten = false; // Flatten 레이어 자동 삽입 로직 유지
-
-    // 데이터셋 블록을 제외한 나머지 레이어들을 처리
     for (let i = 1; i < sortedBlocks.length; i++) {
       const currentBlock = sortedBlocks[i];
-      if (!currentBlock.apiData) continue;
-
-      const currentType = currentBlock.apiData.type;
       const newId = oldIdToNewIdMap.get(currentBlock.id);
       const optionsObject = {};
 
@@ -242,9 +241,7 @@
             return;
           if (key === "fileInfo") return;
 
-          if (key === "activation" && value === "none") {
-            optionsObject[key] = null;
-          } else if (
+          if (
             [
               "kernel_size",
               "strides",
@@ -265,46 +262,31 @@
             }
             if (parsedValue.length > 0)
               optionsObject[key] = parsedValue.length === 1 ? parsedValue[0] : parsedValue;
-          } else if (
-            opt.type === "select" &&
-            (opt.choices.includes(true) || opt.choices.includes(false))
-          ) {
-            optionsObject[key] = value === "true" || value === true;
           } else {
             optionsObject[key] = value;
           }
         });
       }
-
-      const isConvOrPool = currentType.includes("conv") || currentType.includes("pooling");
-
-      if (currentType === "dense" && needsFlatten) {
-        // Flatten 레이어 삽입 시, ID와 next_ids를 올바르게 처리해야 합니다.
-        // 이 예제에서는 단순화를 위해 서버측에서 Flatten을 처리하거나,
-        // 사용자가 직접 Flatten 블록을 추가하는 것을 권장합니다.
-        // 자동 삽입 로직을 유지하되, 서버 API가 ID 없는 레이어를 허용하는지 확인 필요
-        layers.push({ id: -1, type: "flatten", options: {}, next_ids: [newId] }); // 임시 ID로 삽입
-        needsFlatten = false;
-      }
-
       layers.push({
         id: newId,
-        type: currentType,
+        type: currentBlock.apiData.type,
         options: optionsObject,
         next_ids: newIdToNextIdsMap.get(newId) || []
       });
-
-      if (isConvOrPool || currentType === "embedding") {
-        needsFlatten = true;
-      }
-      if (
-        currentType.includes("global") ||
-        ["dense", "flatten", "identity"].includes(currentType)
-      ) {
-        needsFlatten = false;
-      }
     }
 
+    // 3. metadata 필드 생성 (새로운 형식)
+    const metadata = {
+      name: projectId, // URL에서 가져온 프로젝트 ID 사용
+      camera_pos: [get(canvasView).x, get(canvasView).y],
+      camera_zoom: get(canvasView).zoom,
+      block_pos: get(blocks).map((block) => ({
+        id: oldIdToNewIdMap.get(block.id),
+        pos: [block.x, block.y]
+      }))
+    };
+
+    // 4. 최종 JSON 객체 조립
     return {
       version: 1,
       inputs: inputs,
@@ -317,7 +299,8 @@
       fit: {
         epochs: trainingEpochs,
         batch_size: trainingBatchSize
-      }
+      },
+      metadata: metadata
     };
   }
 
@@ -370,18 +353,18 @@
     showErrorModal = false;
     showResultModal = true;
 
-    const blockData = generateTrainingJSON();
-    if (!blockData) {
-      showResultModal = false; // JSON 생성 실패 시 결과 모달 띄우지 않음
+    // 1. 전체 데이터(metadata 포함)를 생성합니다.
+    const fullProjectData = generateTrainingJSON();
+    if (!fullProjectData) {
+      showResultModal = false;
       return;
     }
 
-    if (!blockData.fit) {
-      blockData.fit = {};
-    }
-    blockData.fit.epochs = trainingEpochs;
-    blockData.fit.batch_size = trainingBatchSize;
+    // 2. 학습에 불필요한 metadata는 제외하고 복사본을 만듭니다.
+    const trainingData = { ...fullProjectData };
+    delete trainingData.metadata;
 
+    // 3. 웹소켓으로 trainingData를 전송합니다.
     liveTrainingData = {
       status: "connecting",
       message: "서버에 연결 중입니다...",
@@ -399,26 +382,16 @@
     try {
       await connectWebSocket();
     } catch (error) {
-      const msg = `웹소켓 연결 실패: ${error.message}.`;
-      liveTrainingData = { ...liveTrainingData, status: "error", message: msg };
-      apiResponse = msg;
-      errorMessages = [...errorMessages, msg];
-      showErrorModal = true;
-      showResultModal = false;
-      return;
+      console.log("WebSocket 연결 실패:", error);
     }
+
     if (socket && socket.readyState === WebSocket.OPEN) {
       try {
-        const initPacket = { id: "Init", code_lang: "keras", project: blockData };
+        const initPacket = { id: "Init", code_lang: "keras", project: trainingData };
         socket.send(JSON.stringify(initPacket));
         apiResponse = "블록 데이터 전송됨 - 학습 시작 요청 전송";
       } catch (error) {
-        const msg = `학습 시작/데이터 전송 오류: ${error.message}.`;
-        liveTrainingData = { ...liveTrainingData, status: "error", message: msg };
-        apiResponse = msg;
-        errorMessages = [...errorMessages, msg];
-        showErrorModal = true;
-        showResultModal = false;
+        console.log("블록 데이터 전송 실패:", error);
       }
     }
   }
@@ -631,11 +604,17 @@
     const projectData = generateTrainingJSON(false);
     if (!projectData) return [];
 
+    // --- 핵심 수정: 에러 체크 요청 시에도 metadata를 제거합니다. ---
+    const errorCheckData = { ...projectData };
+    delete errorCheckData.metadata;
+    // --------------------------------------------------------
+
     try {
       const response = await fetch(ERROR_PYTHON_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code_lang: "keras", project: projectData })
+        // 수정된 errorCheckData를 전송합니다.
+        body: JSON.stringify({ code_lang: "keras", project: errorCheckData })
       });
       if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
       const result = await response.json();
@@ -682,14 +661,20 @@
         return;
       }
 
-      if (!projectData.fit) projectData.fit = {};
-      projectData.fit.epochs = trainingEpochs;
-      projectData.fit.batch_size = trainingBatchSize;
+      // --- 핵심 수정: 코드 생성 요청 시에도 metadata를 제거합니다. ---
+      const codeRequestData = { ...projectData };
+      delete codeRequestData.metadata;
+      // --------------------------------------------------------
+
+      if (!codeRequestData.fit) codeRequestData.fit = {};
+      codeRequestData.fit.epochs = trainingEpochs;
+      codeRequestData.fit.batch_size = trainingBatchSize;
 
       const response = await fetch(CODE_PYTHON_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code_lang: "keras", project: projectData })
+        // 수정된 codeRequestData를 전송합니다.
+        body: JSON.stringify({ code_lang: "keras", project: codeRequestData })
       });
 
       if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
@@ -1084,8 +1069,8 @@
     alert("내 정보 보기 아직 미구현");
   }
 
-  function goBack() {
-    alert("프로젝트 선택 페이지로 돌아가기 아직 미구현");
+  function projectSelect() {
+    window.location.href = "/test/ui/choice";
   }
 
   function showTutorialAgain() {
