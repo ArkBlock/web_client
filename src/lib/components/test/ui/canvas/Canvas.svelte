@@ -756,7 +756,7 @@
       }
     } catch (error) {
       console.error("Code generation failed:", error);
-      // generatedCode = `# 서버 연결 실패: ${error.message}`;
+      generatedCode = "";
       codeErrors = [error.message];
     }
     isLoadingCode = false;
@@ -841,7 +841,7 @@
     try {
       const dateTime = new Date();
       const timeStamp = dateTime.toISOString().slice(0, 19).replace(/[:-]/g, "").replace("T", "_");
-      const fileName = `python_model_data_code_${timeStamp}.py`;
+      const fileName = `python model code_${timeStamp}.py`;
       const blob = new Blob([generatedCode], { type: "text/plain; charset=UTF-8" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
@@ -1787,7 +1787,10 @@
     color: #333;
   }
 
-  .code-errors {
+  /*
+  0706_주석처리
+  */
+  /* .code-errors {
     background-color: #f8d7da;
     border: 1px solid #f5c6cb;
     padding: 12px 16px;
@@ -1811,7 +1814,7 @@
 
   .code-errors li {
     margin-bottom: 4px;
-  }
+  } */
 
   .code-content {
     flex: 1;
