@@ -1,7 +1,7 @@
 <script>
   // @ts-nocheck
   import { createEventDispatcher } from "svelte";
-  import { AlertTriangle } from "lucide-svelte"; // 시각적 강조를 위한 아이콘
+  import { AlertTriangle } from "@lucide/svelte"; // 시각적 강조를 위한 아이콘
 
   export let messages = [];
   const dispatch = createEventDispatcher();

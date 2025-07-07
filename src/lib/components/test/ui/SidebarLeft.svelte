@@ -1,7 +1,7 @@
 <script>
   // @ts-nocheck
   import BlockDetailModal from "./BlockDetailModal.svelte";
-  import { Database, CircuitBoard, Cpu, Layers, Network, Shuffle } from "lucide-svelte";
+  import { Database, CircuitBoard, Cpu, Layers, Network, Shuffle } from "@lucide/svelte";
 
   // 모달 상태를 관리하는 객체
   let detailModalState = {
@@ -1114,12 +1114,7 @@
         </h3>
       </div>
       <div class="search-container">
-        <input
-          type="text"
-          placeholder="전체 블록 검색"
-          bind:value={searchTerm}
-          class="search-input"
-        />
+        <input type="text" placeholder="블록 검색" bind:value={searchTerm} class="search-input" />
       </div>
 
       <div class="block-list-container">
@@ -1180,12 +1175,12 @@
     flex-shrink: 0;
   }
   .nav-button {
-    width: 70px;
-    height: 70px;
+    width: 75px;
+    height: 80px;
     border-radius: 12px;
     border: none;
     background-color: transparent;
-    color: #868e96;
+    color: #7f878f;
     cursor: pointer;
     display: flex;
     flex-direction: column;
@@ -1203,8 +1198,8 @@
     color: white;
   }
   .nav-label {
-    font-size: 11px;
-    font-weight: 500;
+    font-size: 13px;
+    font-weight: 530;
     margin-top: 2px;
   }
   .main-content {

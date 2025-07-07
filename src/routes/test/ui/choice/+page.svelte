@@ -12,7 +12,7 @@
     MessageSquare,
     Folder,
     X
-  } from "lucide-svelte";
+  } from "@lucide/svelte";
   import NewProjectModal from "$lib/components/NEWProjectModal.svelte";
 
   let projects = [];

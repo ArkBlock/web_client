@@ -1,7 +1,7 @@
 <script>
   // @ts-nocheck
   import { createEventDispatcher, onMount } from "svelte";
-  import { X } from "lucide-svelte";
+  import { X } from "@lucide/svelte";
 
   export let epochs = 50;
   export let batchSize = 32;
