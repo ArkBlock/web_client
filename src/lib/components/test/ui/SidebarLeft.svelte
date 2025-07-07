@@ -1114,12 +1114,7 @@
         </h3>
       </div>
       <div class="search-container">
-        <input
-          type="text"
-          placeholder="블록 검색"
-          bind:value={searchTerm}
-          class="search-input"
-        />
+        <input type="text" placeholder="블록 검색" bind:value={searchTerm} class="search-input" />
       </div>
 
       <div class="block-list-container">
@@ -1129,8 +1124,9 @@
             class="block-item"
             draggable="true"
             on:dragstart={(e) => handleDragStart(e, blockInfo)}
-            style="--block-color: {mainCategories.find((c) =>
-            c.name === categoryMap[blockInfo.title])?.color || '#7f8c8d'}"
+            style="--block-color: {mainCategories.find(
+              (c) => c.name === categoryMap[blockInfo.title]
+            )?.color || '#7f8c8d'}"
           >
             <div class="block-item-title-wrapper">
               <div class="block-title">{blockInfo.title}</div>

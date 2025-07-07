@@ -1174,20 +1174,25 @@
             {/if}
           </button>
           <button class="toolbar-button" on:click={() => (showHelpModal = true)} title="도움말"
-            ><HelpCircle size={30} /></button>
+            ><HelpCircle size={30} /></button
+          >
 
           <button class="toolbar-button" on:click={clearAll} title="전체삭제"
-            ><Trash2 size={30} /></button>
+            ><Trash2 size={30} /></button
+          >
 
           <button class="toolbar-button" on:click={saveCanvas} title="저장하기"
-            ><Save size={30} /></button>
+            ><Save size={30} /></button
+          >
 
           <button class="toolbar-button" on:click={loadCanvas} title="불러오기"
-            ><FileDown size={30} /></button>
+            ><FileDown size={30} /></button
+          >
           <button
             class="toolbar-button"
             on:click={isCodeView ? closeCodeView : showCode}
-            title={isCodeView ? "코드뷰 닫기" : "코드보기"}>
+            title={isCodeView ? "코드뷰 닫기" : "코드보기"}
+          >
             {#if isCodeView}
               <X size={30} />
             {:else}
@@ -1217,7 +1222,8 @@
               max="3"
               step="0.01"
               on:input={handleSliderChange}
-              bind:value={$canvasView.zoom}/>
+              bind:value={$canvasView.zoom}
+            />
             <button class="zoom-button" on:click={zoomIn}><Plus /></button>
             <span>
               <input
@@ -1225,7 +1231,9 @@
                 type="text"
                 value={Math.round($canvasView.zoom * 100)}
                 on:input={handleZoomInput}
-                on:keydown={handleZoomKeydown}/> %</span>
+                on:keydown={handleZoomKeydown}
+              /> %</span
+            >
           </div>
         </div>
 
