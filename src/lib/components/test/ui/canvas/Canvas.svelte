@@ -34,6 +34,10 @@
     PanelsTopLeft,
     UserCog
   } from "@lucide/svelte";
+  import Highlight from "svelte-highlight";
+  import python from "svelte-highlight/languages/python";
+
+  import "svelte-highlight/styles/github.css";
 
   let blockIdCounter = 0;
   let connectionIdCounter = 0;
@@ -1421,7 +1425,9 @@
             {/if} -->
 
             <div class="code-content">
-              <pre><code>{generatedCode}</code></pre>
+              <pre>
+                <Highlight language={python} code={generatedCode} />
+              </pre>
             </div>
           </div>
         </div>
@@ -1833,9 +1839,5 @@
     padding: 20px;
     border-radius: 8px;
     border: 1px solid #e0e0e0;
-  }
-
-  .code-content code {
-    color: #333;
   }
 </style>
