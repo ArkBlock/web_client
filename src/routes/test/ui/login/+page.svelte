@@ -3,13 +3,13 @@
   import { createEventDispatcher } from "svelte";
   import { Eye, EyeOff, Loader2 } from "lucide-svelte";
 
-  export let initialMode = "login"; // "login" or "register"
+  // export let initialMode = "login"; // "login" or "register"
 
   const dispatch = createEventDispatcher();
   const API_BASE_URL = "https://api-dev.bit41.net";
 
   // 폼 상태 관리
-  let mode = initialMode;
+  // let mode = initialMode;
   let loading = false;
   let showPassword = false;
   let currentUser = null;
@@ -98,12 +98,13 @@
   async function handleLogin() {
     if (!validateForm()) return;
     if (loading) return;
-    
+
     loading = true;
     message = "";
 
     try {
-      const response = await apiCall("/v1/sessions", {
+      // const response =
+      await apiCall("/v1/sessions", {
         method: "POST",
         body: JSON.stringify({
           email: formData.email,
@@ -113,19 +114,14 @@
 
       // 로그인 후 사용자 정보 조회
       currentUser = await apiCall("/v1/users/me", { method: "GET" });
-      
+
       dispatch("loginSuccess", { user: currentUser });
       message = "로그인 성공!";
-      
     } catch (error) {
       message = error.message || "로그인 중 오류가 발생했습니다.";
     } finally {
       loading = false;
     }
-  }
-
-  async function handle(params) {
-    
   }
 
   /**
@@ -134,7 +130,7 @@
   async function handleRegister() {
     if (!validateForm()) return;
     if (loading) return;
-    
+
     loading = true;
     message = "";
 
@@ -149,13 +145,12 @@
       });
 
       message = "회원가입이 완료되었습니다! 로그인해주세요.";
-      
+
       // 회원가입 성공 후 로그인 폼으로 전환
       setTimeout(() => {
         toggleMode();
         message = "";
       }, 2000);
-      
     } catch (error) {
       message = error.message || "회원가입 중 오류가 발생했습니다.";
     } finally {
@@ -211,6 +206,7 @@
       currentUser = await apiCall("/v1/users/me", { method: "GET" });
     } catch (error) {
       currentUser = null;
+      console.log(`현재 사용자 확인 불가: ${error}`);
     }
   }
 
@@ -243,11 +239,7 @@
               </p>
             </div>
           </div>
-          <button 
-            class="logout-button" 
-            on:click={handleLogout}
-            disabled={loading}
-          >
+          <button class="logout-button" on:click={handleLogout} disabled={loading}>
             {loading ? "로그아웃 중..." : "로그아웃"}
           </button>
         </div>
@@ -258,8 +250,8 @@
         <div class="auth-header">
           <h2>{mode === "login" ? "로그인" : "회원가입"}</h2>
           <p>
-            {mode === "login" 
-              ? "계정에 로그인하여 서비스를 이용하세요" 
+            {mode === "login"
+              ? "계정에 로그인하여 서비스를 이용하세요"
               : "새 계정을 만들어 서비스를 시작하세요"}
           </p>
         </div>
@@ -268,7 +260,7 @@
             <!-- 이메일 필드 -->
             <div class="form-field">
               <label for="email">이메일</label>
-              <input 
+              <input
                 id="email"
                 type="email"
                 placeholder="example@email.com"
@@ -285,7 +277,7 @@
             {#if mode === "register"}
               <div class="form-field">
                 <label for="username">사용자명</label>
-                <input 
+                <input
                   id="username"
                   type="text"
                   placeholder="사용자명을 입력하세요"
@@ -303,7 +295,7 @@
             <div class="form-field">
               <label for="password">비밀번호</label>
               <div class="password-input-wrapper">
-                <input 
+                <input
                   id="password"
                   type={showPassword ? "text" : "password"}
                   placeholder="비밀번호를 입력하세요"
@@ -331,7 +323,10 @@
 
             <!-- 메시지 표시 -->
             {#if message}
-              <div class="form-message" class:success={message.includes("성공") || message.includes("완료")}>
+              <div
+                class="form-message"
+                class:success={message.includes("성공") || message.includes("완료")}
+              >
                 {message}
               </div>
             {/if}
@@ -351,12 +346,7 @@
               <span class="toggle-text">
                 {mode === "login" ? "계정이 없으신가요?" : "이미 계정이 있으신가요?"}
               </span>
-              <button 
-                type="button" 
-                class="toggle-button" 
-                on:click={toggleMode}
-                disabled={loading}
-              >
+              <button type="button" class="toggle-button" on:click={toggleMode} disabled={loading}>
                 {mode === "login" ? "회원가입" : "로그인"}
               </button>
             </div>
@@ -383,33 +373,38 @@
     max-width: 400px;
   }
 
-  .auth-card, .profile-card {
+  .auth-card,
+  .profile-card {
     border: 1px solid #e5e7eb;
     border-radius: 8px;
     box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
     background: white;
   }
 
-  .auth-header, .profile-header {
+  .auth-header,
+  .profile-header {
     text-align: center;
     padding: 1.5rem 1.5rem 1rem;
     border-bottom: 1px solid #e5e7eb;
   }
 
-  .auth-header h2, .profile-header h2 {
+  .auth-header h2,
+  .profile-header h2 {
     margin: 0 0 0.5rem;
     font-size: 1.5rem;
     font-weight: 600;
     color: #111827;
   }
 
-  .auth-header p, .profile-header p {
+  .auth-header p,
+  .profile-header p {
     margin: 0;
     color: #6b7280;
     font-size: 0.875rem;
   }
 
-  .auth-form-container, .profile-content {
+  .auth-form-container,
+  .profile-content {
     padding: 1.5rem;
   }
 
@@ -613,7 +608,8 @@
     margin: 0;
   }
 
-  .profile-id, .profile-date {
+  .profile-id,
+  .profile-date {
     font-size: 0.75rem;
     color: #6b7280;
     margin: 0;

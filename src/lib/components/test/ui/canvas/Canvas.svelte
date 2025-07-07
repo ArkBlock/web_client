@@ -335,10 +335,10 @@
     e.preventDefault();
   }
 
-  // 로그인/로그아웃 
+  // 로그인/로그아웃
   function handleLoginSuccess(event) {
     currentUser = event.detail.user;
-    showAuthPage = false;   // 로그인 성공 시, 페이지 닫기
+    showAuthPage = false; // 로그인 성공 시, 페이지 닫기
     console.log("로그인 성공:", currentUser);
   }
 
@@ -1082,10 +1082,7 @@
 
 <div class="canvas-wrapper">
   {#if showAuthPage}
-    <AuthModal
-      on:loginSuccess={handleLoginSuccess}
-      on:logoutSuccess={handleLogoutSuccess}
-    />
+    <AuthModal on:loginSuccess={handleLoginSuccess} on:logoutSuccess={handleLogoutSuccess} />
   {:else}
     <!-- ✅ 모든 모달들과 캔버스를 {:else} 블록 안에 넣기 -->
     {#if showResultModal}
@@ -1164,14 +1161,16 @@
             {/each}
           </div>
         </div>
-        
+
         <!-- 왼쪽 툴바 -->
         <div class="toolbar-group toolbar-left">
           <button
             class="toolbar-button user-button"
             on:click={() => (showAuthPage = true)}
-            title={currentUser ? `${currentUser.user_name || currentUser.username} 프로필` : "로그인"}
-            >
+            title={currentUser
+              ? `${currentUser.user_name || currentUser.username} 프로필`
+              : "로그인"}
+          >
             <User size={25} />
             {#if currentUser}
               <span class="user-indicator"></span>
@@ -1204,7 +1203,7 @@
             ><Cog size={25} /></button
           >
         </div>
-        
+
         <!-- 오른쪽 툴바들 -->
         <div class="toolbar-right-wrapper">
           <div class="toolbar-group">
@@ -1437,11 +1436,11 @@
     background-color: #fff !important;
     border-color: #bdc3c7 !important;
   }
-  
+
   .user-button:hover {
     background-color: #f0f0f0 !important;
   }
-  
+
   .user-indicator {
     position: absolute;
     top: 2px;
