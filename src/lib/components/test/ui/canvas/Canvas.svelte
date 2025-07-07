@@ -14,6 +14,7 @@
   import { connections } from "$lib/stores/test/ui/connections.js";
   import { selectedBlocks } from "$lib/stores/test/ui/selectedBlocks.js";
   import EpochControlModal from "./EpochControlModal.svelte";
+  import AuthModal from "./members.svelte";
   import {
     AlertTriangle,
     HelpCircle,
@@ -76,6 +77,9 @@
   const API_PYTHON_URL = "https://api-dev.bit41.net/v1/train";
   const CODE_PYTHON_URL = `${API_PYTHON_URL}/code`;
   const ERROR_PYTHON_URL = `${API_PYTHON_URL}/error`;
+  // 회원가입/로그인 관련 변수
+  let showAuthModal = false;
+  let currentUser = null;
 
   function handleDrop(e) {
     e.preventDefault();
@@ -346,6 +350,16 @@
   }
   function handleDragOver(e) {
     e.preventDefault();
+  }
+
+  function handleLoginSuccess(event) {
+    currentUser = event.detail.user;
+    console.log("로그인 성공:", currentUser);
+  }
+
+  function handleLogoutSuccess() {
+    currentUser = null;
+    console.log("로그아웃 완료");
   }
 
   async function startTraining() {
@@ -1096,6 +1110,14 @@
       on:close={() => (isEpochModalOpen = false)}
     />
   {/if}
+  {#if showAuthModal}
+    <AuthModal 
+      open={showAuthModal} 
+      on:close={() => (showAuthModal = false)}
+      on:loginSuccess={handleLoginSuccess}
+      on:logoutSuccess={handleLogoutSuccess}
+    />
+  {/if}
 
   <div class="splitter-container">
     <div class="left-panel" style="width: {isCodeView ? splitterPosition : 100}%;">
@@ -1155,6 +1177,16 @@
         </div>
       </div>
       <div class="toolbar-group toolbar-left">
+          <button 
+            class="toolbar-button user-button" 
+            on:click={() => (showAuthModal = true)} 
+            title={currentUser ? `${currentUser.user_name || currentUser.username} 프로필` : "로그인"}
+          >
+            <User size={25} />
+            {#if currentUser}
+              <span class="user-indicator"></span>
+            {/if}
+          </button>
         <button class="toolbar-button" on:click={() => (showHelpModal = true)} title="도움말"
           ><HelpCircle size={25} /></button
         >
