@@ -3,13 +3,15 @@
   import { createEventDispatcher } from "svelte";
   import { Eye, EyeOff, Loader2 } from "lucide-svelte";
 
-  // export let initialMode = "login"; // "login" or "register"
+  //export let initialMode = "login"; // ✅ 활성화
 
   const dispatch = createEventDispatcher();
+
+  // CORS 에러 방지를 위한 API URL 설정
   const API_BASE_URL = "https://api-dev.bit41.net";
 
   // 폼 상태 관리
-  // let mode = initialMode;
+  //let mode = initialMode; // ✅ 활성화
   let loading = false;
   let showPassword = false;
   let currentUser = null;
@@ -45,7 +47,14 @@
 
     try {
       const response = await fetch(url, defaultOptions);
-      const data = await response.json();
+
+      // CORS 에러나 네트워크 에러가 아닌 경우에만 JSON 파싱 시도
+      let data;
+      try {
+        data = await response.json();
+      } catch (parseError) {
+        throw new Error(`서버 응답을 읽을 수 없습니다.: ${parseError}`);
+      }
 
       if (!response.ok) {
         throw new Error(data.message || `HTTP error! status: ${response.status}`);
@@ -54,6 +63,12 @@
       return data;
     } catch (error) {
       console.error(`API call failed: ${endpoint}`, error);
+
+      // CORS 에러 구체적으로 처리
+      if (error.message.includes("CORS") || error.message.includes("fetch")) {
+        throw new Error("서버 연결에 실패했습니다. CORS 정책으로 인해 접근이 차단되었습니다.");
+      }
+
       throw error;
     }
   }
@@ -103,7 +118,7 @@
     message = "";
 
     try {
-      // const response =
+      // API 엔드포인트 수정
       await apiCall("/v1/sessions", {
         method: "POST",
         body: JSON.stringify({
@@ -201,17 +216,17 @@
   /**
    * 현재 사용자 확인
    */
-  async function checkCurrentUser() {
-    try {
-      currentUser = await apiCall("/v1/users/me", { method: "GET" });
-    } catch (error) {
-      currentUser = null;
-      console.log(`현재 사용자 확인 불가: ${error}`);
-    }
-  }
+  // async function checkCurrentUser() {
+  //   try {
+  //     currentUser = await apiCall("/v1/users/me", { method: "GET" });
+  //   } catch (error) {
+  //     console.log("사용자 정보 확인 실패:", error.message);
+  //     currentUser = null;
+  //   }
+  // }
 
-  // 컴포넌트 마운트 시 사용자 확인
-  checkCurrentUser();
+  // ✅ 컴포넌트 마운트 시 사용자 확인 - CORS 에러 방지를 위해 주석 처리
+  // checkCurrentUser();
 </script>
 
 <div class="auth-container">

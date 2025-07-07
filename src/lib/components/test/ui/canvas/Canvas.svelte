@@ -1211,7 +1211,7 @@
               <User size={25} />
             </button>
             <button class="toolbar-button" on:click={goBack} title="돌아가기">
-              <ArrowLeft size={25} />
+              <PanelsTopLeft size={25} />
             </button>
             <button class="toolbar-button" on:click={showTutorialAgain} title="튜토리얼 다시보기">
               <HelpCircle size={25} />
