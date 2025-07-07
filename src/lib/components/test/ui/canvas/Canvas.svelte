@@ -1168,36 +1168,34 @@
               ? `${currentUser.user_name || currentUser.username} 프로필`
               : "로그인"}
           >
-            <User size={25} />
+            <User size={30} />
             {#if currentUser}
               <span class="user-indicator"></span>
             {/if}
           </button>
           <button class="toolbar-button" on:click={() => (showHelpModal = true)} title="도움말"
-            ><HelpCircle size={25} /></button
-          >
+            ><HelpCircle size={30} /></button>
+
           <button class="toolbar-button" on:click={clearAll} title="전체삭제"
-            ><Trash2 size={25} /></button
-          >
+            ><Trash2 size={30} /></button>
+
           <button class="toolbar-button" on:click={saveCanvas} title="저장하기"
-            ><Save size={25} /></button
-          >
+            ><Save size={30} /></button>
+
           <button class="toolbar-button" on:click={loadCanvas} title="불러오기"
-            ><FileDown size={25} /></button
-          >
+            ><FileDown size={30} /></button>
           <button
             class="toolbar-button"
             on:click={isCodeView ? closeCodeView : showCode}
-            title={isCodeView ? "코드뷰 닫기" : "코드보기"}
-          >
+            title={isCodeView ? "코드뷰 닫기" : "코드보기"}>
             {#if isCodeView}
-              <X size={25} />
+              <X size={30} />
             {:else}
-              <CodeXml size={25} />
+              <CodeXml size={30} />
             {/if}
           </button>
           <button class="toolbar-button" on:click={openEpochModal} title="학습 설정"
-            ><Cog size={25} /></button
+            ><Cog size={30} /></button
           >
         </div>
 
@@ -1205,16 +1203,10 @@
         <div class="toolbar-right-wrapper">
           <div class="toolbar-group">
             <button class="toolbar-button" on:click={showMyInfo} title="내 정보 수정">
-              <UserCog size={25} />
+              <UserCog size={30} />
             </button>
-            <button class="toolbar-button" on:click={goBack} title="돌아가기">
-              <PanelsTopLeft size={25} />
-            </button>
-            <button class="toolbar-button" on:click={showTutorialAgain} title="튜토리얼 다시보기">
-              <HelpCircle size={25} />
-            </button>
-            <button class="toolbar-button" on:click={projectSelect} title="돌아가기">
-              <PanelsTopLeft size={25} />
+            <button class="toolbar-button" on:click={projectSelect} title="프로젝트 선택">
+              <PanelsTopLeft size={30} />
             </button>
           </div>
           <div class="toolbar-group">
@@ -1225,8 +1217,7 @@
               max="3"
               step="0.01"
               on:input={handleSliderChange}
-              bind:value={$canvasView.zoom}
-            />
+              bind:value={$canvasView.zoom}/>
             <button class="zoom-button" on:click={zoomIn}><Plus /></button>
             <span>
               <input
@@ -1234,9 +1225,7 @@
                 type="text"
                 value={Math.round($canvasView.zoom * 100)}
                 on:input={handleZoomInput}
-                on:keydown={handleZoomKeydown}
-              /> %</span
-            >
+                on:keydown={handleZoomKeydown}/> %</span>
           </div>
         </div>
 
@@ -1413,12 +1402,13 @@
     gap: 10px; /* 새 툴바와 기존 줌 툴바 사이의 간격 */
   }
 
+  /* 툴바 디자인 설정*/
   .toolbar-button {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 45px;
-    height: 36px;
+    width: 50px;
+    height: 45px;
     padding: 0;
     border: 1px solid #bdc3c7;
     border-radius: 6px;

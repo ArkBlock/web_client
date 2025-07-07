@@ -3,15 +3,13 @@
   import { createEventDispatcher } from "svelte";
   import { Eye, EyeOff, Loader2 } from "lucide-svelte";
 
-  //export let initialMode = "login"; // ✅ 활성화
-
   const dispatch = createEventDispatcher();
 
   // CORS 에러 방지를 위한 API URL 설정
   const API_BASE_URL = "https://api-dev.bit41.net";
 
   // 폼 상태 관리
-  //let mode = initialMode; // ✅ 활성화
+  let mode = "login";
   let loading = false;
   let showPassword = false;
   let currentUser = null;

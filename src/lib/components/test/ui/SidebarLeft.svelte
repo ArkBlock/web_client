@@ -1116,7 +1116,7 @@
       <div class="search-container">
         <input
           type="text"
-          placeholder="전체 블록 검색"
+          placeholder="블록 검색"
           bind:value={searchTerm}
           class="search-input"
         />
@@ -1129,9 +1129,8 @@
             class="block-item"
             draggable="true"
             on:dragstart={(e) => handleDragStart(e, blockInfo)}
-            style="--block-color: {mainCategories.find(
-              (c) => c.name === categoryMap[blockInfo.title]
-            )?.color || '#7f8c8d'}"
+            style="--block-color: {mainCategories.find((c) =>
+            c.name === categoryMap[blockInfo.title])?.color || '#7f8c8d'}"
           >
             <div class="block-item-title-wrapper">
               <div class="block-title">{blockInfo.title}</div>
@@ -1180,12 +1179,12 @@
     flex-shrink: 0;
   }
   .nav-button {
-    width: 70px;
-    height: 70px;
+    width: 75px;
+    height: 80px;
     border-radius: 12px;
     border: none;
     background-color: transparent;
-    color: #868e96;
+    color: #7f878f;
     cursor: pointer;
     display: flex;
     flex-direction: column;
@@ -1203,8 +1202,8 @@
     color: white;
   }
   .nav-label {
-    font-size: 11px;
-    font-weight: 500;
+    font-size: 13px;
+    font-weight: 530;
     margin-top: 2px;
   }
   .main-content {
