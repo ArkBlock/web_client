@@ -1,7 +1,7 @@
 <script>
   // @ts-nocheck
   import BlockDetailModal from "./BlockDetailModal.svelte";
-  import { Database, CircuitBoard, Cpu, Layers, Network, Shuffle } from "lucide-svelte";
+  import { Database, CircuitBoard, Cpu, Layers, Network, Shuffle } from "@lucide/svelte";
 
   // 모달 상태를 관리하는 객체
   let detailModalState = {

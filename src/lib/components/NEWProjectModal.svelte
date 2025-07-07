@@ -1,7 +1,7 @@
 <script>
   //@ts-nocheck
   import { createEventDispatcher } from "svelte";
-  import { X } from "lucide-svelte";
+  import { X } from "@lucide/svelte";
 
   const dispatch = createEventDispatcher();
 
