@@ -3,15 +3,13 @@
   import { createEventDispatcher } from "svelte";
   import { Eye, EyeOff, Loader2 } from "lucide-svelte";
 
-  //export let initialMode = "login"; // ✅ 활성화
-
   const dispatch = createEventDispatcher();
 
   // CORS 에러 방지를 위한 API URL 설정
   const API_BASE_URL = "https://api-dev.bit41.net";
 
   // 폼 상태 관리
-  //let mode = initialMode; // ✅ 활성화
+  let mode = "login";
   let loading = false;
   let showPassword = false;
   let currentUser = null;
@@ -225,7 +223,7 @@
   //   }
   // }
 
-  // ✅ 컴포넌트 마운트 시 사용자 확인 - CORS 에러 방지를 위해 주석 처리
+  // 컴포넌트 마운트 시 사용자 확인 - CORS 에러 방지 위해 주석 처리
   // checkCurrentUser();
 </script>
 
@@ -382,6 +380,16 @@
     justify-content: center;
     padding: 1rem;
   }
+
+  /* .auth-container {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    z-index: 99999 !important;
+    background-color: #ffffff;
+  } */
 
   .auth-content {
     width: 100%;

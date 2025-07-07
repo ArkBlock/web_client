@@ -601,46 +601,143 @@
     }, 300);
   }
 
-  async function checkProjectErrors() {
-    const projectData = generateTrainingJSON(false);
-    if (!projectData) return [];
+  // 클라이언트 내에 코드보기 기능 오류 체크
+  // async function checkProjectErrors() {
+  //   const projectData = generateTrainingJSON(false);
+  //   if (!projectData) return [];
 
-    // --- 핵심 수정: 에러 체크 요청 시에도 metadata를 제거합니다. ---
-    const errorCheckData = { ...projectData };
-    delete errorCheckData.metadata;
-    // --------------------------------------------------------
+  //   // --- 핵심 수정: 에러 체크 요청 시에도 metadata를 제거합니다. ---
+  //   const errorCheckData = { ...projectData };
+  //   delete errorCheckData.metadata;
+  //   // --------------------------------------------------------
 
-    try {
-      const response = await fetch(ERROR_PYTHON_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        // 수정된 errorCheckData를 전송합니다.
-        body: JSON.stringify({ code_lang: "keras", project: errorCheckData })
-      });
-      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-      const result = await response.json();
-      return result.errors || [];
-    } catch (error) {
-      console.error("Error checking project:", error);
-      return [`에러 체크 실패: ${error.message}`];
-    }
-  }
+  //   try {
+  //     const response = await fetch(ERROR_PYTHON_URL, {
+  //       method: "POST",
+  //       headers: { "Content-Type": "application/json" },
+  //       // 수정된 errorCheckData를 전송합니다.
+  //       body: JSON.stringify({ code_lang: "keras", project: errorCheckData })
+  //     });
+  //     if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+  //     const result = await response.json();
+  //     return result.errors || [];
+  //   } catch (error) {
+  //     console.error("Error checking project:", error);
+  //     return [`에러 체크 실패: ${error.message}`];
+  //   }
+  // }
+
+  // async function generateCodeFromAPI() {
+  //   if (isLoadingCode) return;
+  //   isLoadingCode = true;
+  //   codeErrors = [];
+
+  //   try {
+  //     const errors = await checkProjectErrors();
+  //     if (errors.length > 0) {
+  //       const formattedErrors = errors.map((err) => {
+  //         if (typeof err === "string") return err;
+  //         if (typeof err === "object" && err !== null) {
+  //           const errType = (err.type || "").toLowerCase();
+  //           const blockId = err.block_id !== undefined ? err.block_id : "Unknown";
+  //           if (errType === "dimensionerror" && err.data) {
+  //             return `블록 #${blockId} 블럭아이디 오류: 출력 블럭 [${err.data.output_tensor}] => 입력 블럭 [${err.data.input_tensor}] 불일치`;
+  //           }
+  //           if (err.message)
+  //             return `블록 #${blockId} 오류: ${err.message.replace(/\n/g, " ").trim()}`;
+  //           if (err.type) return `블록 #${blockId} 오류: ${err.type}`;
+  //           return `블록 #${blockId} 오류: ${JSON.stringify(err)}`;
+  //         }
+  //         return String(err);
+  //       });
+
+  //       codeErrors = formattedErrors;
+  //       generatedCode = `# 프로젝트에 오류가 있습니다:\n${formattedErrors.map((err) => `# - ${err}`).join("\n")}\n\n# 오류를 수정한 후 다시 시도해주세요.`;
+  //       isLoadingCode = false;
+  //       return;
+  //     }
+
+  //     const projectData = generateTrainingJSON(false);
+  //     if (!projectData) {
+  //       isLoadingCode = false;
+  //       return;
+  //     }
+
+  //     // --- 핵심 수정: 코드 생성 요청 시에도 metadata를 제거합니다. ---
+  //     const codeRequestData = { ...projectData };
+  //     delete codeRequestData.metadata;
+  //     // --------------------------------------------------------
+
+  //     if (!codeRequestData.fit) codeRequestData.fit = {};
+  //     codeRequestData.fit.epochs = trainingEpochs;
+  //     codeRequestData.fit.batch_size = trainingBatchSize;
+
+  //     const response = await fetch(CODE_PYTHON_URL, {
+  //       method: "POST",
+  //       headers: { "Content-Type": "application/json" },
+  //       // 수정된 codeRequestData를 전송합니다.
+  //       body: JSON.stringify({ code_lang: "keras", project: codeRequestData })
+  //     });
+
+  //     if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+  //     const result = await response.json();
+
+  //     if (result.code) {
+  //       generatedCode = result.code;
+  //     } else {
+  //       throw new Error(
+  //         result.message || `코드 생성에 실패했습니다.\n API 응답: ${JSON.stringify(result)}`
+  //       );
+  //     }
+  //   } catch (error) {
+  //     console.error("Code generation failed:", error);
+  //     generatedCode = `# 코드 생성 실패: ${error.message}`;
+  //     codeErrors = [error.message];
+  //   }
+  //   isLoadingCode = false;
+  // }
 
   async function generateCodeFromAPI() {
     if (isLoadingCode) return;
     isLoadingCode = true;
-    codeErrors = [];
+    codeErrors = []; // 초기화
 
     try {
-      const errors = await checkProjectErrors();
-      if (errors.length > 0) {
-        const formattedErrors = errors.map((err) => {
+      const projectData = generateTrainingJSON(false);
+      if (!projectData) {
+        isLoadingCode = false;
+        return;
+      }
+
+      // metadata 제거
+      const codeRequestData = { ...projectData };
+      delete codeRequestData.metadata;
+
+      if (!codeRequestData.fit) codeRequestData.fit = {};
+      codeRequestData.fit.epochs = trainingEpochs;
+      codeRequestData.fit.batch_size = trainingBatchSize;
+
+      const response = await fetch(CODE_PYTHON_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code_lang: "keras", project: codeRequestData })
+      });
+
+      // if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+      const result = await response.json();
+
+      if (result.code) {
+        generatedCode = result.code;
+        codeErrors = []; // 성공시 에러 초기화
+      } else if (result.errors) {
+        // 서버에서 받은 에러가 있으면 표시
+        const formattedErrors = result.errors.map((err) => {
           if (typeof err === "string") return err;
           if (typeof err === "object" && err !== null) {
             const errType = (err.type || "").toLowerCase();
             const blockId = err.block_id !== undefined ? err.block_id : "Unknown";
             if (errType === "dimensionerror" && err.data) {
-              return `블록 #${blockId} 블럭아이디 오류: 출력 블럭 [${err.data.output_tensor}] => 입력 블럭 [${err.data.input_tensor}] 불일치`;
+              return `블록 #${blockId} 차원 오류: 출력 [${err.data.output_tensor}] => 입력 [${err.data.input_tensor}] 불일치`;
             }
             if (err.message)
               return `블록 #${blockId} 오류: ${err.message.replace(/\n/g, " ").trim()}`;
@@ -651,38 +748,7 @@
         });
 
         codeErrors = formattedErrors;
-        generatedCode = `# 프로젝트에 오류가 있습니다:\n${formattedErrors.map((err) => `# - ${err}`).join("\n")}\n\n# 오류를 수정한 후 다시 시도해주세요.`;
-        isLoadingCode = false;
-        return;
-      }
-
-      const projectData = generateTrainingJSON(false);
-      if (!projectData) {
-        isLoadingCode = false;
-        return;
-      }
-
-      // --- 핵심 수정: 코드 생성 요청 시에도 metadata를 제거합니다. ---
-      const codeRequestData = { ...projectData };
-      delete codeRequestData.metadata;
-      // --------------------------------------------------------
-
-      if (!codeRequestData.fit) codeRequestData.fit = {};
-      codeRequestData.fit.epochs = trainingEpochs;
-      codeRequestData.fit.batch_size = trainingBatchSize;
-
-      const response = await fetch(CODE_PYTHON_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        // 수정된 codeRequestData를 전송합니다.
-        body: JSON.stringify({ code_lang: "keras", project: codeRequestData })
-      });
-
-      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-      const result = await response.json();
-
-      if (result.code) {
-        generatedCode = result.code;
+        generatedCode = `# 서버에서 오류를 반환했습니다:\n${formattedErrors.map((err) => `# - ${err}`).join("\n")}\n\n# 오류를 수정한 후 다시 시도해주세요.`;
       } else {
         throw new Error(
           result.message || `코드 생성에 실패했습니다.\n API 응답: ${JSON.stringify(result)}`
@@ -690,7 +756,7 @@
       }
     } catch (error) {
       console.error("Code generation failed:", error);
-      generatedCode = `# 코드 생성 실패: ${error.message}`;
+      // generatedCode = `# 서버 연결 실패: ${error.message}`;
       codeErrors = [error.message];
     }
     isLoadingCode = false;
@@ -734,11 +800,40 @@
 
   async function copyCodeSplitter() {
     try {
-      await navigator.clipboard.writeText(generatedCode);
-      alert("코드가 클립보드에 복사되었습니다!");
+      // 클립보드 API 시도
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(generatedCode);
+        alert("코드가 클립보드에 복사되었습니다!");
+      } else {
+        // 대체 방법
+        const textArea = document.createElement("textarea");
+        textArea.value = generatedCode;
+        textArea.style.position = "fixed";
+        textArea.style.left = "-9999px";
+        document.body.appendChild(textArea);
+        textArea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textArea);
+        alert("코드가 클립보드에 복사되었습니다!");
+      }
     } catch (error) {
-      console.error("복사 실패:", error);
-      alert("복사에 실패했습니다.\n브라우저가 지원하지 않을 수 있습니다.");
+      // 모든 방법 실패시 대체
+      const textArea = document.createElement("textarea");
+      textArea.value = generatedCode;
+      textArea.style.position = "fixed";
+      textArea.style.left = "-9999px";
+      document.body.appendChild(textArea);
+      textArea.select();
+
+      try {
+        document.execCommand("copy");
+        document.body.removeChild(textArea);
+        alert("코드가 클립보드에 복사되었습니다!");
+      } catch (fallbackError) {
+        document.body.removeChild(textArea);
+        alert("복사에 실패했습니다. 수동으로 코드를 복사해주세요.");
+        console.error("복사 실패:", error, fallbackError);
+      }
     }
   }
 
@@ -1314,7 +1409,7 @@
               </div>
             </div>
 
-            {#if codeErrors.length > 0}
+            <!-- {#if codeErrors.length > 0}
               <div class="code-errors">
                 <div class="error-header">
                   <AlertTriangle size={16} />
@@ -1326,7 +1421,7 @@
                   {/each}
                 </ul>
               </div>
-            {/if}
+            {/if} -->
 
             <div class="code-content">
               <pre><code>{generatedCode}</code></pre>
