@@ -29,7 +29,7 @@
     Download,
     Cog,
     User,
-    ArrowLeft
+    PanelsTopLeft
   } from "@lucide/svelte";
 
   // 기존 상태 변수들은 모두 그대로 유지합니다.
@@ -1067,8 +1067,8 @@
     alert("내 정보 보기 아직 미구현");
   }
 
-  function goBack() {
-    alert("프로젝트 선택 페이지로 돌아가기 아직 미구현");
+  function projectSelect() {
+    window.location.href = "/test/ui/choice";
   }
 
   function showTutorialAgain() {
@@ -1187,11 +1187,8 @@
           <button class="toolbar-button" on:click={showMyInfo} title="내 정보 보기">
             <User size={25} />
           </button>
-          <button class="toolbar-button" on:click={goBack} title="돌아가기">
-            <ArrowLeft size={25} />
-          </button>
-          <button class="toolbar-button" on:click={showTutorialAgain} title="튜토리얼 다시보기">
-            <HelpCircle size={25} />
+          <button class="toolbar-button" on:click={projectSelect} title="돌아가기">
+            <PanelsTopLeft size={25} />
           </button>
         </div>
         <div class="toolbar-group">
