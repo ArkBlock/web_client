@@ -14,7 +14,7 @@
   import { connections } from "$lib/stores/test/ui/connections.js";
   import { selectedBlocks } from "$lib/stores/test/ui/selectedBlocks.js";
   import EpochControlModal from "./EpochControlModal.svelte";
-  import AuthModal from "./members.svelte";
+  import AuthModal from "../../../../../routes/test/ui/login/+page.svelte";
   import {
     AlertTriangle,
     HelpCircle,
@@ -78,7 +78,7 @@
   const CODE_PYTHON_URL = `${API_PYTHON_URL}/code`;
   const ERROR_PYTHON_URL = `${API_PYTHON_URL}/error`;
   // 회원가입/로그인 관련 변수
-  let showAuthModal = false;
+  let showAuthPage = false;
   let currentUser = null;
 
   function handleDrop(e) {
@@ -352,13 +352,16 @@
     e.preventDefault();
   }
 
+  // 로그인/로그아웃 
   function handleLoginSuccess(event) {
     currentUser = event.detail.user;
+    showAuthPage = false;   // 로그인 성공 시, 페이지 닫기
     console.log("로그인 성공:", currentUser);
   }
 
   function handleLogoutSuccess() {
     currentUser = null;
+    showAuthPage = false;
     console.log("로그아웃 완료");
   }
 
@@ -1093,252 +1096,262 @@
 <!-- ///////////////////////////////////////////////////////////////////////// -->
 
 <div class="canvas-wrapper">
-  {#if showResultModal}
-    <ResultModal open={true} bind:liveData={liveTrainingData} on:close={handleModalClose} />
-  {/if}
-  {#if showHelpModal}
-    <HelpModal open={showHelpModal} on:close={() => (showHelpModal = false)} />
-  {/if}
-  {#if showErrorModal}
-    <ErrorModal messages={errorMessages} on:close={clearErrors} />
-  {/if}
-  {#if isEpochModalOpen}
-    <EpochControlModal
-      epochs={trainingEpochs}
-      batchSize={trainingBatchSize}
-      on:save={handleEpochSave}
-      on:close={() => (isEpochModalOpen = false)}
-    />
-  {/if}
-  {#if showAuthModal}
-    <AuthModal 
-      open={showAuthModal} 
-      on:close={() => (showAuthModal = false)}
+  {#if showAuthPage}
+    <AuthModal
       on:loginSuccess={handleLoginSuccess}
       on:logoutSuccess={handleLogoutSuccess}
     />
-  {/if}
+  {:else}
+    <!-- ✅ 모든 모달들과 캔버스를 {:else} 블록 안에 넣기 -->
+    {#if showResultModal}
+      <ResultModal open={true} bind:liveData={liveTrainingData} on:close={handleModalClose} />
+    {/if}
+    {#if showHelpModal}
+      <HelpModal open={showHelpModal} on:close={() => (showHelpModal = false)} />
+    {/if}
+    {#if showErrorModal}
+      <ErrorModal messages={errorMessages} on:close={clearErrors} />
+    {/if}
+    {#if isEpochModalOpen}
+      <EpochControlModal
+        epochs={trainingEpochs}
+        batchSize={trainingBatchSize}
+        on:save={handleEpochSave}
+        on:close={() => (isEpochModalOpen = false)}
+      />
+    {/if}
 
-  <div class="splitter-container">
-    <div class="left-panel" style="width: {isCodeView ? splitterPosition : 100}%;">
-      <div
-        role="button"
-        id="canvas-container"
-        tabindex="0"
-        class="canvas-container"
-        on:dragover={handleDragOver}
-        on:drop={handleDrop}
-        on:wheel={handleWheel}
-        on:mousedown={handleCanvasMouseDown}
-        on:contextmenu|preventDefault
-        style="
-          background-size: {gridSize}px {gridSize}px;
-          background-position: {gridPositionX}px {gridPositionY}px;
-        "
-      >
-        {#if isSelecting}
-          <div
-            class="selection-box"
-            style="left:{selectionRect.x}px; top:{selectionRect.y}px; width:{selectionRect.width}px; height:{selectionRect.height}px;"
-          ></div>
-        {/if}
+    <!-- ✅ splitter-container를 {:else} 블록 안으로 이동 -->
+    <div class="splitter-container">
+      <div class="left-panel" style="width: {isCodeView ? splitterPosition : 100}%;">
         <div
-          id="canvas-content"
-          class="canvas-content"
-          style="transform: translate({$canvasView.x}px, {$canvasView.y}px) scale({$canvasView.zoom});"
+          role="button"
+          id="canvas-container"
+          tabindex="0"
+          class="canvas-container"
+          on:dragover={handleDragOver}
+          on:drop={handleDrop}
+          on:wheel={handleWheel}
+          on:mousedown={handleCanvasMouseDown}
+          on:contextmenu|preventDefault
+          style="
+            background-size: {gridSize}px {gridSize}px;
+            background-position: {gridPositionX}px {gridPositionY}px;
+          "
         >
-          <svg class="connection-svg">
-            {#each $connections as conn (conn.id)}
-              <ConnectionLine
-                {conn}
-                on:deleteConnection={(e) => {
-                  connections.update((list) => list.filter((c) => c.id !== e.detail.id));
-                }}
+          {#if isSelecting}
+            <div
+              class="selection-box"
+              style="left:{selectionRect.x}px; top:{selectionRect.y}px; width:{selectionRect.width}px; height:{selectionRect.height}px;"
+            ></div>
+          {/if}
+          <div
+            id="canvas-content"
+            class="canvas-content"
+            style="transform: translate({$canvasView.x}px, {$canvasView.y}px) scale({$canvasView.zoom});"
+          >
+            <svg class="connection-svg">
+              {#each $connections as conn (conn.id)}
+                <ConnectionLine
+                  {conn}
+                  on:deleteConnection={(e) => {
+                    connections.update((list) => list.filter((c) => c.id !== e.detail.id));
+                  }}
+                />
+              {/each}
+              {#if connecting}
+                <line
+                  x1={connecting.startPos.x}
+                  y1={connecting.startPos.y}
+                  x2={mousePos.x}
+                  y2={mousePos.y}
+                  class="connecting-line-preview"
+                />
+              {/if}
+            </svg>
+
+            {#each $blocks as block (block.id)}
+              <Block
+                {block}
+                selected={$selectedBlocks.has(block.id)}
+                on:startConnection={handleStartConnection}
               />
             {/each}
-            {#if connecting}
-              <line
-                x1={connecting.startPos.x}
-                y1={connecting.startPos.y}
-                x2={mousePos.x}
-                y2={mousePos.y}
-                class="connecting-line-preview"
-              />
-            {/if}
-          </svg>
-
-          {#each $blocks as block (block.id)}
-            <Block
-              {block}
-              selected={$selectedBlocks.has(block.id)}
-              on:startConnection={handleStartConnection}
-            />
-          {/each}
+          </div>
         </div>
-      </div>
-      <div class="toolbar-group toolbar-left">
-          <button 
-            class="toolbar-button user-button" 
-            on:click={() => (showAuthModal = true)} 
+        
+        <!-- 왼쪽 툴바 -->
+        <div class="toolbar-group toolbar-left">
+          <button
+            class="toolbar-button user-button"
+            on:click={() => (showAuthPage = true)}
             title={currentUser ? `${currentUser.user_name || currentUser.username} 프로필` : "로그인"}
-          >
+            >
             <User size={25} />
             {#if currentUser}
               <span class="user-indicator"></span>
             {/if}
           </button>
-        <button class="toolbar-button" on:click={() => (showHelpModal = true)} title="도움말"
-          ><HelpCircle size={25} /></button
-        >
-        <button class="toolbar-button" on:click={clearAll} title="전체삭제"
-          ><Trash2 size={25} /></button
-        >
-        <button class="toolbar-button" on:click={saveCanvas} title="저장하기"
-          ><Save size={25} /></button
-        >
-        <button class="toolbar-button" on:click={loadCanvas} title="불러오기"
-          ><FileDown size={25} /></button
-        >
-        <button
-          class="toolbar-button"
-          on:click={isCodeView ? closeCodeView : showCode}
-          title={isCodeView ? "코드뷰 닫기" : "코드보기"}
-        >
-          {#if isCodeView}
-            <X size={25} />
-          {:else}
-            <CodeXml size={25} />
-          {/if}
-        </button>
-        <button class="toolbar-button" on:click={openEpochModal} title="학습 설정"
-          ><Cog size={25} /></button
-        >
-      </div>
-      <div class="toolbar-right-wrapper">
-        <div class="toolbar-group">
-          <button class="toolbar-button" on:click={showMyInfo} title="내 정보 보기">
-            <User size={25} />
+          <button class="toolbar-button" on:click={() => (showHelpModal = true)} title="도움말"
+            ><HelpCircle size={25} /></button
+          >
+          <button class="toolbar-button" on:click={clearAll} title="전체삭제"
+            ><Trash2 size={25} /></button
+          >
+          <button class="toolbar-button" on:click={saveCanvas} title="저장하기"
+            ><Save size={25} /></button
+          >
+          <button class="toolbar-button" on:click={loadCanvas} title="불러오기"
+            ><FileDown size={25} /></button
+          >
+          <button
+            class="toolbar-button"
+            on:click={isCodeView ? closeCodeView : showCode}
+            title={isCodeView ? "코드뷰 닫기" : "코드보기"}
+          >
+            {#if isCodeView}
+              <X size={25} />
+            {:else}
+              <CodeXml size={25} />
+            {/if}
           </button>
-          <button class="toolbar-button" on:click={goBack} title="돌아가기">
-            <ArrowLeft size={25} />
-          </button>
-          <button class="toolbar-button" on:click={showTutorialAgain} title="튜토리얼 다시보기">
-            <HelpCircle size={25} />
-          </button>
+          <button class="toolbar-button" on:click={openEpochModal} title="학습 설정"
+            ><Cog size={25} /></button
+          >
         </div>
-        <div class="toolbar-group">
-          <button class="zoom-button" on:click={zoomOut}><Minus /></button>
-          <input
-            type="range"
-            min="0.1"
-            max="3"
-            step="0.01"
-            on:input={handleSliderChange}
-            bind:value={$canvasView.zoom}
-          />
-          <button class="zoom-button" on:click={zoomIn}><Plus /></button>
-          <span>
+        
+        <!-- 오른쪽 툴바들 -->
+        <div class="toolbar-right-wrapper">
+          <div class="toolbar-group">
+            <button class="toolbar-button" on:click={showMyInfo} title="내 정보 보기">
+              <User size={25} />
+            </button>
+            <button class="toolbar-button" on:click={goBack} title="돌아가기">
+              <ArrowLeft size={25} />
+            </button>
+            <button class="toolbar-button" on:click={showTutorialAgain} title="튜토리얼 다시보기">
+              <HelpCircle size={25} />
+            </button>
+          </div>
+          <div class="toolbar-group">
+            <button class="zoom-button" on:click={zoomOut}><Minus /></button>
             <input
-              class="zoom-input"
-              type="text"
-              value={Math.round($canvasView.zoom * 100)}
-              on:input={handleZoomInput}
-              on:keydown={handleZoomKeydown}
-            /> %</span
-          >
+              type="range"
+              min="0.1"
+              max="3"
+              step="0.01"
+              on:input={handleSliderChange}
+              bind:value={$canvasView.zoom}
+            />
+            <button class="zoom-button" on:click={zoomIn}><Plus /></button>
+            <span>
+              <input
+                class="zoom-input"
+                type="text"
+                value={Math.round($canvasView.zoom * 100)}
+                on:input={handleZoomInput}
+                on:keydown={handleZoomKeydown}
+              /> %</span
+            >
+          </div>
         </div>
-      </div>
-      <div class="websocket-status-box">
-        <div class="status-indicator" class:connected={isConnected}></div>
-        <span class="status-text">{apiResponse}</span>
-      </div>
-      <div class="bottom-right-controls">
-        {#if errorMessages.length > 0}
-          <div
-            role="presentation"
-            class="error-icon-wrapper"
-            on:click={toggleErrorModal}
-            title="오류 발생! 클릭하여 확인하세요."
-          >
-            <AlertTriangle color="white" size={24} />
-            <span class="error-badge">{errorMessages.length}</span>
-          </div>
-        {/if}
-        <button class="training-button" on:click={startTraining}> 학습하기 </button>
-      </div>
-    </div>
 
-    {#if isCodeView}
-      <div role="presentation" class="splitter" on:mousedown={handleSplitterMouseDown}></div>
-      <div class="right-panel" style="width: {100 - splitterPosition}%;">
-        <div class="code-panel">
-          <div class="code-header">
-            <h3>Generated Python Code</h3>
-            <div class="code-header-actions">
-              {#if isLoadingCode}
-                <div class="loading-indicator">
-                  <RefreshCw size={16} class="spinning" />
-                  <span>생성 중...</span>
-                </div>
-              {:else}
-                <button
-                  class="action-button"
-                  on:click={copyCodeSplitter}
-                  title="코드 복사"
-                  disabled={!generatedCode ||
-                    generatedCode.startsWith("# 코드 생성 실패") ||
-                    generatedCode.startsWith("# 프로젝트에 오류가")}
-                >
-                  <Copy size={16} />
-                </button>
+        <!-- 웹소켓 상태 박스 -->
+        <div class="websocket-status-box">
+          <div class="status-indicator" class:connected={isConnected}></div>
+          <span class="status-text">{apiResponse}</span>
+        </div>
 
-                <button
-                  class="action-button"
-                  on:click={downloadCodeSplitter}
-                  title="코드 다운로드"
-                  disabled={!generatedCode ||
-                    generatedCode.startsWith("# 코드 생성 실패") ||
-                    generatedCode.startsWith("# 프로젝트에 오류가")}
-                >
-                  <Download size={16} />
-                </button>
-
-                <button
-                  class="refresh-button"
-                  on:click={refreshCode}
-                  title="새로고침"
-                  disabled={isLoadingCode}
-                >
-                  <RefreshCw size={16} />
-                </button>
-              {/if}
-              <button class="close-button" on:click={closeCodeView} title="코드뷰 닫기">
-                <X size={20} />
-              </button>
-            </div>
-          </div>
-
-          {#if codeErrors.length > 0}
-            <div class="code-errors">
-              <div class="error-header">
-                <AlertTriangle size={16} />
-                <span>코드 생성 오류</span>
-              </div>
-              <ul>
-                {#each codeErrors as error}
-                  <li>{error}</li>
-                {/each}
-              </ul>
+        <!-- 하단 오른쪽 컨트롤들 -->
+        <div class="bottom-right-controls">
+          {#if errorMessages.length > 0}
+            <div
+              role="presentation"
+              class="error-icon-wrapper"
+              on:click={toggleErrorModal}
+              title="오류 발생! 클릭하여 확인하세요."
+            >
+              <AlertTriangle color="white" size={24} />
+              <span class="error-badge">{errorMessages.length}</span>
             </div>
           {/if}
-
-          <div class="code-content">
-            <pre><code>{generatedCode}</code></pre>
-          </div>
+          <button class="training-button" on:click={startTraining}> 학습하기 </button>
         </div>
       </div>
-    {/if}
-  </div>
+
+      <!-- 코드 패널 -->
+      {#if isCodeView}
+        <div role="presentation" class="splitter" on:mousedown={handleSplitterMouseDown}></div>
+        <div class="right-panel" style="width: {100 - splitterPosition}%;">
+          <div class="code-panel">
+            <div class="code-header">
+              <h3>Generated Python Code</h3>
+              <div class="code-header-actions">
+                {#if isLoadingCode}
+                  <div class="loading-indicator">
+                    <RefreshCw size={16} class="spinning" />
+                    <span>생성 중...</span>
+                  </div>
+                {:else}
+                  <button
+                    class="action-button"
+                    on:click={copyCodeSplitter}
+                    title="코드 복사"
+                    disabled={!generatedCode ||
+                      generatedCode.startsWith("# 코드 생성 실패") ||
+                      generatedCode.startsWith("# 프로젝트에 오류가")}
+                  >
+                    <Copy size={16} />
+                  </button>
+
+                  <button
+                    class="action-button"
+                    on:click={downloadCodeSplitter}
+                    title="코드 다운로드"
+                    disabled={!generatedCode ||
+                      generatedCode.startsWith("# 코드 생성 실패") ||
+                      generatedCode.startsWith("# 프로젝트에 오류가")}
+                  >
+                    <Download size={16} />
+                  </button>
+
+                  <button
+                    class="refresh-button"
+                    on:click={refreshCode}
+                    title="새로고침"
+                    disabled={isLoadingCode}
+                  >
+                    <RefreshCw size={16} />
+                  </button>
+                {/if}
+                <button class="close-button" on:click={closeCodeView} title="코드뷰 닫기">
+                  <X size={20} />
+                </button>
+              </div>
+            </div>
+
+            {#if codeErrors.length > 0}
+              <div class="code-errors">
+                <div class="error-header">
+                  <AlertTriangle size={16} />
+                  <span>코드 생성 오류</span>
+                </div>
+                <ul>
+                  {#each codeErrors as error}
+                    <li>{error}</li>
+                  {/each}
+                </ul>
+              </div>
+            {/if}
+
+            <div class="code-content">
+              <pre><code>{generatedCode}</code></pre>
+            </div>
+          </div>
+        </div>
+      {/if}
+    </div>
+  {/if}
 </div>
 
 <!-- ///////////////////////////////////////////////////////////////////////// -->
@@ -1433,6 +1446,28 @@
   .toolbar-button:hover {
     background-color: #f0f0f0;
   }
+
+  .user-button {
+    position: relative;
+    background-color: #fff !important;
+    border-color: #bdc3c7 !important;
+  }
+  
+  .user-button:hover {
+    background-color: #f0f0f0 !important;
+  }
+  
+  .user-indicator {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 8px;
+    height: 8px;
+    background-color: #2ecc71;
+    border-radius: 50%;
+    border: 2px solid white;
+  }
+
   .zoom-button {
     width: 24px;
     height: 24px;
