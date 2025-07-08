@@ -46,28 +46,30 @@
     try {
       const response = await fetch(url, defaultOptions);
 
-      // CORS 에러나 네트워크 에러가 아닌 경우에만 JSON 파싱 시도
-      let data;
-      try {
-        data = await response.json();
-      } catch (parseError) {
-        throw new Error(`서버 응답을 읽을 수 없습니다.: ${parseError}`);
-      }
+      const responseText = await response.text();
+      console.log(`API Response for ${endpoint}: `, responseText);
 
-      if (!response.ok) {
-        throw new Error(data.message || `HTTP error! status: ${response.status}`);
-      }
+      // JSON 파싱 시도
+      // let data;
+      // try {
+      //   data = await response.json();
+      // } catch (parseError) {
+      //   throw new Error(`서버 응답을 읽을 수 없습니다.: ${parseError}`);
+      // }
 
-      return data;
+      // if (!response.ok) {
+      //   throw new Error(data.message || `HTTP error! status: ${response.status}`);
+      // }
+      // return data;
     } catch (error) {
       console.error(`API call failed: ${endpoint}`, error);
 
       // CORS 에러 구체적으로 처리
-      if (error.message.includes("CORS") || error.message.includes("fetch")) {
-        throw new Error("서버 연결에 실패했습니다. CORS 정책으로 인해 접근이 차단되었습니다.");
-      }
+      // if (error.message.includes("CORS") || error.message.includes("fetch")) {
+      //   throw new Error("서버 연결에 실패했습니다. CORS 정책으로 인해 접근이 차단되었습니다.");
+      // }
 
-      throw error;
+      // throw error;
     }
   }
 
@@ -191,6 +193,13 @@
   }
 
   /**
+   * 로그인 없이 메인 페이지 이동
+   */
+  function handleGuestAccess() {
+    dispatch("guestAccess");
+  }
+
+  /**
    * 폼 제출
    */
   function handleSubmit(e) {
@@ -223,7 +232,7 @@
   //   }
   // }
 
-  // 컴포넌트 마운트 시 사용자 확인 - CORS 에러 방지 위해 주석 처리
+  // //컴포넌트 마운트 시 사용자 확인 - CORS 에러 방지 위해 주석 처리
   // checkCurrentUser();
 </script>
 
@@ -264,7 +273,7 @@
           <h2>{mode === "login" ? "로그인" : "회원가입"}</h2>
           <p>
             {mode === "login"
-              ? "계정에 로그인하여 서비스를 이용하세요"
+              ? "계정에 로그인하여 더 많은 서비스를 이용하세요"
               : "새 계정을 만들어 서비스를 시작하세요"}
           </p>
         </div>
@@ -276,7 +285,7 @@
               <input
                 id="email"
                 type="email"
-                placeholder="example@email.com"
+                placeholder="이메일을 입력하세요"
                 bind:value={formData.email}
                 disabled={loading}
                 class:error={errors.email}
@@ -354,6 +363,18 @@
               {/if}
             </button>
 
+            <!-- 로그인 없이 접속 -->
+            <div class="guest-access">
+              <button
+                type="button"
+                class="guest-button"
+                on:click={handleGuestAccess}
+                disabled={loading}
+              >
+                로그인 없이 체험하세요!
+              </button>
+            </div>
+
             <!-- 모드 전환 -->
             <div class="mode-toggle">
               <span class="toggle-text">
@@ -381,7 +402,10 @@
     padding: 1rem;
   }
 
-  /* .auth-container {
+  /*
+  * 로그인 페이지에 나오는 좌측 사이드 바 제거
+  */
+  .auth-container {
     position: fixed !important;
     top: 0 !important;
     left: 0 !important;
@@ -389,7 +413,7 @@
     bottom: 0 !important;
     z-index: 99999 !important;
     background-color: #ffffff;
-  } */
+  }
 
   .auth-content {
     width: 100%;
@@ -450,9 +474,11 @@
   }
 
   .form-field input {
+    width: 100%;
     padding: 0.75rem;
     border: 1px solid #d1d5db;
     border-radius: 0.375rem;
+    box-sizing: border-box;
     font-size: 0.875rem;
     transition: border-color 0.2s;
   }
@@ -546,6 +572,37 @@
 
   .submit-button:disabled {
     background-color: #9ca3af;
+    cursor: not-allowed;
+  }
+
+  /* 로그인 없이 접속 스타일 */
+  .guest-access {
+    display: flex;
+    justify-content: center;
+    margin: 0.5rem 0;
+  }
+
+  .guest-button {
+    background: none;
+    border: 1px solid #e5e7eb;
+    color: #6b7280;
+    cursor: pointer;
+    font-size: 0.875rem;
+    font-weight: 500;
+    padding: 0.5rem 1rem;
+    border-radius: 0.375rem;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+
+  .guest-button:hover:not(:disabled) {
+    color: #2563eb;
+    border-color: #2563eb;
+    background-color: #f8fafc;
+  }
+
+  .guest-button:disabled {
+    opacity: 0.5;
     cursor: not-allowed;
   }
 

@@ -349,6 +349,11 @@
     console.log("로그아웃 완료");
   }
 
+  function handleGuestAccess() {
+    showAuthPage = false; // 로그인 성공 시, 페이지 닫기
+    console.log("게스트로 접속");
+  }
+
   async function startTraining() {
     errorMessages = [];
     showErrorModal = false;
@@ -1122,7 +1127,11 @@
 
 <div class="canvas-wrapper">
   {#if showAuthPage}
-    <AuthModal on:loginSuccess={handleLoginSuccess} on:logoutSuccess={handleLogoutSuccess} />
+    <AuthModal
+      on:loginSuccess={handleLoginSuccess}
+      on:logoutSuccess={handleLogoutSuccess}
+      on:guestAccess={handleGuestAccess}
+    />
   {:else}
     <!-- ✅ 모든 모달들과 캔버스를 {:else} 블록 안에 넣기 -->
     {#if showResultModal}
