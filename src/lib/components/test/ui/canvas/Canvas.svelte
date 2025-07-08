@@ -70,6 +70,9 @@
   let pasteOffset = 0; // 붙여넣기 횟수에 따라 누적
   const PASTE_OFFSET_STEP = 30; // 한 번 붙여넣을 때마다 이동할 픽셀 수
 
+  //import { isLoggedIn } from '$lib/stores/auth.js'; // 예시임
+  let isLoggedIn = false; // 로그인 성공 시 true로 갱신
+
   $: gridSize = 20 * $canvasView.zoom;
   $: gridPositionX = $canvasView.x % gridSize;
   $: gridPositionY = $canvasView.y % gridSize;
@@ -91,6 +94,12 @@
 
   onMount(() => {
     function handleKeyDown(e) {
+      // 입력창(또는 contenteditable)에 포커스가 있으면 단축키 동작하지 않음
+      const tag = document.activeElement?.tagName;
+      const isInput =
+        tag === "INPUT" || tag === "TEXTAREA" || document.activeElement?.isContentEditable;
+      if (isInput) return;
+
       // 복사
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") {
         const selected = Array.from(get(selectedBlocks));
@@ -137,6 +146,7 @@
         e.preventDefault();
       }
     }
+
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   });
