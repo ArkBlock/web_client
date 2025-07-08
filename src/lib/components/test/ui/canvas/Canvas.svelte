@@ -797,8 +797,10 @@
 
   function handleCanvasMouseDown(e) {
     const clickedBlockWrapper = e.target.closest(".block-wrapper");
+
+    // 1. 좌클릭(블록 위): 블록(그룹) 이동
     if (e.button === 0 && clickedBlockWrapper) {
-      const blockId = clickedBlockWrapper.dataset.blockId; // ID가 문자열일 수 있으므로 parseInt 제거
+      const blockId = clickedBlockWrapper.dataset.blockId;
       if ($selectedBlocks.has(blockId)) {
         isMovingSelectedGroup = true;
         const rect = e.currentTarget.getBoundingClientRect();
@@ -817,7 +819,9 @@
         return;
       }
     }
-    if (e.button === 2 && !clickedBlockWrapper) {
+
+    // 2. 좌클릭(빈 공간): 영역 선택(드래그 박스)
+    if (e.button === 0 && !clickedBlockWrapper) {
       isSelecting = true;
       selectedBlocks.set(new Set());
       const rect = e.currentTarget.getBoundingClientRect();
@@ -827,13 +831,16 @@
       window.addEventListener("mouseup", handleSelectionEnd);
       return;
     }
-    if (e.button === 0 && !clickedBlockWrapper) {
+
+    // 3. 우클릭(어디서든): 화면 패닝(이동)
+    if (e.button === 2) {
       isPanning = true;
       panStart = { x: e.clientX, y: e.clientY };
       viewStart = { x: $canvasView.x, y: $canvasView.y };
       window.addEventListener("mousemove", handleCanvasMouseMove);
       window.addEventListener("mouseup", handleCanvasMouseUp);
-      selectedBlocks.set(new Set());
+      // 우클릭 패닝 시에는 블록 선택 해제 X (원래대로 두거나 필요시 추가)
+      return;
     }
   }
 
