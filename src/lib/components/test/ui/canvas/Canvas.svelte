@@ -35,7 +35,7 @@
     PanelsTopLeft,
     UserCog
   } from "@lucide/svelte";
-    import { useFormControl } from "formsnap";
+  import { useFormControl } from "formsnap";
 
   let blockIdCounter = 0;
   let connectionIdCounter = 0;
@@ -765,8 +765,6 @@
       console.error("Code generation failed:", error);
       generatedCode = `# 화면에 블럭이 없습니다!`;
       codeErrors = [error.message];
-
-    
     }
     isLoadingCode = false;
   }
