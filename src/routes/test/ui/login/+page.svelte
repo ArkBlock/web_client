@@ -580,15 +580,16 @@
     display: flex;
     justify-content: center;
     margin: 0.5rem 0;
+    font-weight: bold;
   }
 
   .guest-button {
     background: none;
-    border: 1px solid #e5e7eb;
+    border: 2px solid #d5d7db;
     color: #6b7280;
     cursor: pointer;
     font-size: 0.875rem;
-    font-weight: 500;
+    font-weight: 600;
     padding: 0.5rem 1rem;
     border-radius: 0.375rem;
     transition: all 0.2s;
