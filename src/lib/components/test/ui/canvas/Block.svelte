@@ -175,7 +175,7 @@
   data-block-id={block.id}
   data-type={block.apiData.type}
 >
-  <div class="layer-block block">
+  <div class="layer-block block" class:selected style="background: {block.color};">
     <div class="block-header">
       <button
         class="settings-btn"
@@ -250,12 +250,10 @@
       {/if}
     {/if}
 
-    <!-- 상단 핸들은 데이터셋 블록이 아닐 때만 표시합니다. -->
     {#if block.apiData.type !== "dataset" && block.apiData.type !== "custom_dataset"}
       <div class="handle input-handle" data-block-id={block.id}></div>
     {/if}
 
-    <!-- 하단 핸들은 모든 블록에 항상 표시됩니다. -->
     <div
       role="presentation"
       class="handle output-handle"
@@ -273,16 +271,12 @@
     transition: box-shadow 0.2s;
   }
   .block-wrapper.selected {
-    box-shadow: 0 0 15px rgba(243, 156, 18, 0.6);
-  }
-  .block-wrapper.selected .layer-block {
-    border-color: #f39c12;
+    outline: none;
   }
   .layer-block {
     position: relative;
     user-select: none;
     border-radius: 5px;
-    background: #ffffff;
     border: 2px solid var(--category-color, #bdc3c7);
     border-left-width: 9px;
     border-left-color: var(--category-color, #bdc3c7);
@@ -291,6 +285,21 @@
     flex-direction: column;
     transition: border-color 0.2s;
   }
+  .layer-block.selected {
+  /* 밝기와 그림자 효과를 약하게 조정 */
+  filter:
+    brightness(1.10) 
+    drop-shadow(0 0 0px var(--category-color, #fff))
+    drop-shadow(0 0 6px var(--category-color, #fff))  
+    drop-shadow(0 0 10px rgba(255,255,255,0.10));    
+  box-shadow: 0 0 8px 0 var(--category-color, #fff),  
+              0 0 12px 4px rgba(255,255,255,0.04);   
+  outline: 2px solid var(--category-color, #00f);    
+  outline-offset: 0px;
+  z-index: 10;
+  transition: filter 0.08s, outline 0.08s, box-shadow 0.08s;
+}
+
   .block-header {
     display: flex;
     align-items: center;
@@ -307,7 +316,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #868e96;
+    color: black; //톱니바퀴(설정버튼)색깔
     border-radius: 4px;
     transition:
       background-color 0.2s,
