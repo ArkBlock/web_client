@@ -35,10 +35,6 @@
     PanelsTopLeft,
     UserCog
   } from "@lucide/svelte";
-  import Highlight from "svelte-highlight";
-  import python from "svelte-highlight/languages/python";
-
-  import "svelte-highlight/styles/github.css";
 
   let blockIdCounter = 0;
   let connectionIdCounter = 0;
@@ -65,10 +61,10 @@
   let showHelpModal = false;
   let errorMessages = [];
   let showErrorModal = false;
+  let showConfirmClearModal = false;
   let isEpochModalOpen = false;
   let trainingEpochs = 10;
   let trainingBatchSize = 128;
-  let showConfirmClearModal = false;
 
   $: gridSize = 20 * $canvasView.zoom;
   $: gridPositionX = $canvasView.x % gridSize;
@@ -170,14 +166,12 @@
       }
     }
 
-    if (sortedBlocks.length !== allBlocks.length) {
-      return {
-        error:
-          "모델에 순환 구조가 있거나 연결되지 않은 블록이 있습니다. 모든 블록이 데이터셋에서부터 하나의 흐름으로 이어지는지 확인하세요."
-      };
+    // 연결된 블록만 사용, 연결 안된 블록은 무시
+    if (sortedBlocks.length === 0) {
+      return { error: "모델의 시작점 역할을 하는 데이터셋 블록이 없거나 연결된 블록이 없습니다." };
     }
 
-    // 🔥 요구사항 3 해결: 정렬된 순서에 따라 새로운 순차적 ID 부여
+    // 정렬된 순서에 따라 새로운 순차적 ID 부여
     const oldIdToNewIdMap = new Map();
     const newIdToNextIdsMap = new Map();
     sortedBlocks.forEach((block, index) => {
@@ -608,142 +602,50 @@
   }
 
   // 클라이언트 내에 코드보기 기능 오류 체크
-  // async function checkProjectErrors() {
-  //   const projectData = generateTrainingJSON(false);
-  //   if (!projectData) return [];
+  async function checkProjectErrors() {
+    const projectData = generateTrainingJSON(false);
+    if (!projectData) {
+      generatedCode = "# 블럭을 배치하세요";
+      isLoadingCode = false;
+      return;
+    }
 
-  //   // --- 핵심 수정: 에러 체크 요청 시에도 metadata를 제거합니다. ---
-  //   const errorCheckData = { ...projectData };
-  //   delete errorCheckData.metadata;
-  //   // --------------------------------------------------------
+    // --- 핵심 수정: 에러 체크 요청 시에도 metadata를 제거합니다. ---
+    const errorCheckData = { ...projectData };
+    delete errorCheckData.metadata;
+    // --------------------------------------------------------
 
-  //   try {
-  //     const response = await fetch(ERROR_PYTHON_URL, {
-  //       method: "POST",
-  //       headers: { "Content-Type": "application/json" },
-  //       // 수정된 errorCheckData를 전송합니다.
-  //       body: JSON.stringify({ code_lang: "keras", project: errorCheckData })
-  //     });
-  //     if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-  //     const result = await response.json();
-  //     return result.errors || [];
-  //   } catch (error) {
-  //     console.error("Error checking project:", error);
-  //     return [`에러 체크 실패: ${error.message}`];
-  //   }
-  // }
-
-  // async function generateCodeFromAPI() {
-  //   if (isLoadingCode) return;
-  //   isLoadingCode = true;
-  //   codeErrors = [];
-
-  //   try {
-  //     const errors = await checkProjectErrors();
-  //     if (errors.length > 0) {
-  //       const formattedErrors = errors.map((err) => {
-  //         if (typeof err === "string") return err;
-  //         if (typeof err === "object" && err !== null) {
-  //           const errType = (err.type || "").toLowerCase();
-  //           const blockId = err.block_id !== undefined ? err.block_id : "Unknown";
-  //           if (errType === "dimensionerror" && err.data) {
-  //             return `블록 #${blockId} 블럭아이디 오류: 출력 블럭 [${err.data.output_tensor}] => 입력 블럭 [${err.data.input_tensor}] 불일치`;
-  //           }
-  //           if (err.message)
-  //             return `블록 #${blockId} 오류: ${err.message.replace(/\n/g, " ").trim()}`;
-  //           if (err.type) return `블록 #${blockId} 오류: ${err.type}`;
-  //           return `블록 #${blockId} 오류: ${JSON.stringify(err)}`;
-  //         }
-  //         return String(err);
-  //       });
-
-  //       codeErrors = formattedErrors;
-  //       generatedCode = `# 프로젝트에 오류가 있습니다:\n${formattedErrors.map((err) => `# - ${err}`).join("\n")}\n\n# 오류를 수정한 후 다시 시도해주세요.`;
-  //       isLoadingCode = false;
-  //       return;
-  //     }
-
-  //     const projectData = generateTrainingJSON(false);
-  //     if (!projectData) {
-  //       isLoadingCode = false;
-  //       return;
-  //     }
-
-  //     // --- 핵심 수정: 코드 생성 요청 시에도 metadata를 제거합니다. ---
-  //     const codeRequestData = { ...projectData };
-  //     delete codeRequestData.metadata;
-  //     // --------------------------------------------------------
-
-  //     if (!codeRequestData.fit) codeRequestData.fit = {};
-  //     codeRequestData.fit.epochs = trainingEpochs;
-  //     codeRequestData.fit.batch_size = trainingBatchSize;
-
-  //     const response = await fetch(CODE_PYTHON_URL, {
-  //       method: "POST",
-  //       headers: { "Content-Type": "application/json" },
-  //       // 수정된 codeRequestData를 전송합니다.
-  //       body: JSON.stringify({ code_lang: "keras", project: codeRequestData })
-  //     });
-
-  //     if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-  //     const result = await response.json();
-
-  //     if (result.code) {
-  //       generatedCode = result.code;
-  //     } else {
-  //       throw new Error(
-  //         result.message || `코드 생성에 실패했습니다.\n API 응답: ${JSON.stringify(result)}`
-  //       );
-  //     }
-  //   } catch (error) {
-  //     console.error("Code generation failed:", error);
-  //     generatedCode = `# 코드 생성 실패: ${error.message}`;
-  //     codeErrors = [error.message];
-  //   }
-  //   isLoadingCode = false;
-  // }
+    try {
+      const response = await fetch(ERROR_PYTHON_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        // 수정된 errorCheckData를 전송합니다.
+        body: JSON.stringify({ code_lang: "keras", project: errorCheckData })
+      });
+      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+      const result = await response.json();
+      return result.errors || [];
+    } catch (error) {
+      console.error("Error checking project:", error);
+      return [`에러 체크 실패: ${error.message}`];
+    }
+  }
 
   async function generateCodeFromAPI() {
     if (isLoadingCode) return;
     isLoadingCode = true;
-    codeErrors = []; // 초기화
+    codeErrors = [];
 
     try {
-      const projectData = generateTrainingJSON(false);
-      if (!projectData) {
-        isLoadingCode = false;
-        return;
-      }
-
-      // metadata 제거
-      const codeRequestData = { ...projectData };
-      delete codeRequestData.metadata;
-
-      if (!codeRequestData.fit) codeRequestData.fit = {};
-      codeRequestData.fit.epochs = trainingEpochs;
-      codeRequestData.fit.batch_size = trainingBatchSize;
-
-      const response = await fetch(CODE_PYTHON_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code_lang: "keras", project: codeRequestData })
-      });
-
-      // if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-      const result = await response.json();
-
-      if (result.code) {
-        generatedCode = result.code;
-        codeErrors = []; // 성공시 에러 초기화
-      } else if (result.errors) {
-        // 서버에서 받은 에러가 있으면 표시
-        const formattedErrors = result.errors.map((err) => {
+      const errors = await checkProjectErrors();
+      if (errors.length > 0) {
+        const formattedErrors = errors.map((err) => {
           if (typeof err === "string") return err;
           if (typeof err === "object" && err !== null) {
             const errType = (err.type || "").toLowerCase();
             const blockId = err.block_id !== undefined ? err.block_id : "Unknown";
             if (errType === "dimensionerror" && err.data) {
-              return `블록 #${blockId} 차원 오류: 출력 [${err.data.output_tensor}] => 입력 [${err.data.input_tensor}] 불일치`;
+              return `블록 #${blockId} 블럭아이디 오류: 출력 블럭 [${err.data.output_tensor}] => 입력 블럭 [${err.data.input_tensor}] 불일치`;
             }
             if (err.message)
               return `블록 #${blockId} 오류: ${err.message.replace(/\n/g, " ").trim()}`;
@@ -754,7 +656,38 @@
         });
 
         codeErrors = formattedErrors;
-        generatedCode = `# 서버에서 오류를 반환했습니다:\n${formattedErrors.map((err) => `# - ${err}`).join("\n")}\n\n# 오류를 수정한 후 다시 시도해주세요.`;
+        generatedCode = `# 프로젝트에 오류가 있습니다:\n${formattedErrors.map((err) => `# - ${err}`).join("\n")}\n\n# 오류를 수정한 후 다시 시도해주세요.`;
+        isLoadingCode = false;
+        return;
+      }
+
+      const projectData = generateTrainingJSON(false);
+      if (!projectData) {
+        isLoadingCode = false;
+        return;
+      }
+
+      // --- 핵심 수정: 코드 생성 요청 시에도 metadata를 제거합니다. ---
+      const codeRequestData = { ...projectData };
+      delete codeRequestData.metadata;
+      // --------------------------------------------------------
+
+      if (!codeRequestData.fit) codeRequestData.fit = {};
+      codeRequestData.fit.epochs = trainingEpochs;
+      codeRequestData.fit.batch_size = trainingBatchSize;
+
+      const response = await fetch(CODE_PYTHON_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        // 수정된 codeRequestData를 전송합니다.
+        body: JSON.stringify({ code_lang: "keras", project: codeRequestData })
+      });
+
+      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+      const result = await response.json();
+
+      if (result.code) {
+        generatedCode = result.code;
       } else {
         throw new Error(
           result.message || `코드 생성에 실패했습니다.\n API 응답: ${JSON.stringify(result)}`
@@ -762,7 +695,7 @@
       }
     } catch (error) {
       console.error("Code generation failed:", error);
-      generatedCode = "";
+      generatedCode = `# 코드 생성 실패: ${error.message}`;
       codeErrors = [error.message];
     }
     isLoadingCode = false;
@@ -1144,7 +1077,7 @@
     selectedBlocks.set(new Set());
     errorMessages = [];
     showErrorModal = false;
-    showConfirmClearModal = false;
+    showConfirmClearModal = false; // 모달을 닫습니다.
   }
 
   function saveCanvas() {
@@ -1204,8 +1137,8 @@
     {/if}
     {#if showConfirmClearModal}
       <ConfirmationModal
-        title="모든 블록과 연결을 삭제할까요?"
-        message="캔버스의 모든 블록과 연결이 영구적으로 삭제됩니다."
+        title="모두 삭제하시겠습니까?"
+        message="캔버스 위의 모든 블록과 연결선이 영구적으로 삭제됩니다."
         on:confirm={handleConfirmClear}
         on:cancel={() => (showConfirmClearModal = false)}
       />
@@ -1437,9 +1370,7 @@
             {/if} -->
 
             <div class="code-content">
-              <pre>
-                <Highlight language={python} code={generatedCode} />
-              </pre>
+              <pre><code>{generatedCode}</code></pre>
             </div>
           </div>
         </div>
@@ -1851,5 +1782,9 @@
     padding: 20px;
     border-radius: 8px;
     border: 1px solid #e0e0e0;
+  }
+
+  .code-content code {
+    color: #333;
   }
 </style>
