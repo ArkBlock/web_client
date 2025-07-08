@@ -700,7 +700,7 @@
       }
     } catch (error) {
       console.error("Code generation failed:", error);
-      generatedCode = `# 코드 생성 실패: ${error.message}`;
+      generatedCode = `# 화면에 블럭이 없습니다!`;
       codeErrors = [error.message];
     }
     isLoadingCode = false;
@@ -1339,7 +1339,7 @@
                     on:click={copyCodeSplitter}
                     title="코드 복사"
                     disabled={!generatedCode ||
-                      generatedCode.startsWith("# 코드 생성 실패") ||
+                      generatedCode.startsWith("# 코드 생성 실패2") ||
                       generatedCode.startsWith("# 프로젝트에 오류가")}
                   >
                     <Copy size={16} />
@@ -1350,7 +1350,7 @@
                     on:click={downloadCodeSplitter}
                     title="코드 다운로드"
                     disabled={!generatedCode ||
-                      generatedCode.startsWith("# 코드 생성 실패") ||
+                      generatedCode.startsWith("# 코드 생성 실패3") ||
                       generatedCode.startsWith("# 프로젝트에 오류가")}
                   >
                     <Download size={16} />
