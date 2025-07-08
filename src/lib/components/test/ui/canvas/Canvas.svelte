@@ -67,11 +67,9 @@
   let trainingEpochs = 10;
   let trainingBatchSize = 128;
   let copiedBlocks = []; //복사한거 담아놓을 배열
-  let pasteOffset = 0; // 붙여넣기 횟수에 따라 누적
-  const PASTE_OFFSET_STEP = 30; // 한 번 붙여넣을 때마다 이동할 픽셀 수
 
-  //import { isLoggedIn } from '$lib/stores/auth.js'; // 예시임
-  let isLoggedIn = false; // 로그인 성공 시 true로 갱신
+  let mouseCanvasX = 0;
+  let mouseCanvasY = 0;
 
   $: gridSize = 20 * $canvasView.zoom;
   $: gridPositionX = $canvasView.x % gridSize;
@@ -92,6 +90,14 @@
   let showAuthPage = false;
   let currentUser = null;
 
+  // 캔버스에 마우스 이동 이벤트 연결 필요!
+  function handleCanvasMouseMoveForPaste(e) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const scale = $canvasView.zoom;
+    mouseCanvasX = (e.clientX - rect.left - $canvasView.x) / scale;
+    mouseCanvasY = (e.clientY - rect.top - $canvasView.y) / scale;
+  }
+
   onMount(() => {
     function handleKeyDown(e) {
       // 입력창(또는 contenteditable)에 포커스가 있으면 단축키 동작하지 않음
@@ -111,16 +117,23 @@
         e.preventDefault();
       }
 
-      // 붙여넣기 (대각선 오프셋)
+      // 붙여넣기 (마우스 위치 기준)
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v") {
         if (copiedBlocks.length > 0) {
-          pasteOffset += PASTE_OFFSET_STEP;
+          // 복사된 블럭들의 중심 좌표 계산
+          const avgX = copiedBlocks.reduce((sum, b) => sum + b.x, 0) / copiedBlocks.length;
+          const avgY = copiedBlocks.reduce((sum, b) => sum + b.y, 0) / copiedBlocks.length;
+
+          // 마우스 위치와 복사본 중심의 차이만큼 이동
+          const dx = mouseCanvasX - avgX;
+          const dy = mouseCanvasY - avgY;
+
           const now = Date.now();
           const pasted = copiedBlocks.map((b) => ({
             ...b,
             id: `block_${now}_${Math.random().toString(36).slice(2, 8)}`,
-            x: b.x + pasteOffset,
-            y: b.y + pasteOffset
+            x: b.x + dx,
+            y: b.y + dy
           }));
           blocks.update((bs) => [...bs, ...pasted]);
           selectedBlocks.set(new Set(pasted.map((b) => b.id)));
@@ -137,11 +150,6 @@
             conns.filter((c) => !selected.includes(c.from) && !selected.includes(c.to))
           );
           selectedBlocks.set(new Set());
-
-          // 블럭이 모두 삭제된 경우 pasteOffset 초기화
-          if (get(blocks).length === 0) {
-            pasteOffset = 0;
-          }
         }
         e.preventDefault();
       }
@@ -1245,6 +1253,7 @@
           on:drop={handleDrop}
           on:wheel={handleWheel}
           on:mousedown={handleCanvasMouseDown}
+          on:mousemove={handleCanvasMouseMoveForPaste}
           on:contextmenu|preventDefault
           style="
             background-size: {gridSize}px {gridSize}px;
