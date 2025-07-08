@@ -15,6 +15,7 @@
   import { connections } from "$lib/stores/test/ui/connections.js";
   import { selectedBlocks } from "$lib/stores/test/ui/selectedBlocks.js";
   import EpochControlModal from "./EpochControlModal.svelte";
+  import ConfirmationModal from "$lib/components/ConfirmationModal.svelte";
   import AuthModal from "../../../../../routes/test/ui/login/+page.svelte";
   import {
     AlertTriangle,
@@ -63,6 +64,7 @@
   let isEpochModalOpen = false;
   let trainingEpochs = 10;
   let trainingBatchSize = 128;
+  let showConfirmClearModal = false;
 
   $: gridSize = 20 * $canvasView.zoom;
   $: gridPositionX = $canvasView.x % gridSize;
@@ -1130,13 +1132,15 @@
   }
 
   function clearAll() {
-    if (browser && confirm("모든 블록과 연결을 삭제하시겠습니까?")) {
-      blocks.set([]);
-      connections.set([]);
-      selectedBlocks.set(new Set());
-      errorMessages = [];
-      showErrorModal = false;
-    }
+    showConfirmClearModal = true;
+  }
+  function handleConfirmClear() {
+    blocks.set([]);
+    connections.set([]);
+    selectedBlocks.set(new Set());
+    errorMessages = [];
+    showErrorModal = false;
+    showConfirmClearModal = false;
   }
 
   function saveCanvas() {
@@ -1192,6 +1196,14 @@
         batchSize={trainingBatchSize}
         on:save={handleEpochSave}
         on:close={() => (isEpochModalOpen = false)}
+      />
+    {/if}
+    {#if showConfirmClearModal}
+      <ConfirmationModal
+        title="모든 블록과 연결을 삭제할까요?"
+        message="캔버스의 모든 블록과 연결이 영구적으로 삭제됩니다."
+        on:confirm={handleConfirmClear}
+        on:cancel={() => (showConfirmClearModal = false)}
       />
     {/if}
 
