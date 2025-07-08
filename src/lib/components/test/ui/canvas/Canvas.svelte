@@ -36,7 +36,6 @@
     UserCog
   } from "@lucide/svelte";
   import { useFormControl } from "formsnap";
-  import { checkLogin } from "$lib/stores/auth";
 
   let blockIdCounter = 0;
   let connectionIdCounter = 0;
