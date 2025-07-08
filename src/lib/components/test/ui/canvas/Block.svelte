@@ -195,6 +195,11 @@
     </div>
 
     {#if isSettingsOpen}
+      <!-- 오버레이: 설정창이 열릴 때만 블록 아래에 추가 -->
+      <div class="settings-handle-overlay"></div>
+    {/if}
+
+    {#if isSettingsOpen}
       {#if block.apiData.type === "custom_dataset"}
         <div class="custom-dataset-panel">
           {#if uploadedFile}
@@ -286,7 +291,6 @@
     transition: border-color 0.2s;
   }
   .layer-block.selected {
-    /* 밝기와 그림자 효과를 약하게 조정 */
     filter: brightness(1.1) drop-shadow(0 0 0px var(--category-color, #fff))
       drop-shadow(0 0 6px var(--category-color, #fff))
       drop-shadow(0 0 10px rgba(255, 255, 255, 0.1));
@@ -346,6 +350,8 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
+    position: relative;
+    z-index: 1;
   }
   .option-row {
     display: flex;
@@ -395,6 +401,8 @@
     display: flex;
     justify-content: center;
     align-items: center;
+    position: relative;
+    z-index: 1;
   }
   .upload-label {
     display: flex;
@@ -502,5 +510,17 @@
   :global([data-type="zero_padding_2d"]),
   :global([data-type="zero_padding_3d"]) {
     --category-color: #f39c12;
+  }
+
+  /* 오버레이: 설정창이 펼쳐질 때만 블록 아래에 핸들 가림막 */
+  .settings-handle-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 120px; /* 설정창 높이와 맞춰서 조절 */
+    z-index: 50; /* 핸들(z-index:10)보다 높게 */
+    pointer-events: none;
+    background: transparent;
   }
 </style>

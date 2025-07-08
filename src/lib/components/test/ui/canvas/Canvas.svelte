@@ -65,6 +65,9 @@
   let isEpochModalOpen = false;
   let trainingEpochs = 10;
   let trainingBatchSize = 128;
+  let copiedBlocks = []; //복사한거 담아놓을 배열
+  let pasteOffset = 0; // 붙여넣기 횟수에 따라 누적
+  const PASTE_OFFSET_STEP = 30; // 한 번 붙여넣을 때마다 이동할 픽셀 수
 
   $: gridSize = 20 * $canvasView.zoom;
   $: gridPositionX = $canvasView.x % gridSize;
@@ -84,6 +87,65 @@
   // 회원가입/로그인 관련 변수
   let showAuthPage = false;
   let currentUser = null;
+
+  onMount(() => {
+    function handleKeyDown(e) {
+      // 복사
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") {
+        const selected = Array.from(get(selectedBlocks));
+        if (selected.length > 0) {
+          copiedBlocks = get(blocks)
+            .filter((b) => selected.includes(b.id))
+            .map((b) => ({ ...b }));
+        }
+        e.preventDefault();
+      }
+
+      // 붙여넣기 (대각선 오프셋)
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v") {
+        if (copiedBlocks.length > 0) {
+          pasteOffset += PASTE_OFFSET_STEP;
+          const now = Date.now();
+          const pasted = copiedBlocks.map((b) => ({
+            ...b,
+            id: `block_${now}_${Math.random().toString(36).slice(2, 8)}`,
+            x: b.x + pasteOffset,
+            y: b.y + pasteOffset
+          }));
+          blocks.update((bs) => [...bs, ...pasted]);
+          selectedBlocks.set(new Set(pasted.map((b) => b.id)));
+        }
+        e.preventDefault();
+      }
+
+      // 삭제
+      if (e.key === "Delete" || e.key === "Backspace") {
+        const selected = Array.from(get(selectedBlocks));
+        if (selected.length > 0) {
+          blocks.update((bs) => bs.filter((b) => !selected.includes(b.id)));
+          connections.update((conns) =>
+            conns.filter((c) => !selected.includes(c.from) && !selected.includes(c.to))
+          );
+          selectedBlocks.set(new Set());
+
+          // 블럭이 모두 삭제된 경우 pasteOffset 초기화
+          if (get(blocks).length === 0) {
+            pasteOffset = 0;
+          }
+        }
+        e.preventDefault();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  });
+
+  function handleBlockFocus(blockId) {
+    blocks.update((bs) =>
+      bs.map((b) => (b.id === blockId ? { ...b, zIndex: ++zIndexCounter } : b))
+    );
+    selectedBlocks.set(new Set([blockId]));
+  }
 
   function handleDrop(e) {
     e.preventDefault();
@@ -1751,35 +1813,6 @@
     background-color: #e0e0e0;
     color: #333;
   }
-
-  /*
-  0706_주석처리
-  */
-  /* .code-errors {
-    background-color: #f8d7da;
-    border: 1px solid #f5c6cb;
-    padding: 12px 16px;
-    margin: 0;
-  }
-
-  .error-header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: #721c24;
-    font-weight: 600;
-    margin-bottom: 8px;
-  }
-
-  .code-errors ul {
-    margin: 0;
-    padding-left: 20px;
-    color: #721c24;
-  }
-
-  .code-errors li {
-    margin-bottom: 4px;
-  } */
 
   .code-content {
     flex: 1;
