@@ -286,19 +286,21 @@
     transition: border-color 0.2s;
   }
   .layer-block.selected {
-  /* 밝기와 그림자 효과를 약하게 조정 */
-  filter:
-    brightness(1.10) 
-    drop-shadow(0 0 0px var(--category-color, #fff))
-    drop-shadow(0 0 6px var(--category-color, #fff))  
-    drop-shadow(0 0 10px rgba(255,255,255,0.10));    
-  box-shadow: 0 0 8px 0 var(--category-color, #fff),  
-              0 0 12px 4px rgba(255,255,255,0.04);   
-  outline: 2px solid var(--category-color, #00f);    
-  outline-offset: 0px;
-  z-index: 10;
-  transition: filter 0.08s, outline 0.08s, box-shadow 0.08s;
-}
+    /* 밝기와 그림자 효과를 약하게 조정 */
+    filter: brightness(1.1) drop-shadow(0 0 0px var(--category-color, #fff))
+      drop-shadow(0 0 6px var(--category-color, #fff))
+      drop-shadow(0 0 10px rgba(255, 255, 255, 0.1));
+    box-shadow:
+      0 0 8px 0 var(--category-color, #fff),
+      0 0 12px 4px rgba(255, 255, 255, 0.04);
+    outline: 2px solid var(--category-color, #00f);
+    outline-offset: 0px;
+    z-index: 10;
+    transition:
+      filter 0.08s,
+      outline 0.08s,
+      box-shadow 0.08s;
+  }
 
   .block-header {
     display: flex;
@@ -316,7 +318,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: black; //톱니바퀴(설정버튼)색깔
+    color: black;
     border-radius: 4px;
     transition:
       background-color 0.2s,
