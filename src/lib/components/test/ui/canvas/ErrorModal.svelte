@@ -41,8 +41,6 @@
         <p class="no-errors">표시할 오류가 없습니다.</p>
       {/if}
     </div>
-
-    <!-- [핵심 수정] "모두 지우고 닫기" 버튼이 포함된 modal-footer 영역 전체 제거 -->
   </div>
 </div>
 
