@@ -773,7 +773,7 @@
       }
     } catch (error) {
       console.error("Code generation failed:", error);
-      generatedCode = `# 화면에 블럭이 없습니다!`;
+      generatedCode = `# 화면에 블록이 없습니다!`;
       codeErrors = [error.message];
     }
     isLoadingCode = false;
