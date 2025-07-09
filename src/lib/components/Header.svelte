@@ -49,15 +49,16 @@
     font-weight: 700;
     font-size: 25px;
     color: white;
+    gap: 10px;
   }
   .logo img {
-    height: 70px;
+    height: 50px;
     margin-right: 6px;
   }
   .user-info {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 7px;
     font-size: 14px;
     color: white;
     opacity: 1;

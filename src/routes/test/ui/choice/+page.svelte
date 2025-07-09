@@ -214,15 +214,15 @@
   .logo {
     display: flex;
     align-items: center;
-    /*gap: 1px;*/
+    gap: 15px;
     font-weight: 700;
     font-size: 25px;
     color: white;
-  }
+  } 
 
   /* 로고사이즈 */
   .logo img {
-    height: 70px;
+    height: 50px;
   }
   .user-info {
     display: flex;
