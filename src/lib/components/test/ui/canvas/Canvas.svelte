@@ -35,9 +35,7 @@
     User,
     PanelsTopLeft,
     UserCog,
-
     Book
-
   } from "@lucide/svelte";
   import { useFormControl } from "formsnap";
 
@@ -94,7 +92,6 @@
   // 회원가입/로그인 관련 변수
   //authUser에는 id, email, username, created_at있음
   export let authUser;
-
 
   // 캔버스에 마우스 이동 이벤트 연결 필요!
   function handleCanvasMouseMoveForPaste(e) {
@@ -1400,21 +1397,22 @@
             <span class="user-indicator"></span>
           {/if}
         </a>
-        <button class="toolbar-button" on:click={() => (showHelpModal = true)} title="도움말"
-          ><HelpCircle size={30} /></button
-        >
+        <button class="toolbar-button" on:click={() => (showHelpModal = true)} title="도움말">
+          <HelpCircle size={30} />
+        </button>
+        <button class="toolbar-button" on:click={clearAll} title="전체삭제">
+          <Trash2 size={30} />
+        </button>
 
-        <button class="toolbar-button" on:click={clearAll} title="전체삭제"
-          ><Trash2 size={30} /></button
-        >
+        {#if authUser}
+          <button class="toolbar-button" on:click={saveCanvas} title="저장하기">
+            <Save size={30} />
+          </button>
+          <button class="toolbar-button" on:click={loadCanvas} title="불러오기">
+            <FileDown size={30} />
+          </button>
+        {/if}
 
-        <button class="toolbar-button" on:click={saveCanvas} title="저장하기"
-          ><Save size={30} /></button
-        >
-
-        <button class="toolbar-button" on:click={loadCanvas} title="불러오기"
-          ><FileDown size={30} /></button
-        >
         <button
           class="toolbar-button"
           on:click={isCodeView ? closeCodeView : showCode}
@@ -1426,9 +1424,9 @@
             <CodeXml size={30} />
           {/if}
         </button>
-        <button class="toolbar-button" on:click={openEpochModal} title="학습 설정"
-          ><Cog size={30} /></button
-        >
+        <button class="toolbar-button" on:click={openEpochModal} title="학습 설정">
+          <Cog size={30} />
+        </button>
       </div>
 
       <!-- 오른쪽 툴바 (배율만 있음)-->

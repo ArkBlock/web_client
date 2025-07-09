@@ -1,7 +1,7 @@
 <script>
   //@ts-nocheck
   import { UserCircle } from "@lucide/svelte";
-  import { onMount, onDestroy } from "svelte";
+  import { onMount } from "svelte";
   export let logoText = "Ark-Block";
   export let userEmail;
   export let userName;
@@ -13,26 +13,38 @@
     window.location.href = "/test/ui/choice";
     showProfileMenu = false;
   }
-  function logout() {
-    // 로그아웃 처리 로직
-    showProfileMenu = false;
+
+  // 로그아웃 처리: 서버에 POST 요청 후 성공시에만 이동
+  async function logout() {
+    try {
+      const res = await fetch("/api/v1/sessions/logout", {
+        method: "POST",
+        credentials: "include"
+      });
+      if (!res.ok) {
+        alert("로그아웃 실패: " + res.status);
+        return;
+      }
+      // 필요하다면 클라이언트 상태도 여기서 null 처리
+      showProfileMenu = false;
+      window.location.href = "/test/ui/login";
+    } catch (e) {
+      alert("로그아웃 요청 실패: " + e.message);
+    }
   }
 
-  // 바깥 클릭 시 메뉴 닫기
-  let mounted = false;
+  // 바깥 클릭 시 메뉴 닫기 (SSR-safe)
   function handleClickOutside(event) {
     if (!event.target.closest(".user-profile") && !event.target.closest(".profile-dropdown")) {
       showProfileMenu = false;
     }
   }
+
   onMount(() => {
-    mounted = true;
     window.addEventListener("mousedown", handleClickOutside);
-  });
-  onDestroy(() => {
-    if (mounted) {
+    return () => {
       window.removeEventListener("mousedown", handleClickOutside);
-    }
+    };
   });
 
   // 키보드 접근성: Enter/Space로 메뉴 토글
@@ -54,32 +66,41 @@
     </div>
   </div>
   <div class="header-right">
-    <button
-      type="button"
-      class="user-profile"
-      aria-haspopup="true"
-      aria-expanded={showProfileMenu}
-      on:click={() => (showProfileMenu = !showProfileMenu)}
-      on:keydown={handleProfileKeydown}
-    >
-      <UserCircle size={28} color="white" />
-      <span class="user-email">{userEmail}</span>
-    </button>
-    {#if showProfileMenu}
-      <div class="profile-dropdown">
-        <div class="profile-info">
-          <div class="profile-avatar">
-            <span>{userInitial}</span>
+    {#if userEmail}
+      <!-- 로그인 상태: 프로필 드롭다운 -->
+      <button
+        type="button"
+        class="user-profile"
+        aria-haspopup="true"
+        aria-expanded={showProfileMenu}
+        on:click={() => (showProfileMenu = !showProfileMenu)}
+        on:keydown={handleProfileKeydown}
+      >
+        <UserCircle size={28} color="white" />
+        <span class="user-email">{userEmail}</span>
+      </button>
+      {#if showProfileMenu}
+        <div class="profile-dropdown">
+          <div class="profile-info">
+            <div class="profile-avatar">
+              <span>{userInitial}</span>
+            </div>
+            <div class="profile-details">
+              <div class="profile-name">{userName}</div>
+              <div class="profile-email">{userEmail}</div>
+            </div>
           </div>
-          <div class="profile-details">
-            <div class="profile-name">{userName}</div>
-            <div class="profile-email">{userEmail}</div>
-          </div>
+          <div class="dropdown-divider"></div>
+          <button class="dropdown-item" type="button" on:click={goToProject}>프로젝트 선택</button>
+          <button class="dropdown-item" type="button" on:click={logout}>로그아웃</button>
         </div>
-        <div class="dropdown-divider"></div>
-        <button class="dropdown-item" type="button" on:click={goToProject}>프로젝트 선택</button>
-        <button class="dropdown-item" type="button" on:click={logout}>로그아웃</button>
-      </div>
+      {/if}
+    {:else}
+      <!-- 로그아웃 상태: 로그인 버튼 -->
+      <a href="/test/ui/login" class="login-btn">
+        <UserCircle size={28} color="white" />
+        <span>로그인</span>
+      </a>
     {/if}
   </div>
 </header>
@@ -147,6 +168,26 @@
   .user-email {
     font-size: 15px;
     opacity: 0.92;
+  }
+  .login-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 14px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.09);
+    color: #fff;
+    font-size: 15px;
+    text-decoration: none;
+    font-weight: 500;
+    transition: background 0.2s;
+    border: none;
+    cursor: pointer;
+  }
+  .login-btn:hover {
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
+    text-decoration: underline;
   }
   .profile-dropdown {
     position: absolute;
