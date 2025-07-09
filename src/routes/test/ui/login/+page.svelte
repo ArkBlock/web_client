@@ -9,7 +9,6 @@
   let mode = "login";
   let loading = false;
   let showPassword = false;
-  let currentUser = null;
   let message = "";
 
   // 폼 데이터
@@ -153,7 +152,14 @@
   }
 
   /**
-   * 로그인 처리 - 에러 처리 개선
+   * 필드 에러 클리어
+   */
+  function clearFieldError(field) {
+    errors[field] = "";
+  }
+
+  /**
+   * 로그인 처리 - 성공 시 메인 페이지로 이동
    */
   async function handleLogin() {
     if (!validateForm()) return;
@@ -172,6 +178,7 @@
       });
 
       // 로그인 성공 시 사용자 정보 설정
+      let currentUser;
       if (response && response.user) {
         currentUser = response.user;
       } else {
@@ -183,11 +190,16 @@
         };
       }
 
-      dispatch("loginSuccess", { user: currentUser });
-      message = "로그인 성공!";
+      // 성공 메시지 표시
+      message = "로그인 성공! 메인 페이지로 이동합니다.";
 
-      // 폼 초기화
-      formData = { email: "", username: "", password: "" };
+      // 로그인 성공 이벤트 발생 - 메인 페이지로 이동
+      dispatch("loginSuccess", { user: currentUser });
+
+      // 짧은 지연 후 메인 페이지로 리다이렉트
+      setTimeout(() => {
+        window.location.href = "/test";
+      }, 1000);
     } catch (error) {
       console.error("로그인 오류:", error);
       message = error.message || "로그인 중 오류가 발생했습니다.";
@@ -276,34 +288,10 @@
   }
 
   /**
-   * 로그아웃 처리
-   */
-  async function handleLogout() {
-    if (loading) return;
-    loading = true;
-
-    try {
-      await apiCall("/v1/sessions/logout", { method: "POST" });
-      currentUser = null;
-      formData = { email: "", username: "", password: "" };
-      message = "로그아웃되었습니다.";
-      dispatch("logoutSuccess");
-    } catch (error) {
-      console.error("로그아웃 오류:", error);
-      // 로그아웃 실패해도 클라이언트에서는 로그아웃 처리
-      currentUser = null;
-      message = "로그아웃되었습니다.";
-      dispatch("logoutSuccess");
-    } finally {
-      loading = false;
-    }
-  }
-
-  /**
    * 로그인 없이 메인 페이지 이동
    */
   function handleGuestAccess() {
-    dispatch("guestAccess");
+    window.location.href = "/test/ui";
   }
 
   /**
@@ -332,195 +320,144 @@
       password: ""
     };
   }
-
-  /**
-   * 현재 사용자 확인
-   */
-  // async function checkCurrentUser() {
-  //   try {
-  //     const response = await apiCall("/v1/users/me", { method: "GET" });
-  //     if (response) {
-  //       currentUser = response;
-  //     }
-  //   } catch (error) {
-  //     console.log("사용자 정보 확인 실패:", error.message);
-  //     currentUser = null;
-  //   }
-  // }
-
-  // 컴포넌트 마운트 시 사용자 확인 (필요시 주석 해제)
-  // checkCurrentUser();
 </script>
+
+<!-- ///////////////////////////////////////////////////////////////////////////////////////////// -->
 
 <div class="auth-container">
   <div class="auth-content">
-    {#if currentUser}
-      <!-- 로그인된 사용자 프로필 -->
-      <div class="profile-card">
-        <div class="profile-header">
-          <h2>사용자 프로필</h2>
-          <p>로그인된 계정 정보</p>
-        </div>
-        <div class="profile-content">
-          <div class="profile-info">
-            <div class="profile-avatar">
-              <div class="avatar-circle">
-                {(currentUser.user_name || currentUser.username || "U").charAt(0).toUpperCase()}
-              </div>
-            </div>
-            <div class="profile-details">
-              <h3 class="profile-name">{currentUser.user_name || currentUser.username}</h3>
-              <p class="profile-email">{currentUser.email}</p>
-              <p class="profile-id">ID: {currentUser.id}</p>
-              {#if currentUser.created_at}
-                <p class="profile-date">
-                  가입일: {new Date(currentUser.created_at).toLocaleDateString("ko-KR")}
-                </p>
-              {/if}
-            </div>
-          </div>
-          <button class="logout-button" on:click={handleLogout} disabled={loading}>
-            {#if loading}
-              <Loader2 class="animate-spin" size={16} />
-              로그아웃 중...
-            {:else}
-              로그아웃
-            {/if}
-          </button>
-        </div>
+    <!-- 로그인/회원가입 폼 -->
+    <div class="auth-card">
+      <div class="auth-header">
+        <h2>{mode === "login" ? "로그인" : "회원가입"}</h2>
+        <p>
+          {mode === "login"
+            ? "계정에 로그인하여 더 많은 서비스를 이용하세요"
+            : "새 계정을 만들어 서비스를 시작하세요"}
+        </p>
       </div>
-    {:else}
-      <!-- 로그인/회원가입 폼 -->
-      <div class="auth-card">
-        <div class="auth-header">
-          <h2>{mode === "login" ? "로그인" : "회원가입"}</h2>
-          <p>
-            {mode === "login"
-              ? "계정에 로그인하여 더 많은 서비스를 이용하세요"
-              : "새 계정을 만들어 서비스를 시작하세요"}
-          </p>
-        </div>
-        <div class="auth-form-container">
-          <form on:submit={handleSubmit} class="auth-form">
-            <!-- 이메일 필드 -->
+      <div class="auth-form-container">
+        <form on:submit={handleSubmit} class="auth-form">
+          <!-- 이메일 필드 -->
+          <div class="form-field">
+            <label for="email">이메일</label>
+            <input
+              id="email"
+              type="email"
+              placeholder="이메일을 입력하세요"
+              bind:value={formData.email}
+              on:input={() => clearFieldError("email")}
+              disabled={loading}
+              class:error={errors.email}
+            />
+            {#if errors.email}
+              <span class="error-message">{errors.email}</span>
+            {/if}
+          </div>
+
+          <!-- 회원가입시 사용자명 필드 -->
+          {#if mode === "register"}
             <div class="form-field">
-              <label for="email">이메일</label>
+              <label for="username">사용자명</label>
               <input
-                id="email"
-                type="email"
-                placeholder="이메일을 입력하세요"
-                bind:value={formData.email}
-                on:input={() => clearFieldError("email")}
+                id="username"
+                type="text"
+                placeholder="사용자명을 입력하세요"
+                bind:value={formData.username}
+                on:input={() => clearFieldError("username")}
                 disabled={loading}
-                class:error={errors.email}
+                class:error={errors.username}
               />
-              {#if errors.email}
-                <span class="error-message">{errors.email}</span>
+              {#if errors.username}
+                <span class="error-message">{errors.username}</span>
               {/if}
             </div>
+          {/if}
 
-            <!-- 회원가입시 사용자명 필드 -->
-            {#if mode === "register"}
-              <div class="form-field">
-                <label for="username">사용자명</label>
-                <input
-                  id="username"
-                  type="text"
-                  placeholder="사용자명을 입력하세요"
-                  bind:value={formData.username}
-                  on:input={() => clearFieldError("username")}
-                  disabled={loading}
-                  class:error={errors.username}
-                />
-                {#if errors.username}
-                  <span class="error-message">{errors.username}</span>
-                {/if}
-              </div>
-            {/if}
-
-            <!-- 비밀번호 필드 -->
-            <div class="form-field">
-              <label for="password">비밀번호</label>
-              <div class="password-input-wrapper">
-                <input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  placeholder="비밀번호를 입력하세요"
-                  bind:value={formData.password}
-                  on:input={() => clearFieldError("password")}
-                  disabled={loading}
-                  class:error={errors.password}
-                />
-                <button
-                  type="button"
-                  class="password-toggle"
-                  on:click={() => (showPassword = !showPassword)}
-                  disabled={loading}
-                >
-                  {#if showPassword}
-                    <EyeOff size={16} />
-                  {:else}
-                    <Eye size={16} />
-                  {/if}
-                </button>
-              </div>
-              {#if errors.password}
-                <span class="error-message">{errors.password}</span>
-              {/if}
-            </div>
-
-            <!-- 메시지 표시 -->
-            {#if message}
-              <div
-                class="form-message"
-                class:success={message.includes("성공") || message.includes("완료")}
-                class:error={message.includes("오류") ||
-                  message.includes("실패") ||
-                  message.includes("올바르지 않습니다") ||
-                  message.includes("등록되지 않은") ||
-                  message.includes("이미 등록된")}
-              >
-                {message}
-              </div>
-            {/if}
-
-            <!-- 제출 버튼 -->
-            <button type="submit" class="submit-button" disabled={loading}>
-              {#if loading}
-                <Loader2 class="animate-spin" size={16} />
-                처리 중...
-              {:else}
-                {mode === "login" ? "로그인" : "회원가입"}
-              {/if}
-            </button>
-
-            <!-- 로그인 없이 접속 -->
-            <div class="guest-access">
+          <!-- 비밀번호 필드 -->
+          <div class="form-field">
+            <label for="password">비밀번호</label>
+            <div class="password-input-wrapper">
+              <input
+                id="password"
+                type={showPassword ? "text" : "password"}
+                placeholder="비밀번호를 입력하세요"
+                bind:value={formData.password}
+                on:input={() => clearFieldError("password")}
+                disabled={loading}
+                class:error={errors.password}
+              />
               <button
                 type="button"
-                class="guest-button"
-                on:click={handleGuestAccess}
+                class="password-toggle"
+                on:click={() => (showPassword = !showPassword)}
                 disabled={loading}
               >
-                로그인 없이 체험하기
+                {#if showPassword}
+                  <EyeOff size={16} />
+                {:else}
+                  <Eye size={16} />
+                {/if}
               </button>
             </div>
+            {#if errors.password}
+              <span class="error-message">{errors.password}</span>
+            {/if}
+          </div>
 
-            <!-- 모드 전환 -->
-            <div class="mode-toggle">
-              <span class="toggle-text">
-                {mode === "login" ? "계정이 없으신가요?" : "이미 계정이 있으신가요?"}
-              </span>
-              <button type="button" class="toggle-button" on:click={toggleMode} disabled={loading}>
-                {mode === "login" ? "회원가입" : "로그인"}
-              </button>
+          <!-- 메시지 표시 -->
+          {#if message}
+            <div
+              class="form-message"
+              class:success={message.includes("성공") || message.includes("완료")}
+              class:error={message.includes("오류") ||
+                message.includes("실패") ||
+                message.includes("올바르지 않습니다") ||
+                message.includes("등록되지 않은") ||
+                message.includes("이미 등록된")}
+            >
+              {message}
             </div>
-          </form>
-        </div>
+          {/if}
+
+          <!-- 제출 버튼 -->
+          <button type="submit" class="submit-button" disabled={loading}>
+            {#if loading}
+              <Loader2 class="animate-spin" size={16} />
+              처리 중...
+            {:else}
+              {mode === "login" ? "로그인" : "회원가입"}
+            {/if}
+          </button>
+
+          <!-- 로그인 없이 접속 -->
+          <div class="guest-access">
+            <button
+              type="button"
+              class="guest-button"
+              on:click={handleGuestAccess}
+              disabled={loading}
+            >
+              로그인 없이 체험하기
+            </button>
+          </div>
+
+          <!-- 모드 전환 -->
+          <div class="mode-toggle">
+            <span class="toggle-text">
+              {mode === "login" ? "계정이 없으신가요?" : "이미 계정이 있으신가요?"}
+            </span>
+            <button type="button" class="toggle-button" on:click={toggleMode} disabled={loading}>
+              {mode === "login" ? "회원가입" : "로그인"}
+            </button>
+          </div>
+        </form>
       </div>
-    {/if}
+    </div>
   </div>
 </div>
+
+<!-- ///////////////////////////////////////////////////////////////////////////////////////////// -->
 
 <style>
   .auth-container {
@@ -551,38 +488,33 @@
     max-width: 400px;
   }
 
-  .auth-card,
-  .profile-card {
+  .auth-card {
     border: 1px solid #e5e7eb;
     border-radius: 8px;
     box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
     background: white;
   }
 
-  .auth-header,
-  .profile-header {
+  .auth-header {
     text-align: center;
     padding: 1.5rem 1.5rem 1rem;
     border-bottom: 1px solid #e5e7eb;
   }
 
-  .auth-header h2,
-  .profile-header h2 {
+  .auth-header h2 {
     margin: 0 0 0.5rem;
     font-size: 1.5rem;
     font-weight: 600;
     color: #111827;
   }
 
-  .auth-header p,
-  .profile-header p {
+  .auth-header p {
     margin: 0;
     color: #6b7280;
     font-size: 0.875rem;
   }
 
-  .auth-form-container,
-  .profile-content {
+  .auth-form-container {
     padding: 1.5rem;
   }
 
@@ -774,86 +706,6 @@
 
   .toggle-button:disabled {
     opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  /* 프로필 관련 스타일 */
-  .profile-info {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1rem;
-    text-align: center;
-    margin-bottom: 1.5rem;
-  }
-
-  .profile-avatar {
-    display: flex;
-    justify-content: center;
-  }
-
-  .avatar-circle {
-    width: 4rem;
-    height: 4rem;
-    border-radius: 50%;
-    background-color: #e5e7eb;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.5rem;
-    font-weight: 600;
-    color: #6b7280;
-  }
-
-  .profile-details {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-  }
-
-  .profile-name {
-    font-size: 1.25rem;
-    font-weight: 600;
-    color: #111827;
-    margin: 0;
-  }
-
-  .profile-email {
-    font-size: 0.875rem;
-    color: #2563eb;
-    font-weight: 500;
-    margin: 0;
-  }
-
-  .profile-id,
-  .profile-date {
-    font-size: 0.75rem;
-    color: #6b7280;
-    margin: 0;
-  }
-
-  .logout-button {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    padding: 0.75rem;
-    background-color: #dc2626;
-    color: white;
-    border: none;
-    border-radius: 0.375rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background-color 0.2s;
-  }
-
-  .logout-button:hover:not(:disabled) {
-    background-color: #b91c1c;
-  }
-
-  .logout-button:disabled {
-    background-color: #9ca3af;
     cursor: not-allowed;
   }
 
