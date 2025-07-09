@@ -1,4 +1,4 @@
-import type { AuthUser } from "$lib/scripts/test/ui/auth.svelte";
+import type { AuthUser } from "$lib/scripts/test/ui/auth";
 
 declare global {
   namespace App {
