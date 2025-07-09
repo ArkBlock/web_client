@@ -14,8 +14,6 @@ bun run svelte-kit sync && bun run vite dev
 bun run prettier --write . && bun run svelte-check --tsconfig ./tsconfig.json && bun run prettier --check . && bun run eslint . 
 
 
-
-
 <!-- svelte-ignore a11y_label_has_associated_control -->
 => aria-label 사용
 

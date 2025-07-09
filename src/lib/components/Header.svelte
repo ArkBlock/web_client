@@ -28,7 +28,7 @@
       }
       // 필요하다면 클라이언트 상태도 여기서 null 처리
       window.location.href = "/test/ui/login";
-    showProfileMenu = false;
+      showProfileMenu = false;
       window.location.href = "/test/ui/login";
     } catch (e) {
       alert("로그아웃 요청 실패: " + e.message);

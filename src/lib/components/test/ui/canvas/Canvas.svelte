@@ -1387,16 +1387,6 @@
 
       <!-- 왼쪽 툴바 -->
       <div class="toolbar-group toolbar-left">
-        <a
-          class="toolbar-button user-button"
-          title={authUser ? `${authUser.username || authUser.username} 프로필` : "로그인"}
-          href="/test/ui/login"
-        >
-          <User size={30} />
-          {#if authUser}
-            <span class="user-indicator"></span>
-          {/if}
-        </a>
         <button class="toolbar-button" on:click={() => (showHelpModal = true)} title="도움말">
           <HelpCircle size={30} />
         </button>
@@ -1643,28 +1633,6 @@
   }
   .toolbar-button:hover {
     background-color: #f0f0f0;
-  }
-
-  /*이 주석은 오른쪽 툴바에 로그인 기능이 있으면 해제하고 아니면 지우셈*/
-  .user-button {
-    position: relative;
-    background-color: #fff !important;
-    border-color: #bdc3c7 !important;
-  }
-
-  .user-button:hover {
-    background-color: #f0f0f0 !important;
-  }
-
-  .user-indicator {
-    position: absolute;
-    top: 2px;
-    right: 2px;
-    width: 8px;
-    height: 8px;
-    background-color: #2ecc71;
-    border-radius: 50%;
-    border: 2px solid white;
   }
 
   .zoom-button {
