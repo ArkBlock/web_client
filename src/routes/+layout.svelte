@@ -5,7 +5,7 @@
 </script>
 
 <svelte:head>
-  <title>블록 코딩으로 AI 레이어 구성 프로젝트</title>
+  <title>ArkBlock</title>
 </svelte:head>
 
 <main class="flex flex-col">
