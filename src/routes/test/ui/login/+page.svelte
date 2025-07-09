@@ -2,6 +2,7 @@
   // @ts-nocheck
   import { createEventDispatcher } from "svelte";
   import { Eye, EyeOff, Loader2 } from "@lucide/svelte";
+  import { PUBLIC_APP_API_BASE } from "$env/static/public";
 
   const dispatch = createEventDispatcher();
 
@@ -45,34 +46,12 @@
 
       const responseText = await response.text();
       console.log(`API Response for ${endpoint}: `, responseText);
-
-      // JSON 파싱 시도
-      // let data;
-      // try {
-      //   data = await response.json();
-      // } catch (parseError) {
-      //   throw new Error(`서버 응답을 읽을 수 없습니다.: ${parseError}`);
-      // }
-
-      // if (!response.ok) {
-      //   throw new Error(data.message || `HTTP error! status: ${response.status}`);
-      // }
-      // return data;
     } catch (error) {
       console.error(`API call failed: ${endpoint}`, error);
-
-      // CORS 에러 구체적으로 처리
-      // if (error.message.includes("CORS") || error.message.includes("fetch")) {
-      //   throw new Error("서버 연결에 실패했습니다. CORS 정책으로 인해 접근이 차단되었습니다.");
-      // }
-
-      // throw error;
     }
   }
 
-  /**
-   * 폼 검증
-   */
+  /* 폼 검증*/
   function validateForm() {
     errors = { email: "", username: "", password: "" };
     let isValid = true;

@@ -1,11 +1,13 @@
-<script>
+<script lang="ts">
   // 메인페이지 (블럭 편집기)
   import Header from "$lib/components/Header.svelte";
   import SidebarLeft from "$lib/components/test/ui/SidebarLeft.svelte";
   import Canvas from "$lib/components/test/ui/canvas/Canvas.svelte";
+  import type { PageProps } from "./$types";
+  let { data }: PageProps = $props();
 </script>
 
-<Header logoText="ArkBlock" userEmail="로그인한@사용자명.com" />
+<Header logoText="ArkBlock" userEmail={data.authUser?.email} userName={data.authUser?.username} />
 
 <!-- 헤더가 fixed이므로 padding-top: 60px; 추가 -->
 <div style="display: flex; height: 100vh; padding-top: 60px;">
