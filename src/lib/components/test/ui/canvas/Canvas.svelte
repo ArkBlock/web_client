@@ -37,6 +37,7 @@
     UserCog
   } from "@lucide/svelte";
   import { useFormControl } from "formsnap";
+  import { PUBLIC_APP_API_BASE } from "$env/static/public";
 
   let blockIdCounter = 0;
   let connectionIdCounter = 0;
@@ -57,7 +58,6 @@
   let apiResponse = "학습하기 버튼을 눌러 시작하세요.";
   let isConnected = false;
   let runId = null;
-  const WS_URL = "wss://api-dev.bit41.net/v1/ws/train";
   let showResultModal = false;
   let liveTrainingData = null;
   let showHelpModal = false;
@@ -83,10 +83,12 @@
   let isLoadingCode = false;
   let codeErrors = [];
   let lastBlocksHash = "";
-  const API_PYTHON_URL = "https://api-dev.bit41.net/v1/train";
-  const CODE_PYTHON_URL = `${API_PYTHON_URL}/code`;
-  const ERROR_PYTHON_URL = `${API_PYTHON_URL}/error`;
+
+  const WS_URL = `${PUBLIC_APP_API_BASE.replaceAll("http://", "ws://").replaceAll("https://", "wss://")}/v1/ws/train`;
+  const CODE_PYTHON_URL = `${PUBLIC_APP_API_BASE}/v1/train/code`;
+  const ERROR_PYTHON_URL = `${PUBLIC_APP_API_BASE}/v1/train/error`;
   const { projectId } = $page.params;
+
   // 회원가입/로그인 관련 변수
   let showAuthPage = false;
   let currentUser = null;

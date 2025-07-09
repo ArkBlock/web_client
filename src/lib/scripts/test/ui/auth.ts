@@ -1,4 +1,4 @@
-const API_BASE = "https://api-dev.bit41.net/v1";
+import { PUBLIC_APP_API_BASE } from "$env/static/public";
 
 export interface AuthUser {
   id: string;
@@ -9,7 +9,7 @@ export interface AuthUser {
 
 export const getUserMe = async (cookie: string): Promise<AuthUser | null | undefined> => {
   try {
-    const res = await fetch(`${API_BASE}/users/me`, {
+    const res = await fetch(`${PUBLIC_APP_API_BASE}/users/me`, {
       headers: {
         Cookie: cookie
       }

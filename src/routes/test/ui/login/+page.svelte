@@ -5,9 +5,6 @@
 
   const dispatch = createEventDispatcher();
 
-  // CORS 에러 방지를 위한 API URL 설정
-  const API_BASE_URL = "http://dev.bit41.net:3000/api";
-
   // 폼 상태 관리
   let mode = "login";
   let loading = false;
@@ -33,7 +30,7 @@
    * API 호출 공통 함수
    */
   async function apiCall(endpoint, options = {}) {
-    const url = `${API_BASE_URL}${endpoint}`;
+    const url = `${PUBLIC_APP_API_BASE}${endpoint}`;
     const defaultOptions = {
       credentials: "include",
       headers: {
