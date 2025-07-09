@@ -1627,7 +1627,7 @@
     background-color: #f0f0f0;
   }
 
-  /*이 주석은 왼쪽 툴바에 로그인 기능이 있으면 해제하고 아니면 지우셈*/
+  /*이 주석은 오른쪽 툴바에 로그인 기능이 있으면 해제하고 아니면 지우셈*/
   /* .user-button {
     position: relative;
     background-color: #fff !important;
