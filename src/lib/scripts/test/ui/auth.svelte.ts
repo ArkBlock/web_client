@@ -11,7 +11,7 @@ export const getUserMe = async (cookie: string): Promise<AuthUser | null | undef
   try {
     const res = await fetch(`${API_BASE}/users/me`, {
       headers: {
-        "Cookie": cookie
+        Cookie: cookie
       }
     });
 

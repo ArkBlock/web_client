@@ -1,6 +1,6 @@
+import { sveltekit } from "@sveltejs/kit/vite";
 import tailwindcss from "@tailwindcss/vite";
 import devtoolsJson from "vite-plugin-devtools-json";
-import { sveltekit } from "@sveltejs/kit/vite";
 import { defineConfig } from "vite";
 
 export default defineConfig({
@@ -17,14 +17,16 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, ""),
 
-        configure(proxy, options) {
-          proxy.on("proxyRes", (proxyRes, req, res) => {
+        // eslint-disable-next-line
+        configure(proxy, _options) {
+          // eslint-disable-next-line
+          proxy.on("proxyRes", (proxyRes, _req, _res) => {
             const sc = proxyRes.headers["set-cookie"];
             if (Array.isArray(sc)) {
               proxyRes.headers["set-cookie"] = sc.map((sc) => {
                 return sc
                   .split(";")
-                  .filter((v) => v.trim().toLowerCase() !== "secure")
+                  .filter((v: string) => v.trim().toLowerCase() !== "secure")
                   .join("; ");
               });
             }

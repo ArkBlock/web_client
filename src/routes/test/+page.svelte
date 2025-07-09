@@ -24,7 +24,7 @@
   </li>
 </ul>
 
-<h3 class="text-lg mt-12">현재 로그인 세션:</h3>
+<h3 class="mt-12 text-lg">현재 로그인 세션:</h3>
 {#if data.authUser}
   <p class="whitespace-pre-wrap">{JSON.stringify(data.authUser, null, 4)}</p>
 {:else}
