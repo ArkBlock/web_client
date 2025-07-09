@@ -17,9 +17,9 @@
   /** @type {Page[]} */
   const helpPages = [
     {
-      title: "1. 블록 추가하기",
+      title: "1. 프로그램 사용하기",
       content:
-        "좌측 사이드바에서 원하는 레이어나 파라미터 블록을 캔버스 위로 드래그 앤 드롭하여 추가할 수 있습니다. 모든 모델은 'Input' 블록으로 시작해야 합니다."
+        "좌측 사이드바에서 원하는 레이어를 드래그 앤 드롭하여 추가할 수 있습니다. 모든 모델은 '데이터셋' 블록으로 시작해야 합니다. 블럭의 자세한 활용법은 블럭의 '?' 버튼을 사용해 확인 할 수 있습니다."
     },
     {
       title: "2. 블록 연결하기",
@@ -67,7 +67,7 @@
   <div class="modal-backdrop" role="presentation" on:click={handleClose}>
     <div class="modal-content" role="presentation" on:click|stopPropagation>
       <div class="modal-header">
-        <h2>도움말(영상 추가 예정)</h2>
+        <h2>도움말</h2>
         <button class="close-button" on:click={handleClose}><X /></button>
       </div>
       <div class="modal-body">
