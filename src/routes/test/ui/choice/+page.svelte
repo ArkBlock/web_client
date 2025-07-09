@@ -14,7 +14,7 @@
     X
   } from "@lucide/svelte";
   import NewProjectModal from "$lib/components/NEWProjectModal.svelte";
-  import logoImage from "$lib/assets/images/logo.svg";
+  import HeaderLogo from "$lib/components/layout/HeaderLogo.svelte";
 
   let projects = [];
   let showCreateModal = false;
@@ -72,12 +72,8 @@
   <!-- 상단 헤더 -->
   <header class="top-header">
     <div class="header-left">
-      <div class="logo">
-        <a href="/test/ui">
-          <img src={logoImage} alt="로고" />
-        </a>
-        <span>ArkBlock</span>
-      </div>
+      <HeaderLogo />
+
       <div class="user-info">
         <UserCircle size={20} color="white" />
         <span>로그인한@사용자명.com</span>
@@ -211,20 +207,6 @@
     gap: 20px;
   }
 
-  /* 로고와 사용자 정보 */
-  .logo {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    font-weight: 700;
-    font-size: 25px;
-    color: white;
-  }
-
-  /* 로고사이즈 */
-  .logo img {
-    height: 50px;
-  }
   .user-info {
     display: flex;
     align-items: center;
