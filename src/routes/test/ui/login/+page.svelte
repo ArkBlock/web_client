@@ -27,7 +27,7 @@
   };
 
   /**
-   * API 호출 공통 함수
+   * API 호출 공통 함수 - 에러 처리 개선
    */
   async function apiCall(endpoint, options = {}) {
     const url = `/api${endpoint}`;
@@ -43,39 +43,109 @@
     try {
       const response = await fetch(url, defaultOptions);
 
+      // 응답 상태 확인
+      if (!response.ok) {
+        let errorMessage = "서버 오류가 발생했습니다.";
+
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.message || errorData.error || errorMessage;
+        } catch (jsonError) {
+          // JSON 파싱 실패 시 response.text()로 다시 시도
+          try {
+            const responseClone = response.clone();
+            const textResponse = await responseClone.text();
+            if (textResponse) {
+              errorMessage = textResponse;
+            }
+
+            console.log("JSON 파싱 실패 시 response.text()로 다시 시도", jsonError);
+          } catch (textError) {
+            // 텍스트 파싱도 실패 시 상태 코드에 따른 기본 메시지
+            switch (response.status) {
+              case 400:
+                errorMessage = "잘못된 요청입니다.";
+                break;
+              case 401:
+                errorMessage = "이메일 또는 비밀번호가 올바르지 않습니다.";
+                break;
+              case 404:
+                errorMessage = "존재하지 않는 사용자입니다.";
+                break;
+              case 409:
+                errorMessage = "이미 존재하는 이메일입니다.";
+                break;
+              case 422:
+                errorMessage = "입력 정보가 올바르지 않습니다.";
+                break;
+              case 500:
+                errorMessage = "서버 내부 오류가 발생했습니다.";
+                break;
+              default:
+                errorMessage = `오류가 발생했습니다. (상태 코드: ${response.status})`;
+            }
+            console.log(textError);
+          }
+        }
+
+        throw new Error("텍스트 파싱도 실패 시 상태 코드에 따른 기본 메시지", errorMessage);
+      }
+
+      // 성공 응답 처리
       const responseText = await response.text();
       console.log(`API Response for ${endpoint}: `, responseText);
+
+      if (responseText) {
+        try {
+          return JSON.parse(responseText);
+        } catch (parseError) {
+          console.log(parseError);
+
+          return responseText;
+        }
+      }
+
+      return null;
     } catch (error) {
       console.error(`API call failed: ${endpoint}`, error);
+      throw error;
     }
   }
 
-  /* 폼 검증*/
+  /* 폼 검증 개선 */
   function validateForm() {
     errors = { email: "", username: "", password: "" };
     let isValid = true;
 
     // 이메일 검증
-    if (!formData.email) {
+    if (!formData.email.trim()) {
       errors.email = "이메일을 입력해주세요";
       isValid = false;
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
       errors.email = "올바른 이메일 주소를 입력해주세요";
       isValid = false;
     }
 
     // 사용자명 검증 (회원가입시만)
-    if (mode === "register" && !formData.username) {
-      errors.username = "사용자명을 입력해주세요";
-      isValid = false;
+    if (mode === "register") {
+      if (!formData.username.trim()) {
+        errors.username = "사용자명을 입력해주세요";
+        isValid = false;
+      } else if (formData.username.trim().length < 2) {
+        errors.username = "사용자명은 최소 2자 이상이어야 합니다";
+        isValid = false;
+      }
     }
 
     // 비밀번호 검증
     if (!formData.password) {
       errors.password = "비밀번호를 입력해주세요";
       isValid = false;
-    } else if (mode === "register" && formData.password.length < 4) {
-      errors.password = "비밀번호는 최소 4자 이상이어야 합니다";
+    } else if (mode === "register" && formData.password.length < 8) {
+      errors.password = "비밀번호는 최소 8자 이상이어야 합니다";
+      isValid = false;
+    } else if (mode === "login" && formData.password.length < 4) {
+      errors.password = "비밀번호가 너무 짧습니다";
       isValid = false;
     }
 
@@ -83,7 +153,7 @@
   }
 
   /**
-   * 로그인 처리
+   * 로그인 처리 - 에러 처리 개선
    */
   async function handleLogin() {
     if (!validateForm()) return;
@@ -93,26 +163,61 @@
     message = "";
 
     try {
-      // API 엔드포인트 수정
-      await apiCall("/v1/sessions", {
+      const response = await apiCall("/v1/sessions", {
         method: "POST",
         body: JSON.stringify({
-          email: formData.email,
+          email: formData.email.trim(),
           password: formData.password
         })
       });
 
+      // 로그인 성공 시 사용자 정보 설정
+      if (response && response.user) {
+        currentUser = response.user;
+      } else {
+        // 사용자 정보가 없는 경우 기본 정보 설정
+        currentUser = {
+          email: formData.email.trim(),
+          username: formData.username || "사용자",
+          id: "unknown"
+        };
+      }
+
       dispatch("loginSuccess", { user: currentUser });
       message = "로그인 성공!";
+
+      // 폼 초기화
+      formData = { email: "", username: "", password: "" };
     } catch (error) {
+      console.error("로그인 오류:", error);
       message = error.message || "로그인 중 오류가 발생했습니다.";
+
+      // 특정 에러에 대한 추가 처리
+      if (
+        error.message.includes("404") ||
+        error.message.includes("not found") ||
+        error.message.includes("존재하지 않는")
+      ) {
+        errors.email = "등록되지 않은 이메일입니다.";
+        message = "등록되지 않은 이메일입니다. 회원가입을 진행해주세요.";
+      } else if (
+        error.message.includes("401") ||
+        error.message.includes("비밀번호") ||
+        error.message.includes("올바르지 않습니다")
+      ) {
+        errors.password = "비밀번호가 올바르지 않습니다.";
+        message = "비밀번호가 올바르지 않습니다. 다시 확인해주세요.";
+      } else {
+        // 기타 에러의 경우 일반적인 메시지
+        message = "로그인에 실패했습니다. 이메일과 비밀번호를 확인해주세요.";
+      }
     } finally {
       loading = false;
     }
   }
 
   /**
-   * 회원가입 처리
+   * 회원가입 처리 - 에러 처리 개선
    */
   async function handleRegister() {
     if (!validateForm()) return;
@@ -122,14 +227,16 @@
     message = "";
 
     try {
-      await apiCall("/v1/users", {
+      const response = await apiCall("/v1/users", {
         method: "POST",
         body: JSON.stringify({
-          email: formData.email,
+          email: formData.email.trim(),
           password: formData.password,
-          username: formData.username
+          username: formData.username.trim()
         })
       });
+
+      console.log(`회원가입자 정보: ${response}`);
 
       message = "회원가입이 완료되었습니다! 로그인해주세요.";
 
@@ -137,9 +244,32 @@
       setTimeout(() => {
         toggleMode();
         message = "";
+        // 이메일은 유지, 나머지는 초기화
+        formData = {
+          email: formData.email,
+          username: "",
+          password: ""
+        };
       }, 2000);
     } catch (error) {
+      console.error("회원가입 오류:", error);
       message = error.message || "회원가입 중 오류가 발생했습니다.";
+
+      // 특정 에러에 대한 추가 처리
+      if (
+        error.message.includes("409") ||
+        error.message.includes("존재하는") ||
+        error.message.includes("already exists")
+      ) {
+        errors.email = "이미 등록된 이메일입니다.";
+        message = "이미 등록된 이메일입니다. 로그인을 시도해주세요.";
+      } else if (error.message.includes("422") || error.message.includes("입력")) {
+        // 입력 정보 검증 오류는 각 필드별로 처리할 수 있음
+        message = "입력 정보를 확인해주세요.";
+      } else {
+        // 기타 에러의 경우 일반적인 메시지
+        message = "회원가입에 실패했습니다. 입력 정보를 확인해주세요.";
+      }
     } finally {
       loading = false;
     }
@@ -155,10 +285,15 @@
     try {
       await apiCall("/v1/sessions/logout", { method: "POST" });
       currentUser = null;
-      dispatch("logoutSuccess");
+      formData = { email: "", username: "", password: "" };
       message = "로그아웃되었습니다.";
+      dispatch("logoutSuccess");
     } catch (error) {
-      message = error.message || "로그아웃 중 오류가 발생했습니다.";
+      console.error("로그아웃 오류:", error);
+      // 로그아웃 실패해도 클라이언트에서는 로그아웃 처리
+      currentUser = null;
+      message = "로그아웃되었습니다.";
+      dispatch("logoutSuccess");
     } finally {
       loading = false;
     }
@@ -190,6 +325,12 @@
     mode = mode === "login" ? "register" : "login";
     message = "";
     errors = { email: "", username: "", password: "" };
+    // 이메일은 유지
+    formData = {
+      email: formData.email,
+      username: "",
+      password: ""
+    };
   }
 
   /**
@@ -197,14 +338,17 @@
    */
   // async function checkCurrentUser() {
   //   try {
-  //     currentUser = await apiCall("/v1/users/me", { method: "GET" });
+  //     const response = await apiCall("/v1/users/me", { method: "GET" });
+  //     if (response) {
+  //       currentUser = response;
+  //     }
   //   } catch (error) {
   //     console.log("사용자 정보 확인 실패:", error.message);
   //     currentUser = null;
   //   }
   // }
 
-  // //컴포넌트 마운트 시 사용자 확인 - CORS 에러 방지 위해 주석 처리
+  // 컴포넌트 마운트 시 사용자 확인 (필요시 주석 해제)
   // checkCurrentUser();
 </script>
 
@@ -228,13 +372,20 @@
               <h3 class="profile-name">{currentUser.user_name || currentUser.username}</h3>
               <p class="profile-email">{currentUser.email}</p>
               <p class="profile-id">ID: {currentUser.id}</p>
-              <p class="profile-date">
-                가입일: {new Date(currentUser.created_at).toLocaleDateString("ko-KR")}
-              </p>
+              {#if currentUser.created_at}
+                <p class="profile-date">
+                  가입일: {new Date(currentUser.created_at).toLocaleDateString("ko-KR")}
+                </p>
+              {/if}
             </div>
           </div>
           <button class="logout-button" on:click={handleLogout} disabled={loading}>
-            {loading ? "로그아웃 중..." : "로그아웃"}
+            {#if loading}
+              <Loader2 class="animate-spin" size={16} />
+              로그아웃 중...
+            {:else}
+              로그아웃
+            {/if}
           </button>
         </div>
       </div>
@@ -259,6 +410,7 @@
                 type="email"
                 placeholder="이메일을 입력하세요"
                 bind:value={formData.email}
+                on:input={() => clearFieldError("email")}
                 disabled={loading}
                 class:error={errors.email}
               />
@@ -276,6 +428,7 @@
                   type="text"
                   placeholder="사용자명을 입력하세요"
                   bind:value={formData.username}
+                  on:input={() => clearFieldError("username")}
                   disabled={loading}
                   class:error={errors.username}
                 />
@@ -294,6 +447,7 @@
                   type={showPassword ? "text" : "password"}
                   placeholder="비밀번호를 입력하세요"
                   bind:value={formData.password}
+                  on:input={() => clearFieldError("password")}
                   disabled={loading}
                   class:error={errors.password}
                 />
@@ -320,6 +474,11 @@
               <div
                 class="form-message"
                 class:success={message.includes("성공") || message.includes("완료")}
+                class:error={message.includes("오류") ||
+                  message.includes("실패") ||
+                  message.includes("올바르지 않습니다") ||
+                  message.includes("등록되지 않은") ||
+                  message.includes("이미 등록된")}
               >
                 {message}
               </div>
@@ -343,7 +502,7 @@
                 on:click={handleGuestAccess}
                 disabled={loading}
               >
-                로그인 없이 체험하세요!
+                로그인 없이 체험하기
               </button>
             </div>
 
@@ -511,15 +670,21 @@
     padding: 0.75rem 1rem;
     border-radius: 0.375rem;
     font-size: 0.875rem;
-    border: 1px solid #fecaca;
-    background-color: #fef2f2;
-    color: #dc2626;
+    border: 1px solid #d1d5db;
+    background-color: #f9fafb;
+    color: #374151;
   }
 
   .form-message.success {
     border-color: #bbf7d0;
     background-color: #f0fdf4;
     color: #16a34a;
+  }
+
+  .form-message.error {
+    border-color: #fecaca;
+    background-color: #fef2f2;
+    color: #dc2626;
   }
 
   .submit-button {
@@ -552,16 +717,15 @@
     display: flex;
     justify-content: center;
     margin: 0.5rem 0;
-    font-weight: bold;
   }
 
   .guest-button {
     background: none;
-    border: 2px solid #d5d7db;
+    border: 2px solid #d1d5db;
     color: #6b7280;
     cursor: pointer;
     font-size: 0.875rem;
-    font-weight: 600;
+    font-weight: 500;
     padding: 0.5rem 1rem;
     border-radius: 0.375rem;
     transition: all 0.2s;
@@ -670,6 +834,10 @@
 
   .logout-button {
     width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
     padding: 0.75rem;
     background-color: #dc2626;
     color: white;
