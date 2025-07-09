@@ -2,7 +2,6 @@
   // @ts-nocheck
   import { createEventDispatcher } from "svelte";
   import { Eye, EyeOff, Loader2 } from "@lucide/svelte";
-  import { PUBLIC_APP_API_BASE } from "$env/static/public";
 
   const dispatch = createEventDispatcher();
 
@@ -31,7 +30,7 @@
    * API 호출 공통 함수
    */
   async function apiCall(endpoint, options = {}) {
-    const url = `${PUBLIC_APP_API_BASE}${endpoint}`;
+    const url = `/api${endpoint}`;
     const defaultOptions = {
       credentials: "include",
       headers: {

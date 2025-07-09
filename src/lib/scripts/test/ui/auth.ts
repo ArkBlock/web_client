@@ -9,7 +9,7 @@ export interface AuthUser {
 
 export const getUserMe = async (cookie: string): Promise<AuthUser | null | undefined> => {
   try {
-    const res = await fetch(`${PUBLIC_APP_API_BASE}/users/me`, {
+    const res = await fetch(`${PUBLIC_APP_API_BASE}/v1/users/me`, {
       headers: {
         Cookie: cookie
       }
