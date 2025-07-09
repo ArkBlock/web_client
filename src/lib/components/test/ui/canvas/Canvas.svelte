@@ -836,6 +836,8 @@
     let newPosition = splitterStartPosition + deltaPercent;
     newPosition = Math.max(20, Math.min(80, newPosition));
     splitterPosition = newPosition;
+
+    updateToolbarLayout();
   }
 
   function handleSplitterMouseUp() {
@@ -1221,6 +1223,49 @@
     trainingBatchSize = event.detail.batchSize;
     isEpochModalOpen = false;
   }
+  function showMyInfo() {
+    alert("내 정보 보기 아직 미구현");
+  }
+
+  function projectSelect() {
+    window.location.href = "/test/ui/choice";
+  }
+
+  // 툴바 겹침 방지를 위한 실시간 모니터링
+  let toolbarPositionTimeout = null;
+
+  // 스플리터 위치 변경 시 툴바 레이아웃 조정
+  $: if (isCodeView && splitterPosition) {
+    updateToolbarLayout();
+  }
+
+  function updateToolbarLayout() {
+    if (toolbarPositionTimeout) {
+      clearTimeout(toolbarPositionTimeout);
+    }
+
+    toolbarPositionTimeout = setTimeout(() => {
+      const container = document.querySelector(".splitter-container .left-panel");
+      if (container) {
+        const containerWidth = container.offsetWidth;
+
+        container.style.setProperty("--current-panel-width", `${containerWidth}px`);
+        container.style.setProperty("--splitter-position", `${splitterPosition}%`);
+
+        if (containerWidth < 700) {
+          container.classList.add("toolbar-overlap-risk");
+        } else {
+          container.classList.remove("toolbar-overlap-risk");
+        }
+
+        if (containerWidth < 500) {
+          container.classList.add("toolbar-vertical-layout");
+        } else {
+          container.classList.remove("toolbar-vertical-layout");
+        }
+      }
+    }, 50);
+  }
 </script>
 
 <!-- ///////////////////////////////////////////////////////////////////////// -->
@@ -1552,7 +1597,7 @@
     left: 15px;
     z-index: 1000;
   }
-
+  /* --- 신규 기능 추가: 오른쪽 툴바들을 감싸는 컨테이너 스타일 --- */
   .toolbar-right-wrapper {
     position: absolute;
     top: 10px;
@@ -1560,9 +1605,10 @@
     z-index: 1000;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 10px; /* 새 툴바와 기존 줌 툴바 사이의 간격 */
   }
 
+  /* 툴바 디자인 설정*/
   .toolbar-button {
     display: flex;
     align-items: center;
@@ -1866,229 +1912,5 @@
 
   .code-content code {
     color: #333;
-  }
-
-  /* ======================== 반응형 미디어 쿼리 ======================== */
-
-  /* 중간 크기 화면 (768px ~ 1199px) */
-  @media (max-width: 1199px) and (min-width: 768px) {
-    .toolbar-left {
-      left: 10px;
-    }
-
-    .toolbar-right-wrapper {
-      right: 10px;
-    }
-
-    .toolbar-button {
-      width: 45px;
-      height: 40px;
-    }
-
-    .toolbar-group {
-      gap: 8px;
-      padding: 6px 10px;
-    }
-
-    .toolbar-right-wrapper {
-      gap: 8px;
-    }
-  }
-
-  /* 작은 화면 (480px ~ 767px) */
-  @media (max-width: 767px) and (min-width: 480px) {
-    .toolbar-left {
-      top: 10px;
-      left: 5px;
-    }
-
-    .toolbar-right-wrapper {
-      top: 70px;
-      right: 5px;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .toolbar-button {
-      width: 40px;
-      height: 35px;
-    }
-
-    .toolbar-group {
-      gap: 5px;
-      padding: 5px 8px;
-    }
-
-    .zoom-button {
-      width: 20px;
-      height: 20px;
-      font-size: 14px;
-    }
-
-    .zoom-input {
-      width: 35px;
-      font-size: 12px;
-    }
-
-    .websocket-status-box {
-      bottom: 15px;
-      left: 5px;
-      right: 5px;
-      font-size: 12px;
-    }
-
-    .status-text {
-      max-width: none;
-    }
-  }
-
-  /* 매우 작은 화면 (480px 미만) */
-  @media (max-width: 479px) {
-    .toolbar-left {
-      top: 5px;
-      left: 5px;
-      right: 5px;
-      position: fixed;
-      z-index: 1001;
-    }
-
-    .toolbar-right-wrapper {
-      top: 55px;
-      left: 5px;
-      right: 5px;
-      position: fixed;
-      z-index: 1001;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .toolbar-group {
-      width: 100%;
-      justify-content: center;
-      gap: 5px;
-      padding: 5px;
-      overflow-x: auto;
-      scrollbar-width: none;
-      -ms-overflow-style: none;
-    }
-
-    .toolbar-group::-webkit-scrollbar {
-      display: none;
-    }
-
-    .toolbar-button {
-      width: 35px;
-      height: 35px;
-      flex-shrink: 0;
-    }
-
-    .canvas-container {
-      padding-top: 120px;
-    }
-
-    .zoom-button {
-      width: 18px;
-      height: 18px;
-      font-size: 12px;
-    }
-
-    .zoom-input {
-      width: 30px;
-      font-size: 10px;
-      padding: 2px;
-    }
-
-    .bottom-right-controls {
-      bottom: 10px;
-      right: 10px;
-      left: 10px;
-      justify-content: center;
-      gap: 10px;
-    }
-
-    .training-button {
-      padding: 10px 20px;
-      font-size: 16px;
-    }
-
-    .websocket-status-box {
-      bottom: 70px;
-      left: 5px;
-      right: 5px;
-      font-size: 11px;
-    }
-
-    .status-text {
-      flex: 1;
-    }
-  }
-
-  /* 툴바 겹침 방지 */
-  @media (max-width: 1024px) {
-    .toolbar-left {
-      max-width: calc(50% - 20px);
-    }
-
-    .toolbar-right-wrapper {
-      max-width: calc(50% - 20px);
-    }
-  }
-
-  /* 세로 방향 (모바일겸 동적 변경) */
-  @media (orientation: portrait) and (max-width: 767px) {
-    .toolbar-group {
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-  }
-
-  /* 가로 방향 (모바일겸 동적 변경) */
-  @media (orientation: landscape) and (max-height: 500px) {
-    .toolbar-left {
-      top: 5px;
-      left: 5px;
-    }
-
-    .toolbar-right-wrapper {
-      top: 5px;
-      right: 5px;
-    }
-
-    .toolbar-button {
-      width: 35px;
-      height: 30px;
-    }
-
-    .toolbar-group {
-      gap: 3px;
-      padding: 3px 6px;
-    }
-
-    .bottom-right-controls {
-      bottom: 5px;
-      right: 5px;
-    }
-
-    .websocket-status-box {
-      bottom: 5px;
-      left: 5px;
-      font-size: 11px;
-    }
-
-    .training-button {
-      padding: 8px 16px;
-      font-size: 14px;
-    }
-  }
-
-  /* 호버 효과 (마우스 지원 기기만) */
-  @media (hover: hover) {
-    .toolbar-button:hover {
-      background-color: #f0f0f0;
-    }
-
-    .zoom-button:hover {
-      background-color: #f0f0f0;
-    }
   }
 </style>
