@@ -749,6 +749,14 @@
     codeErrors = [];
 
     try {
+      // 데이터셋 블록 연결 확인
+      const orderResult = getTopologicalOrder();
+      if (orderResult.error) {
+        generatedCode = `# ${orderResult.error}`;
+        isLoadingCode = false;
+        return;
+      }
+
       const errors = await checkProjectErrors();
       if (errors.length > 0) {
         const formattedErrors = errors.map((err) => {
@@ -807,7 +815,7 @@
       }
     } catch (error) {
       console.error("Code generation failed:", error);
-      generatedCode = `# 화면에 블록이 없습니다!`;
+      generatedCode = `# 캔버스에 레이어 블록이 없습니다!`;
       codeErrors = [error.message];
     }
     isLoadingCode = false;
