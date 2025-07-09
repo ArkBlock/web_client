@@ -17,6 +17,7 @@
   }
   function logout() {
     // 로그아웃 처리 로직
+    window.location.href = "/test/ui/login";
     showProfileMenu = false;
   }
 
