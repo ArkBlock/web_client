@@ -14,6 +14,7 @@
     X
   } from "@lucide/svelte";
   import NewProjectModal from "$lib/components/NEWProjectModal.svelte";
+  import logoImage from "$lib/assets/images/logo.svg";
 
   let projects = [];
   let showCreateModal = false;
@@ -73,7 +74,7 @@
     <div class="header-left">
       <div class="logo">
         <a href="/test/ui">
-          <img src="/blockLogo.png" alt="로고" />
+          <img src={logoImage} alt="로고" />
         </a>
         <span>ArkBlock</span>
       </div>

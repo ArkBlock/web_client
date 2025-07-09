@@ -2,6 +2,8 @@
   //@ts-nocheck
   import { UserCircle } from "@lucide/svelte";
   import { onMount, onDestroy } from "svelte";
+  import logoImage from "$lib/assets/images/logo.svg";
+
   export let logoText = "Ark-Block";
   export let userEmail;
   export let userName;
@@ -48,7 +50,7 @@
   <div class="header-left">
     <div class="logo">
       <a href="/test/ui">
-        <img src="/blockLogo.png" alt="로고" />
+        <img src={logoImage} alt="로고" />
       </a>
       <span>{logoText}</span>
     </div>

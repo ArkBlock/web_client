@@ -35,9 +35,7 @@
     User,
     PanelsTopLeft,
     UserCog,
-
     Book
-
   } from "@lucide/svelte";
   import { useFormControl } from "formsnap";
 
@@ -94,7 +92,6 @@
   // 회원가입/로그인 관련 변수
   //authUser에는 id, email, username, created_at있음
   export let authUser;
-
 
   // 캔버스에 마우스 이동 이벤트 연결 필요!
   function handleCanvasMouseMoveForPaste(e) {
