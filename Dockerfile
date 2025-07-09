@@ -12,9 +12,12 @@ RUN bun install --frozen-lockfile
 
 COPY ./ ./
 
-RUN --mount=type=secret,id=PUBLIC_APP_BASE,env=PUBLIC_APP_BASE \
-    --mount=type=secret,id=PUBLIC_APP_API_BASE,env=PUBLIC_APP_API_BASE \
-    bun run build
+ARG PUBLIC_APP_BASE
+ENV PUBLIC_APP_BASE=$PUBLIC_APP_BASE
+ARG PUBLIC_APP_API_BASE
+ENV PUBLIC_APP_API_BASE=$PUBLIC_APP_API_BASE
+
+RUN bun run build
 
 
 FROM oven/bun:1.2-distroless AS stage
