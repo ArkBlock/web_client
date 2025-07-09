@@ -2,7 +2,8 @@
   //@ts-nocheck
   import { UserCircle } from "@lucide/svelte";
   import { onMount } from "svelte";
-  export let logoText = "Ark-Block";
+  import HeaderLogo from "./layout/HeaderLogo.svelte";
+
   export let userEmail;
   export let userName;
 
@@ -26,7 +27,8 @@
         return;
       }
       // 필요하다면 클라이언트 상태도 여기서 null 처리
-      showProfileMenu = false;
+      window.location.href = "/test/ui/login";
+    showProfileMenu = false;
       window.location.href = "/test/ui/login";
     } catch (e) {
       alert("로그아웃 요청 실패: " + e.message);
@@ -58,12 +60,7 @@
 
 <header class="top-header">
   <div class="header-left">
-    <div class="logo">
-      <a href="/test/ui">
-        <img src="/blockLogo.png" alt="로고" />
-      </a>
-      <span>{logoText}</span>
-    </div>
+    <HeaderLogo />
   </div>
   <div class="header-right">
     {#if userEmail}
@@ -126,18 +123,6 @@
     display: flex;
     align-items: center;
     gap: 20px;
-  }
-  .logo {
-    display: flex;
-    align-items: center;
-    font-weight: 700;
-    font-size: 25px;
-    color: white;
-    gap: 10px;
-  }
-  .logo img {
-    height: 48px;
-    margin-right: 6px;
   }
   .header-right {
     margin-left: auto;

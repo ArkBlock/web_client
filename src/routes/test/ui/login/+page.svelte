@@ -26,7 +26,7 @@
   };
 
   /**
-   * API 호출 공통 함수 - 에러 처리 개선
+   * API 호출 공통 함수
    */
   async function apiCall(endpoint, options = {}) {
     const url = `/api${endpoint}`;
@@ -198,7 +198,7 @@
 
       // 짧은 지연 후 메인 페이지로 리다이렉트
       setTimeout(() => {
-        window.location.href = "/test";
+        window.location.href = "/test/ui";
       }, 1000);
     } catch (error) {
       console.error("로그인 오류:", error);
@@ -229,7 +229,7 @@
   }
 
   /**
-   * 회원가입 처리 - 에러 처리 개선
+   * 회원가입 처리
    */
   async function handleRegister() {
     if (!validateForm()) return;
