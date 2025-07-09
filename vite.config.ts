@@ -16,6 +16,7 @@ export default defineConfig({
         target: "https://api-dev.bit41.net",
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, ""),
+        ws: true,
 
         // eslint-disable-next-line
         configure(proxy, _options) {

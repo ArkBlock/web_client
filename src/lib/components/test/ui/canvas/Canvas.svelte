@@ -37,7 +37,6 @@
     UserCog
   } from "@lucide/svelte";
   import { useFormControl } from "formsnap";
-  import { PUBLIC_APP_API_BASE } from "$env/static/public";
 
   let blockIdCounter = 0;
   let connectionIdCounter = 0;
@@ -84,9 +83,9 @@
   let codeErrors = [];
   let lastBlocksHash = "";
 
-  const WS_URL = `${PUBLIC_APP_API_BASE.replaceAll("http://", "ws://").replaceAll("https://", "wss://")}/v1/ws/train`;
-  const CODE_PYTHON_URL = `${PUBLIC_APP_API_BASE}/v1/train/code`;
-  const ERROR_PYTHON_URL = `${PUBLIC_APP_API_BASE}/v1/train/error`;
+  const WS_URL = `/api/v1/ws/train`;
+  const CODE_PYTHON_URL = `/api/v1/train/code`;
+  const ERROR_PYTHON_URL = `/api/v1/train/error`;
   const { projectId } = $page.params;
 
   // 회원가입/로그인 관련 변수
