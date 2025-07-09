@@ -48,7 +48,6 @@ deploy:
   script:
     - unset DOCKER_HOST
     - echo "$CI_REGISTRY_PASSWORD" | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
-    - echo "$PUBLIC_APP_API_BASE"
     - docker build -t $IMAGE_TAG -t $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG -t $CI_REGISTRY_IMAGE:latest --build-arg PUBLIC_APP_BASE="$PUBLIC_APP_BASE" --build-arg PUBLIC_APP_API_BASE="$PUBLIC_APP_API_BASE" ./
     - docker push $IMAGE_TAG
     - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
