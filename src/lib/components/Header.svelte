@@ -2,9 +2,8 @@
   //@ts-nocheck
   import { UserCircle } from "@lucide/svelte";
   import { onMount, onDestroy } from "svelte";
-  import logoImage from "$lib/assets/images/logo.svg";
+  import HeaderLogo from "./layout/HeaderLogo.svelte";
 
-  export let logoText = "Ark-Block";
   export let userEmail;
   export let userName;
 
@@ -48,12 +47,7 @@
 
 <header class="top-header">
   <div class="header-left">
-    <div class="logo">
-      <a href="/test/ui">
-        <img src={logoImage} alt="로고" />
-      </a>
-      <span>{logoText}</span>
-    </div>
+    <HeaderLogo />
   </div>
   <div class="header-right">
     <button
@@ -107,18 +101,6 @@
     display: flex;
     align-items: center;
     gap: 20px;
-  }
-  .logo {
-    display: flex;
-    align-items: center;
-    font-weight: 700;
-    font-size: 25px;
-    color: white;
-    gap: 10px;
-  }
-  .logo img {
-    height: 48px;
-    margin-right: 6px;
   }
   .header-right {
     margin-left: auto;
