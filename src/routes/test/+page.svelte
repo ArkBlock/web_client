@@ -1,3 +1,9 @@
+<script lang="ts">
+  import type { PageProps } from "./$types";
+
+  let { data }: PageProps = $props();
+</script>
+
 <h1 class="mb-8 text-3xl">테스트 코드 모음</h1>
 
 <ul>
@@ -17,3 +23,10 @@
     <a class="underline" href="/test/block">SvelteFlow 블록 코딩 UI 관련 테스트</a>
   </li>
 </ul>
+
+<h3 class="text-lg mt-12">현재 로그인 세션:</h3>
+{#if data.authUser}
+  <p class="whitespace-pre-wrap">{JSON.stringify(data.authUser, null, 4)}</p>
+{:else}
+  <p>로그인되지 않았습니다.</p>
+{/if}

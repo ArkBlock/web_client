@@ -442,12 +442,16 @@
   function handleLoginSuccess(event) {
     currentUser = event.detail.user;
     showAuthPage = false; // 로그인 성공 시, 페이지 닫기
+
+    window.location.href = "/test";
     console.log("로그인 성공:", currentUser);
   }
 
   function handleLogoutSuccess() {
     currentUser = null;
     showAuthPage = false;
+
+    window.location.href = "/test";
     console.log("로그아웃 완료");
   }
 

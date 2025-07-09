@@ -6,7 +6,7 @@
   const dispatch = createEventDispatcher();
 
   // CORS 에러 방지를 위한 API URL 설정
-  const API_BASE_URL = "https://api-dev.bit41.net";
+  const API_BASE_URL = "http://dev.bit41.net:3000/api";
 
   // 폼 상태 관리
   let mode = "login";
@@ -126,9 +126,6 @@
           password: formData.password
         })
       });
-
-      // 로그인 후 사용자 정보 조회
-      currentUser = await apiCall("/v1/users/me", { method: "GET" });
 
       dispatch("loginSuccess", { user: currentUser });
       message = "로그인 성공!";
