@@ -170,7 +170,7 @@
   bind:this={blockWrapperElement}
   class="block-wrapper"
   class:selected
-  style="left: {block.x}px; top: {block.y}px; position: absolute;"
+  style="left: {block.x}px; top: {block.y}px; position: absolute; z-index: {selected ? 100 : 1};"
   on:mousedown={handleMouseDown}
   data-block-id={block.id}
   data-type={block.apiData.type}
@@ -380,7 +380,7 @@
     background: white;
     border: 2px solid #2980b9;
     border-radius: 50%;
-    z-index: 10;
+    z-index: 2;
   }
   .input-handle {
     top: -9px;
