@@ -5,7 +5,7 @@
   import Canvas from "$lib/components/test/ui/canvas/Canvas.svelte";
 </script>
 
-<Header logoText="Ark-Block" userEmail="로그인한@사용자명.com" />
+<Header logoText="ArkBlock" userEmail="로그인한@사용자명.com" />
 
 <!-- 헤더가 fixed이므로 padding-top: 60px; 추가 -->
 <div style="display: flex; height: 100vh; padding-top: 60px;">

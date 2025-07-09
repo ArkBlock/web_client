@@ -218,7 +218,7 @@
     font-weight: 700;
     font-size: 25px;
     color: white;
-  } 
+  }
 
   /* 로고사이즈 */
   .logo img {
