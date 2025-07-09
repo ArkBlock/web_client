@@ -72,8 +72,10 @@
   <header class="top-header">
     <div class="header-left">
       <div class="logo">
-        <img src="/blockLogo.png" alt="로고" />
-        <span>프로그램 이름</span>
+        <a href="/test/ui">
+          <img src="/blockLogo.png" alt="로고" />
+        </a>
+        <span>ArkBlock</span>
       </div>
       <div class="user-info">
         <UserCircle size={20} color="white" />
@@ -212,15 +214,15 @@
   .logo {
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-weight: 600;
-    font-size: 18px;
+    gap: 15px;
+    font-weight: 700;
+    font-size: 25px;
     color: white;
   }
 
   /* 로고사이즈 */
   .logo img {
-    height: 80px;
+    height: 50px;
   }
   .user-info {
     display: flex;
