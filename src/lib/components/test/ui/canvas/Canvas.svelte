@@ -129,13 +129,34 @@
           const dy = mouseCanvasY - avgY;
 
           const now = Date.now();
-          const pasted = copiedBlocks.map((b) => ({
-            ...b,
-            id: `block_${now}_${Math.random().toString(36).slice(2, 8)}`,
-            x: b.x + dx,
-            y: b.y + dy
-          }));
+
+          // 1. 새 블록 id 매핑
+          const oldToNewId = {};
+          const pasted = copiedBlocks.map((b) => {
+            const newId = `block_${now}_${Math.random().toString(36).slice(2, 8)}`;
+            oldToNewId[b.id] = newId;
+            return {
+              ...b,
+              id: newId,
+              x: b.x + dx,
+              y: b.y + dy
+            };
+          });
+
+          // 2. 연결선 복붙: copiedBlocks에 포함된 블록끼리만!
+          const allConnections = get(connections); // 기존 연결선 전체
+          const copiedBlockIds = copiedBlocks.map((b) => b.id);
+          const pastedConnections = allConnections
+            .filter((c) => copiedBlockIds.includes(c.from) && copiedBlockIds.includes(c.to))
+            .map((c) => ({
+              id: `conn_${now}_${Math.random().toString(36).slice(2, 8)}`,
+              from: oldToNewId[c.from],
+              to: oldToNewId[c.to]
+            }));
+
+          // 3. 블록/연결선 추가
           blocks.update((bs) => [...bs, ...pasted]);
+          connections.update((cs) => [...cs, ...pastedConnections]);
           selectedBlocks.set(new Set(pasted.map((b) => b.id)));
         }
         e.preventDefault();
