@@ -219,7 +219,7 @@
   }
 
   /**
-   * [신규] 위상 정렬(Topological Sort)을 통해 모델의 실행 순서를 결정하는 함수
+   * 위상 정렬(Topological Sort)을 통해 모델의 실행 순서를 결정하는 함수
    * @returns {{sortedBlocks: object[], oldIdToNewIdMap: Map, newIdToNextIdsMap: Map} | {error: string}}
    */
   function getTopologicalOrder() {
@@ -244,11 +244,11 @@
     if (datasetBlocks.length === 0)
       return {
         error:
-          "모델의 시작점 역할을 하는 데이터셋 블록이 없습니다. 사이드바에서 데이터셋 블록을 추가해주세요."
+          "모델의 시작점 역할을 하는 데이터셋 블록이 없습니다.\n# 사이드바에서 데이터셋 블록을 추가해주세요."
       };
     if (datasetBlocks.length > 1)
       return {
-        error: `모델은 하나의 데이터셋 블록으로 시작해야 합니다. 현재 시작 블록이 ${datasetBlocks.length}개 입니다.`
+        error: `모델은 하나의 데이터셋 블록으로 시작해야 합니다.\n# 현재 시작 블록이 ${datasetBlocks.length}개 입니다.`
       };
 
     const queue = [datasetBlocks[0]];
@@ -297,7 +297,7 @@
   function generateTrainingJSON(showModalOnError = true) {
     if (get(blocks).length === 0) {
       if (showModalOnError) {
-        errorMessages = ["캔버스에 블록이 없습니다."];
+        errorMessages = ["캔버스에 연결된 블록이 없습니다."];
         showErrorModal = true;
       }
       return null;
@@ -736,8 +736,10 @@
         // 수정된 errorCheckData를 전송합니다.
         body: JSON.stringify({ code_lang: "keras", project: errorCheckData })
       });
-      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+      
+      // if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
       const result = await response.json();
+
       return result.errors || [];
     } catch (error) {
       console.error("Error checking project:", error);
@@ -759,6 +761,14 @@
         return;
       }
 
+      // 연결된 블록이 있는지 확인 (데이터셋 포함 최소 2개 이상)
+      if (orderResult.sortedBlocks.length < 2) {
+        generatedCode = "# 테이터셋 블록과 연결된 블록이 없습니다. \n# 데이터셋 블록에 다른 레이어에 연결해주세요.";
+        isLoadingCode = false;
+        return;
+      }
+
+      // 에러 체크 API 호출 
       const errors = await checkProjectErrors();
       if (errors.length > 0) {
         const formattedErrors = errors.map((err) => {
@@ -785,6 +795,7 @@
 
       const projectData = generateTrainingJSON(false);
       if (!projectData) {
+        generatedCode = "# 데이터셋 블록과 연결된 블록이 없습니다.";
         isLoadingCode = false;
         return;
       }
@@ -797,6 +808,14 @@
       if (!codeRequestData.fit) codeRequestData.fit = {};
       codeRequestData.fit.epochs = trainingEpochs;
       codeRequestData.fit.batch_size = trainingBatchSize;
+
+      // API 요청 전 재확인: inputs와 layers가 모두 존재하는지...
+      if (!codeRequestData.inputs || codeRequestData.inputs.length === 0 || 
+          !codeRequestData.layers || codeRequestData.layers.length === 0) {
+        generatedCode = `# 데이터셋 블록과 연결된 블록이 없습니다.\n# 데이터셋 블록에 다른 레이어를 연결해주세요.`;
+        isLoadingCode = false;
+        return;
+      }
 
       const response = await fetch(CODE_PYTHON_URL, {
         method: "POST",
@@ -817,7 +836,7 @@
       }
     } catch (error) {
       console.error("Code generation failed:", error);
-      generatedCode = `# 캔버스에 레이어 블록이 없습니다!`;
+      generatedCode = `# 데이터셋 블록과 연결된 블록이 없습니다!`;
       codeErrors = [error.message];
     }
     isLoadingCode = false;
