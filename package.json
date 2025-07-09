@@ -1,7 +1,13 @@
 {
   "name": "bit41-web",
-  "private": true,
   "version": "0.1.0",
+  "description": "비트 고급 41기 1조 프로젝트의 웹 서버입니다.",
+  "homepage": "https://www.bit41.net",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://gitlab.bit41.net/bit41/web.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite dev",
@@ -49,5 +55,6 @@
     "vite": "^6.2.6",
     "vite-plugin-devtools-json": "^0.2.0",
     "zod": "^3.25.74"
-  }
+  },
+  "private": true
 }
