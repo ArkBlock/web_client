@@ -42,6 +42,7 @@ deploy:
     - docker:28.2.2-dind
   rules:
     - if: $CI_COMMIT_BRANCH == 'main'
+  environment: development
   variables:
     IMAGE_TAG: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA
   script:
