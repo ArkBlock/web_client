@@ -3,8 +3,8 @@
   import { UserCircle } from "@lucide/svelte";
   import { onMount, onDestroy } from "svelte";
   export let logoText = "Ark-Block";
-  export let userEmail = "로그인한@사용자명.com";
-  export let userName = "사용자명";
+  export let userEmail;
+  export let userName;
 
   let showProfileMenu = false;
   $: userInitial = (userName || userEmail || "U").charAt(0).toUpperCase();

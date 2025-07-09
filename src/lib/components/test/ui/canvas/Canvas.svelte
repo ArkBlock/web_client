@@ -1396,7 +1396,7 @@
 
         <!-- 왼쪽 툴바 -->
         <div class="toolbar-group toolbar-left">
-          <!-- <button
+          <button
             class="toolbar-button user-button"
             on:click={() => (showAuthPage = true)}
             title={currentUser
@@ -1407,7 +1407,7 @@
             {#if currentUser}
               <span class="user-indicator"></span>
             {/if}
-          </button> -->
+          </button>
           <button class="toolbar-button" on:click={() => (showHelpModal = true)} title="도움말"
             ><HelpCircle size={30} /></button
           >
@@ -1657,7 +1657,7 @@
   }
 
   /*이 주석은 오른쪽 툴바에 로그인 기능이 있으면 해제하고 아니면 지우셈*/
-  /* .user-button {
+  .user-button {
     position: relative;
     background-color: #fff !important;
     border-color: #bdc3c7 !important;
@@ -1676,7 +1676,7 @@
     background-color: #2ecc71;
     border-radius: 50%;
     border: 2px solid white;
-  } */
+  }
 
   .zoom-button {
     width: 24px;
