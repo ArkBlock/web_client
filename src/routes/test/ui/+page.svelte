@@ -13,6 +13,6 @@
 <div style="display: flex; height: 100vh; padding-top: 60px;">
   <SidebarLeft />
   <div style="flex:1; position:relative;">
-    <Canvas />
+    <Canvas authUser={data.authUser} />
   </div>
 </div>
