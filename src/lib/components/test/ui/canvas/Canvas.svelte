@@ -719,7 +719,7 @@
     if (!projectData) {
       generatedCode = "# 블럭을 배치하세요";
       isLoadingCode = false;
-      return;
+      return [];
     }
 
     // --- 핵심 수정: 에러 체크 요청 시에도 metadata를 제거합니다. ---
