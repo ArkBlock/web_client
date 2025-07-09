@@ -736,7 +736,7 @@
         // 수정된 errorCheckData를 전송합니다.
         body: JSON.stringify({ code_lang: "keras", project: errorCheckData })
       });
-      
+
       // if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
       const result = await response.json();
 
@@ -763,12 +763,13 @@
 
       // 연결된 블록이 있는지 확인 (데이터셋 포함 최소 2개 이상)
       if (orderResult.sortedBlocks.length < 2) {
-        generatedCode = "# 테이터셋 블록과 연결된 블록이 없습니다. \n# 데이터셋 블록에 다른 레이어에 연결해주세요.";
+        generatedCode =
+          "# 테이터셋 블록과 연결된 블록이 없습니다. \n# 데이터셋 블록에 레이어를 연결해주세요.";
         isLoadingCode = false;
         return;
       }
 
-      // 에러 체크 API 호출 
+      // 에러 체크 API 호출
       const errors = await checkProjectErrors();
       if (errors.length > 0) {
         const formattedErrors = errors.map((err) => {
@@ -810,9 +811,14 @@
       codeRequestData.fit.batch_size = trainingBatchSize;
 
       // API 요청 전 재확인: inputs와 layers가 모두 존재하는지...
-      if (!codeRequestData.inputs || codeRequestData.inputs.length === 0 || 
-          !codeRequestData.layers || codeRequestData.layers.length === 0) {
-        generatedCode = `# 데이터셋 블록과 연결된 블록이 없습니다.\n# 데이터셋 블록에 다른 레이어를 연결해주세요.`;
+      if (
+        !codeRequestData.inputs ||
+        codeRequestData.inputs.length === 0 ||
+        !codeRequestData.layers ||
+        codeRequestData.layers.length === 0
+      ) {
+        generatedCode =
+          "# 테이터셋 블록과 연결된 블록이 없습니다. \n# 데이터셋 블록에 레이어를 연결해주세요.";
         isLoadingCode = false;
         return;
       }
