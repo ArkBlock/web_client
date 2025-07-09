@@ -10,11 +10,6 @@
   let showProfileMenu = false;
   $: userInitial = (userName || userEmail || "U").charAt(0).toUpperCase();
 
-  function goToProject() {
-    window.location.href = "/test/ui/choice";
-    showProfileMenu = false;
-  }
-
   // 로그아웃 처리: 서버에 POST 요청 후 성공시에만 이동
   async function logout() {
     try {
@@ -28,7 +23,7 @@
       }
       // 필요하다면 클라이언트 상태도 여기서 null 처리
       window.location.href = "/test/ui/login";
-    showProfileMenu = false;
+      showProfileMenu = false;
       window.location.href = "/test/ui/login";
     } catch (e) {
       alert("로그아웃 요청 실패: " + e.message);
@@ -88,7 +83,7 @@
             </div>
           </div>
           <div class="dropdown-divider"></div>
-          <button class="dropdown-item" type="button" on:click={goToProject}>프로젝트 선택</button>
+          <a class="dropdown-item" href="/test/ui/choice">프로젝트 선택</a>
           <button class="dropdown-item" type="button" on:click={logout}>로그아웃</button>
         </div>
       {/if}
