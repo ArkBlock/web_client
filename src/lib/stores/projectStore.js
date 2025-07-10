@@ -1,0 +1,115 @@
+// src/lib/stores/projectStore.js
+/* eslint-disable */
+//@ts-nocheck
+
+import { writable } from "svelte/store";
+
+// 프로젝트 목록과 현재 프로젝트 상태
+export const projectList = writable([]);
+export const currentProject = writable(null);
+export const projectLoading = writable(false);
+export const projectError = writable(null);
+
+// 프로젝트 목록 불러오기
+export async function fetchProjectList() {
+  projectLoading.set(true);
+  projectError.set(null);
+  try {
+    const res = await fetch("/api/v1/projects", {
+      credentials: "include"
+    });
+    if (!res.ok) throw new Error("프로젝트 목록 불러오기 실패");
+    const list = await res.json();
+    projectList.set(list);
+  } catch (e) {
+    projectError.set(e.message);
+  } finally {
+    projectLoading.set(false);
+  }
+}
+
+// 프로젝트 상세 불러오기
+export async function fetchProjectDetail(id) {
+  projectLoading.set(true);
+  projectError.set(null);
+  try {
+    const res = await fetch(`/api/v1/projects/${id}`, {
+      credentials: "include"
+    });
+    if (!res.ok) throw new Error("프로젝트 불러오기 실패");
+    const data = await res.json();
+    currentProject.set(data);
+    return data;
+  } catch (e) {
+    projectError.set(e.message);
+    return null;
+  } finally {
+    projectLoading.set(false);
+  }
+}
+
+// 프로젝트 생성
+export async function createProject({ name, description, data }) {
+  projectLoading.set(true);
+  projectError.set(null);
+  try {
+    const res = await fetch("/api/v1/projects", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ name, description, data })
+    });
+    if (!res.ok) throw new Error("프로젝트 생성 실패");
+    const created = await res.json();
+    await fetchProjectList();
+    return created;
+  } catch (e) {
+    projectError.set(e.message);
+    return null;
+  } finally {
+    projectLoading.set(false);
+  }
+}
+
+// 프로젝트 수정
+export async function updateProject(id, { name, description, data }) {
+  projectLoading.set(true);
+  projectError.set(null);
+  try {
+    const res = await fetch(`/api/v1/projects/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ name, description, data })
+    });
+    if (!res.ok) throw new Error("프로젝트 수정 실패");
+    const updated = await res.json();
+    await fetchProjectList();
+    return updated;
+  } catch (e) {
+    projectError.set(e.message);
+    return null;
+  } finally {
+    projectLoading.set(false);
+  }
+}
+
+// 프로젝트 삭제
+export async function deleteProject(id) {
+  projectLoading.set(true);
+  projectError.set(null);
+  try {
+    const res = await fetch(`/api/v1/projects/${id}`, {
+      method: "DELETE",
+      credentials: "include"
+    });
+    if (!res.ok) throw new Error("프로젝트 삭제 실패");
+    await fetchProjectList();
+    return true;
+  } catch (e) {
+    projectError.set(e.message);
+    return false;
+  } finally {
+    projectLoading.set(false);
+  }
+}

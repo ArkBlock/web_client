@@ -38,7 +38,21 @@
     UserCog,
     Book
   } from "@lucide/svelte";
+
   import { useFormControl } from "formsnap";
+  import { set } from "zod";
+
+  import {
+    projectList,
+    currentProject,
+    fetchProjectList,
+    fetchProjectDetail,
+    createProject,
+    updateProject,
+    deleteProject
+  } from "$lib/stores/projectStore.js";
+
+  import { convertToServerFormat } from "$lib/utils/projectFormat.js";
 
   let blockIdCounter = 0;
   let connectionIdCounter = 0;
@@ -68,9 +82,23 @@
   let isEpochModalOpen = false;
   let trainingEpochs = 10;
   let trainingBatchSize = 128;
-  let copiedBlocks = []; //복사한거 담아놓을 배열
 
-  let showSaveModal = false; //저장버튼 모달
+  //프로젝트 복사할때 저장할 변수
+  let currentProjectId;
+
+  //복사한거 담아놓을 배열
+  let copiedBlocks = [];
+  // 오류가 있는 블록 ID들 저장용
+  let errorBlockIds = new Set();
+
+  /**
+   * 오류 블록과 관련된 구성 추적 변수
+   * 오류가 발생했을 때의 블록 구성 저장
+   */
+  let errorConfiguration = null;
+
+  //저장버튼 모달
+  let showSaveModal = false;
 
   let mouseCanvasX = 0;
   let mouseCanvasY = 0;
@@ -78,6 +106,13 @@
   $: gridSize = 20 * $canvasView.zoom;
   $: gridPositionX = $canvasView.x % gridSize;
   $: gridPositionY = $canvasView.y % gridSize;
+
+  //블럭이 바뀔때마다 콘솛에찍어서 테스트할라고
+  $: {
+    blocks.subscribe((v) => {
+      console.log("blocks 배열 상태:", v);
+    });
+  }
 
   let splitterPosition = 60;
   let isDraggingSplitter = false;
@@ -104,7 +139,22 @@
     mouseCanvasY = (e.clientY - rect.top - $canvasView.y) / scale;
   }
 
-  onMount(() => {
+  onMount(async () => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const projectId = urlParams.get("project");
+    if (projectId) {
+      const project = await fetchProjectDetail(projectId);
+      if (project && project.data) {
+        blocks.set(restoreBlocksFromServer(project.data));
+        connections.set(restoreConnectionsFromServer(project.data));
+        canvasView.set({
+          x: project.data.metadata?.camera_pos?.[0] ?? 0,
+          y: project.data.metadata?.camera_pos?.[1] ?? 0,
+          zoom: project.data.metadata?.camera_zoom ?? 1
+        });
+      }
+    }
+
     function handleKeyDown(e) {
       // 입력창(또는 contenteditable)에 포커스가 있으면 단축키 동작하지 않음
       const tag = document.activeElement?.tagName;
@@ -164,6 +214,9 @@
           blocks.update((bs) => [...bs, ...pasted]);
           connections.update((cs) => [...cs, ...pastedConnections]);
           selectedBlocks.set(new Set(pasted.map((b) => b.id)));
+
+          // 블록 구성 변겨 체크
+          checkAndClearErrorsOnConfigChange();
         }
         e.preventDefault();
       }
@@ -177,6 +230,9 @@
             conns.filter((c) => !selected.includes(c.from) && !selected.includes(c.to))
           );
           selectedBlocks.set(new Set());
+
+          // 블록 구성 변겨 체크
+          checkAndClearErrorsOnConfigChange();
         }
         e.preventDefault();
       }
@@ -446,6 +502,7 @@
 
   async function startTraining() {
     errorMessages = [];
+    clearErrorHighlights(); // 오류 표시와 구성 정보 모두 초기화
     showErrorModal = false;
     showResultModal = true;
 
@@ -612,15 +669,37 @@
         showErrorModal = true;
         showResultModal = false;
         break;
+
       case "BlockErrorAck": {
         if (data.errors && Array.isArray(data.errors)) {
+          // 오류가 있는 블록 ID들을 수집
+          errorBlockIds = new Set();
+          const orderResult = getTopologicalOrder();
+
           const formatted = data.errors.map((err) => {
+            // 새로운 ID를 원래 블록 ID로 역변환
+            if (err.block_id && orderResult.oldIdToNewIdMap) {
+              for (const [oldId, newId] of orderResult.oldIdToNewIdMap.entries()) {
+                if (newId === err.block_id) {
+                  errorBlockIds.add(oldId);
+                  break;
+                }
+              }
+            }
+
             const errType = (err.type || "").toLowerCase();
             if ((errType === "dimensionerror" || errType === "dimension") && err.data) {
               return `블록 #${err.block_id} 입력/출력 차원 불일치: (출력 ${err.data.output_tensor}, 입력 ${err.data.input_tensor})`;
             }
             return `블록 #${err.block_id} 오류: ${err.message || err.type}`;
           });
+
+          // 오류 발생 시, 블록 구성 저장
+          errorConfiguration = {
+            hash: getCurrentConfigurationHash(),
+            timeStamp: Date.now()
+          };
+
           errorMessages = [...errorMessages, ...formatted];
           showErrorModal = true;
         } else {
@@ -1135,6 +1214,9 @@
           ...list,
           { id: `conn_${Date.now()}`, from: connecting.fromBlockId, to: toBlockId }
         ]);
+
+        // 연결선 추가 시 구성 변경 체크
+        checkAndClearErrorsOnConfigChange();
       }
     }
     connecting = null;
@@ -1212,6 +1294,8 @@
     blocks.set([]);
     connections.set([]);
     selectedBlocks.set(new Set());
+    errorBlockIds = new Set(); // 전체 삭제 시에만 오류 표시도 초기화
+    clearErrorHighlights(); // 오류 표시와 구성 정보 모두 초기화
     errorMessages = [];
     showErrorModal = false;
     showConfirmClearModal = false; // 모달닫음.
@@ -1279,12 +1363,115 @@
       }
     }, 50);
   }
+
+  // 현재 블록 구성의 해시를 생성하는 함수
+  function getCurrentConfigurationHash() {
+    const allBlocks = get(blocks);
+    const allConnections = get(connections);
+
+    // 블록 ID와 연결 정보만으로 구성 해시 생성
+    const blockIds = allBlocks.map((b) => b.id).sort();
+    const connectionPairs = allConnections.map((c) => `${c.from}->${c.to}`).sort();
+
+    return JSON.stringify({
+      blocks: blockIds,
+      connections: connectionPairs
+    });
+  }
+
+  // 블록 구성이 변경되었는지 확인하는 함수
+  function hasConfigurationChanged() {
+    if (!errorConfiguration) return false;
+
+    const currentHash = getCurrentConfigurationHash();
+    return currentHash !== errorConfiguration.hash;
+  }
+
+  // 오류 표시를 지우는 함수
+  function clearErrorHighlights() {
+    errorBlockIds = new Set();
+    errorConfiguration = null;
+  }
+
+  // 블록 구성 변경을 감지하고 오류 표시를 해제하는 함수
+  function checkAndClearErrorsOnConfigChange() {
+    if (errorBlockIds.size > 0 && hasConfigurationChanged()) {
+      clearErrorHighlights();
+    }
+  }
+
+  // 블록 삭제 시 구성 변경 체크 (Block.svelte에서 사용)
+  function deleteBlock() {
+    const blockId = block.id;
+
+    blocks.update((bs) => bs.filter((b) => b.id !== blockId));
+    connections.update((conns) => conns.filter((c) => c.from !== blockId && c.to !== blockId));
+    selectedBlocks.update((s) => {
+      const newSet = new Set(s);
+      newSet.delete(blockId);
+      return newSet;
+    });
+
+    // 블록 구성 변경 체크
+    checkAndClearErrorsOnConfigChange();
+  }
+
+  // 연결선 삭제 시 구성 변경 체크 (ConnectionLine.svelte에서 호출)
+  function handleConnectionDelete(connectionId) {
+    connections.update((list) => list.filter((c) => c.id !== connectionId));
+
+    // 블록 구성 변경 체크
+    checkAndClearErrorsOnConfigChange();
+  }
+
+  async function handleSaveProject(event) {
+    const { name, description } = event.detail;
+    let blockList, connectionList, canvas;
+    blocks.subscribe((v) => (blockList = v))();
+    connections.subscribe((v) => (connectionList = v))();
+    canvasView.subscribe((v) => (canvas = v))();
+
+    const projectData = convertToServerFormat(blockList, connectionList, canvas, name, description);
+
+    if (!currentProjectId) {
+      // 신규 프로젝트 생성
+      const created = await createProject({ name, description, data: projectData });
+      if (created && created.id) currentProjectId = created.id;
+    } else {
+      // 기존 프로젝트 수정
+      await updateProject(currentProjectId, { name, description, data: projectData });
+    }
+    alert("저장되었습니다!");
+    showSaveModal = false;
+  }
+  // 프로젝트 불러오기(선택)
+  async function loadProject(id) {
+    const project = await fetchProjectDetail(id);
+    if (project && project.data) {
+      blocks.set(restoreBlocksFromServer(project.data));
+      connections.set(restoreConnectionsFromServer(project.data));
+      canvasView.set({
+        x: project.data.metadata?.camera_pos?.[0] ?? 0,
+        y: project.data.metadata?.camera_pos?.[1] ?? 0,
+        zoom: project.data.metadata?.camera_zoom ?? 1
+      });
+      currentProjectId = id;
+    }
+  }
+  // 프로젝트 삭제
+  async function handleDeleteProject(id) {
+    if (!confirm("정말 삭제하시겠습니까?")) return;
+    await deleteProject(id);
+    if (currentProjectId === id) currentProjectId = null;
+    alert("삭제되었습니다!");
+  }
+  // 프로젝트 목록 불러오기(처음 진입 시)
 </script>
 
 <!-- ///////////////////////////////////////////////////////////////////////// -->
 
 <div class="canvas-wrapper">
-  <!-- ✅ 모든 모달들과 캔버스를 {:else} 블록 안에 넣기 -->
+  <!-- 모든 모달들과 캔버스를 {:else} 블록 안에 넣기 -->
   {#if showResultModal}
     <ResultModal open={true} bind:liveData={liveTrainingData} on:close={handleModalClose} />
   {/if}
@@ -1310,11 +1497,13 @@
       on:cancel={() => (showConfirmClearModal = false)}
     />
   {/if}
+
+  <!-- 저장 모달 -->
   {#if showSaveModal}
-    <SaveProjectModal on:close={closeSaveModal} />
+    <SaveProjectModal on:close={() => (showSaveModal = false)} on:save={handleSaveProject} />
   {/if}
 
-  <!-- ✅ splitter-container를 {:else} 블록 안으로 이동 -->
+  <!-- splitter-container를 {:else} 블록 안으로 이동 -->
   <div class="splitter-container">
     <div class="left-panel" style="width: {isCodeView ? splitterPosition : 100}%;">
       <div
@@ -1350,6 +1539,9 @@
                 {conn}
                 on:deleteConnection={(e) => {
                   connections.update((list) => list.filter((c) => c.id !== e.detail.id));
+
+                  // 블록 구성 변경 체크
+                  checkAndClearErrorsOnConfigChange();
                 }}
               />
             {/each}
@@ -1368,6 +1560,7 @@
             <Block
               {block}
               selected={$selectedBlocks.has(block.id)}
+              hasError={errorBlockIds.has(block.id)}
               on:startConnection={handleStartConnection}
             />
           {/each}

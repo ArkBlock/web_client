@@ -1,12 +1,19 @@
 <script>
   //@ts-nocheck
-  import { createEventDispatcher } from "svelte";
+  import { createEventDispatcher, onMount } from "svelte";
   import { X } from "@lucide/svelte";
 
   const dispatch = createEventDispatcher();
 
   let projectName = "";
   let projectDescription = "";
+
+  // 입력창에 포커스 자동 설정
+  let nameInput;
+
+  onMount(() => {
+    nameInput?.focus();
+  });
 
   function handleSave() {
     if (!projectName.trim()) {
@@ -25,6 +32,9 @@
 
   function handleKeydown(e) {
     if (e.key === "Escape") handleClose();
+    if (e.key === "Enter" && document.activeElement === nameInput) {
+      handleSave();
+    }
   }
 </script>
 
@@ -41,18 +51,20 @@
   >
     <div class="modal-header">
       <h3>프로젝트 저장</h3>
-      <button class="close-button" on:click={handleClose} title="닫기" type="button"
-        ><X size={24} /></button
-      >
+      <button class="close-button" on:click={handleClose} title="닫기" type="button">
+        <X size={24} />
+      </button>
     </div>
     <div class="modal-body">
       <div class="form-group">
-        <label for="project-name">프로젝트 이름</label>
+        <label for="project-name">프로젝트 이름 <span class="required">*</span></label>
         <input
           id="project-name"
           type="text"
           bind:value={projectName}
           placeholder="예: 나의 AI 프로젝트"
+          bind:this={nameInput}
+          autocomplete="off"
         />
       </div>
       <div class="form-group">
@@ -129,6 +141,12 @@
   .form-group label {
     font-weight: 500;
     font-size: 1.08rem;
+  }
+  .form-group .required {
+    color: #e74c3c;
+    font-size: 1rem;
+    margin-left: 4px;
+    vertical-align: middle;
   }
   .form-group input,
   .form-group textarea {

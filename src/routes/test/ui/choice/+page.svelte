@@ -1,6 +1,5 @@
 <script>
   //@ts-nocheck
-  import { goto } from "$app/navigation";
   import { onMount } from "svelte";
   import {
     FolderPlus,
@@ -15,56 +14,48 @@
   } from "@lucide/svelte";
   import NewProjectModal from "$lib/components/NEWProjectModal.svelte";
   import HeaderLogo from "$lib/components/layout/HeaderLogo.svelte";
+  import {
+    projectList,
+    fetchProjectList,
+    createProject,
+    deleteProject as deleteProjectApi
+  } from "$lib/stores/projectStore.js";
+  import { goto } from "$app/navigation";
 
-  let projects = [];
   let showCreateModal = false;
 
+  // 서버에서 프로젝트 목록 불러오기
   onMount(() => {
-    // 2. 로컬 스토리지에 저장된 프로젝트만 불러오고, 예시 데이터는 생성하지 않습니다.
-    const storedProjects = localStorage.getItem("my-projects");
-    if (storedProjects) {
-      projects = JSON.parse(storedProjects);
-    }
+    fetchProjectList();
   });
 
-  // 3. 프로젝트 삭제 함수를 새로 만듭니다.
-  function deleteProject(projectIdToDelete, event) {
-    // 이벤트 버블링을 막아, 삭제 버튼 클릭 시 프로젝트가 열리는 것을 방지합니다.
-    event.stopPropagation();
-
-    // 사용자에게 삭제 여부를 확인받습니다.
-    if (confirm("프로젝트가 완전히 삭제됩니다.")) {
-      // projects 배열에서 해당 ID를 가진 프로젝트를 제외하고 새 배열을 만듭니다.
-      const updatedProjects = projects.filter((p) => p.id !== projectIdToDelete);
-      projects = updatedProjects;
-
-      // 변경된 프로젝트 목록을 로컬 스토리지에 저장합니다.
-      // 뭐 나중엔 로그인한 정보에 맞춰서 저장되도록 바꿔야함
-      localStorage.setItem("my-projects", JSON.stringify(updatedProjects));
+  // 새 프로젝트 생성
+  async function handleProjectCreate(event) {
+    const { name, description } = event.detail;
+    // 실제 저장할 데이터 구조는 요구사항에 맞게 수정
+    const created = await createProject({
+      name,
+      description,
+      data: {} // 최초 생성 시 빈 데이터, 이후 Canvas에서 저장 시 덮어씀
+    });
+    showCreateModal = false;
+    if (created && created.id) {
+      goto(`/test/ui?project=${created.id}`);
     }
   }
 
-  function handleProjectCreate(event) {
-    const { name, description } = event.detail;
-
-    const newProjectId = `project_${Date.now()}`;
-    const newProject = {
-      id: newProjectId,
-      name: name,
-      description: description,
-      lastModified: new Date().toISOString().split("T")[0]
-    };
-
-    const updatedProjects = [newProject, ...projects];
-    projects = updatedProjects;
-    localStorage.setItem("my-projects", JSON.stringify(updatedProjects));
-
-    showCreateModal = false;
-    goto(`/test/ui?project=${newProjectId}`);
-  }
-
+  // 프로젝트 열기
   function openProject(projectId) {
     goto(`/test/ui?project=${projectId}`);
+  }
+
+  // 프로젝트 삭제
+  async function handleDeleteProject(projectId, event) {
+    event.stopPropagation();
+    if (confirm("프로젝트가 완전히 삭제됩니다. 정말 삭제하시겠습니까?")) {
+      await deleteProjectApi(projectId);
+      // 삭제 후 목록 자동 갱신됨
+    }
   }
 </script>
 
@@ -73,7 +64,6 @@
   <header class="top-header">
     <div class="header-left">
       <HeaderLogo />
-
       <div class="user-info">
         <UserCircle size={20} color="white" />
         <span>로그인한@사용자명.com</span>
@@ -92,33 +82,30 @@
     <aside class="sidebar">
       <nav>
         <ul>
-          <!-- 현재 링크들은 없는 경로니까 나중에 추가되면 경로만 바꿔서 쓰시오 -->
           <li>
             <a href="/test/ui/project" class="nav-item active">
-              <Folder size={30} /><span>프로젝트</span></a
-            >
+              <Folder size={30} /><span>프로젝트</span>
+            </a>
           </li>
-
           <li>
-            <a href="/test/ui/data" class="nav-item"> <Database size={30} /><span>데이터</span></a>
+            <a href="/test/ui/data" class="nav-item">
+              <Database size={30} /><span>데이터</span>
+            </a>
           </li>
-
           <li>
             <a href="/test/ui/status" class="nav-item">
-              <LayoutDashboard size={30} /><span>현황</span></a
-            >
+              <LayoutDashboard size={30} /><span>현황</span>
+            </a>
           </li>
-
           <li>
             <a href="/test/ui/settings" class="nav-item">
-              <Settings size={30} /><span>설정</span></a
-            >
+              <Settings size={30} /><span>설정</span>
+            </a>
           </li>
-
           <li>
             <a href="/test/ui/community" class="nav-item">
-              <MessageSquare size={30} /><span>커뮤니티</span></a
-            >
+              <MessageSquare size={30} /><span>커뮤니티</span>
+            </a>
           </li>
         </ul>
       </nav>
@@ -140,12 +127,12 @@
           <span>새 프로젝트 만들기</span>
         </button>
 
-        <!-- 사용자가 생성한 프로젝트 목록 -->
-        {#each projects as project (project.id)}
+        <!-- 서버에서 불러온 프로젝트 목록 -->
+        {#each $projectList as project (project.id)}
           <div class="project-card-wrapper">
             <button
               class="delete-project-btn"
-              on:click={(e) => deleteProject(project.id, e)}
+              on:click={(e) => handleDeleteProject(project.id, e)}
               title="프로젝트 삭제"
             >
               <X size={16} />
@@ -179,7 +166,6 @@
     --accent-color: #4a67b2;
     --font-family: "Pretendard", "Malgun Gothic", sans-serif;
   }
-
   .page-container {
     display: flex;
     flex-direction: column;
@@ -189,7 +175,6 @@
     font-family: var(--font-family);
     color: var(--text-primary);
   }
-
   .top-header {
     display: flex;
     align-items: center;
@@ -200,13 +185,11 @@
     color: var(--text-light);
     flex-shrink: 0;
   }
-
   .header-left {
     display: flex;
     align-items: center;
     gap: 20px;
   }
-
   .user-info {
     display: flex;
     align-items: center;
@@ -215,7 +198,6 @@
     opacity: 1;
     color: white;
   }
-
   .header-center {
     flex-grow: 1;
     display: flex;
@@ -243,13 +225,11 @@
   .search-bar input:focus {
     outline: none;
   }
-
   .main-layout {
     display: flex;
     flex-grow: 1;
     overflow: hidden;
   }
-
   .sidebar {
     width: 220px;
     background-color: var(--bg-sider);
@@ -282,13 +262,11 @@
     color: var(--accent-color);
     font-weight: 600;
   }
-
   .content-area {
     flex-grow: 1;
     padding: 30px 40px;
     overflow-y: auto;
   }
-
   .content-header {
     display: flex;
     align-items: center;
@@ -302,13 +280,11 @@
     font-weight: 600;
     margin: 0;
   }
-
   .project-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
     gap: 24px;
   }
-
   .project-card {
     display: flex;
     flex-direction: column;
@@ -323,34 +299,28 @@
     color: var(--text-secondary);
     font-size: 15px;
     text-align: center;
-    width: 100%; /* Make button fill the wrapper */
-    height: 100%; /* Make button fill the wrapper */
+    width: 100%;
+    height: 100%;
   }
-
   .project-card:hover {
     border-color: var(--accent-color);
     color: var(--accent-color);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
     transform: translateY(-4px);
   }
-
   .project-card .icon-wrapper {
     margin-bottom: 16px;
   }
-
   .new-project-card {
     border-style: dashed;
   }
-
   .project-name {
     font-weight: 500;
   }
-
   .project-card-wrapper {
     position: relative;
     aspect-ratio: 1 / 1;
   }
-
   .delete-project-btn {
     position: absolute;
     top: 8px;
@@ -369,11 +339,9 @@
     opacity: 0;
     transition: all 0.2s;
   }
-
   .project-card-wrapper:hover .delete-project-btn {
     opacity: 1;
   }
-
   .delete-project-btn:hover {
     background-color: #e74c3c;
     color: white;
