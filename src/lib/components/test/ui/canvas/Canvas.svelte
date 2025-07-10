@@ -217,6 +217,9 @@
 
           // 블록 구성 변겨 체크
           checkAndClearErrorsOnConfigChange();
+
+          // 블록 구성 변겨 체크
+          checkAndClearErrorsOnConfigChange();
         }
         e.preventDefault();
       }
@@ -677,6 +680,16 @@
           const orderResult = getTopologicalOrder();
 
           const formatted = data.errors.map((err) => {
+            // 새로운 ID를 원래 블록 ID로 역변환
+            if (err.block_id && orderResult.oldIdToNewIdMap) {
+              for (const [oldId, newId] of orderResult.oldIdToNewIdMap.entries()) {
+                if (newId === err.block_id) {
+                  errorBlockIds.add(oldId);
+                  break;
+                }
+              }
+            }
+
             // 새로운 ID를 원래 블록 ID로 역변환
             if (err.block_id && orderResult.oldIdToNewIdMap) {
               for (const [oldId, newId] of orderResult.oldIdToNewIdMap.entries()) {
@@ -1217,6 +1230,9 @@
 
         // 연결선 추가 시 구성 변경 체크
         checkAndClearErrorsOnConfigChange();
+
+        // 연결선 추가 시 구성 변경 체크
+        checkAndClearErrorsOnConfigChange();
       }
     }
     connecting = null;
@@ -1294,6 +1310,8 @@
     blocks.set([]);
     connections.set([]);
     selectedBlocks.set(new Set());
+    errorBlockIds = new Set(); // 전체 삭제 시에만 오류 표시도 초기화
+    clearErrorHighlights(); // 오류 표시와 구성 정보 모두 초기화
     errorBlockIds = new Set(); // 전체 삭제 시에만 오류 표시도 초기화
     clearErrorHighlights(); // 오류 표시와 구성 정보 모두 초기화
     errorMessages = [];

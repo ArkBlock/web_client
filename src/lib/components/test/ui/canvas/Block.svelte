@@ -10,6 +10,8 @@
 
   export let block;
   export let selected = false;
+  // 블록 오류 표시
+  export let hasError = false;
   const dispatch = createEventDispatcher();
   let isSettingsOpen = false;
   let blockWrapperElement;
@@ -170,12 +172,13 @@
   bind:this={blockWrapperElement}
   class="block-wrapper"
   class:selected
+  class:hasError
   style="left: {block.x}px; top: {block.y}px; position: absolute; z-index: {selected ? 100 : 1};"
   on:mousedown={handleMouseDown}
   data-block-id={block.id}
   data-type={block.apiData.type}
 >
-  <div class="layer-block block" class:selected style="background: {block.color};">
+  <div class="layer-block block" class:selected class:hasError style="background: {block.color};">
     <div class="block-header">
       <button
         class="settings-btn"
@@ -278,6 +281,21 @@
   .block-wrapper.selected {
     outline: none;
   }
+
+  /* 블록 오류 표시 관련 스타일 */
+  .block-wrapper.hasError {
+    animation: errorPulse 0.8s ease-in-out infinite;
+  }
+  @keyframes errorPulse {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.02);
+    }
+  }
+
   .layer-block {
     position: relative;
     user-select: none;
@@ -304,6 +322,20 @@
       filter 0.08s,
       outline 0.08s,
       box-shadow 0.08s;
+  }
+
+  /* 블록 오류 표시 관련 스타일 */
+  .layer-block.hasError {
+    border: 3px solid #e74c3c !important;
+    border-left-width: 11px !important;
+    border-color: #e74c3c !important;
+    box-shadow:
+      0 0 0 2px #e74c3c,
+      0 0 30px rgba(231, 76, 60, 0.8);
+  }
+  .layer-block.hasError .block-header {
+    background-color: #ffe3e3;
+    border-bottom-color: #e74c3c;
   }
 
   .block-header {
