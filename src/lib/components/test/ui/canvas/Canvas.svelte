@@ -444,20 +444,6 @@
     e.preventDefault();
   }
 
-  // 로그인/로그아웃
-  function handleLoginSuccess(event) {
-    window.location.href = "/test";
-  }
-
-  function handleLogoutSuccess() {
-    window.location.href = "/test";
-    console.log("로그아웃 완료");
-  }
-
-  function handleGuestAccess() {
-    console.log("게스트로 접속");
-  }
-
   async function startTraining() {
     errorMessages = [];
     showErrorModal = false;
@@ -1228,11 +1214,11 @@
     selectedBlocks.set(new Set());
     errorMessages = [];
     showErrorModal = false;
-    showConfirmClearModal = false; // 모달을 닫습니다.
+    showConfirmClearModal = false; // 모달닫음.
   }
 
   function loadCanvas() {
-    alert("파일 불러오기 아직 미구현");
+    alert("파일 불러오기가 필요한가?");
   }
 
   async function showCode() {
@@ -1248,13 +1234,6 @@
     trainingEpochs = event.detail.epochs;
     trainingBatchSize = event.detail.batchSize;
     isEpochModalOpen = false;
-  }
-  function showMyInfo() {
-    alert("내 정보 보기 아직 미구현");
-  }
-
-  function projectSelect() {
-    window.location.href = "/test/ui/choice";
   }
 
   function openSaveModal() {
