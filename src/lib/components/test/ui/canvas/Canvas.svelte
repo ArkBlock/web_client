@@ -17,6 +17,7 @@
   import { selectedBlocks } from "$lib/stores/test/ui/selectedBlocks.js";
   import EpochControlModal from "./EpochControlModal.svelte";
   import ConfirmationModal from "$lib/components/ConfirmationModal.svelte";
+  import SaveProjectModal from "$lib/components/saveProjectModal.svelte";
   import AuthModal from "../../../../../routes/test/ui/login/+page.svelte";
   import {
     AlertTriangle,
@@ -68,6 +69,8 @@
   let trainingEpochs = 10;
   let trainingBatchSize = 128;
   let copiedBlocks = []; //복사한거 담아놓을 배열
+
+  let showSaveModal = false; //저장버튼 모달
 
   let mouseCanvasX = 0;
   let mouseCanvasY = 0;
@@ -1228,10 +1231,6 @@
     showConfirmClearModal = false; // 모달을 닫습니다.
   }
 
-  function saveCanvas() {
-    alert("파일 저장함수 아직 미구현");
-  }
-
   function loadCanvas() {
     alert("파일 불러오기 아직 미구현");
   }
@@ -1256,6 +1255,14 @@
 
   function projectSelect() {
     window.location.href = "/test/ui/choice";
+  }
+
+  function openSaveModal() {
+    showSaveModal = true;
+  }
+
+  function closeSaveModal() {
+    showSaveModal = false;
   }
 
   // 툴바 겹침 방지를 위한 실시간 모니터링
@@ -1323,6 +1330,9 @@
       on:confirm={handleConfirmClear}
       on:cancel={() => (showConfirmClearModal = false)}
     />
+  {/if}
+  {#if showSaveModal}
+    <SaveProjectModal on:close={closeSaveModal} />
   {/if}
 
   <!-- ✅ splitter-container를 {:else} 블록 안으로 이동 -->
@@ -1395,7 +1405,7 @@
         </button>
 
         {#if authUser}
-          <button class="toolbar-button" on:click={saveCanvas} title="저장하기">
+          <button class="toolbar-button" on:click={openSaveModal} title="저장하기">
             <Save size={30} />
           </button>
           <button class="toolbar-button" on:click={loadCanvas} title="불러오기">
