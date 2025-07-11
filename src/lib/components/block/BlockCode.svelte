@@ -10,7 +10,6 @@
     type Node
   } from "@xyflow/svelte";
   import type { Snippet } from "svelte";
-
   import "@xyflow/svelte/dist/style.css";
   import "$lib/assets/styles/svelteflow.css";
 

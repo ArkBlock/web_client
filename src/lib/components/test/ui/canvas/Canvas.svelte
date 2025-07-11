@@ -10,7 +10,7 @@
   import Block from "./Block.svelte";
   import ConnectionLine from "./ConnectionLine.svelte";
   import HelpModal from "./HelpModal.svelte";
-  import ErrorModal from "./ErrorModal.svelte";
+
   import { blocks } from "$lib/stores/test/ui/blocks.js";
   import { canvasView } from "$lib/stores/test/ui/canvasView.js";
   import { connections } from "$lib/stores/test/ui/connections.js";
@@ -77,7 +77,6 @@
   let liveTrainingData = null;
   let showHelpModal = false;
   let errorMessages = [];
-  let showErrorModal = false;
   let showConfirmClearModal = false;
   let isEpochModalOpen = false;
   let trainingEpochs = 10;
@@ -90,6 +89,10 @@
   let copiedBlocks = [];
   // 오류가 있는 블록 ID들 저장용
   let errorBlockIds = new Set();
+  // 에러 라인 관련 변수 추가
+  let codeErrorLines = new Set();
+  // 오류 말풍선 표시 여부
+  let showErrorblocks = false;
 
   /**
    * 오류 블록과 관련된 구성 추적 변수
@@ -360,7 +363,6 @@
     if (get(blocks).length === 0) {
       if (showModalOnError) {
         errorMessages = ["캔버스에 연결된 블록이 없습니다."];
-        showErrorModal = true;
       }
       return null;
     }
@@ -369,7 +371,6 @@
     if (orderResult.error) {
       if (showModalOnError) {
         errorMessages = [orderResult.error];
-        showErrorModal = true;
       }
       return null;
     }
@@ -492,12 +493,8 @@
     debounceCodeUpdate();
   }
 
-  function toggleErrorModal() {
-    showErrorModal = !showErrorModal;
-  }
   function clearErrors() {
     errorMessages = [];
-    showErrorModal = false;
   }
   function handleDragOver(e) {
     e.preventDefault();
@@ -506,7 +503,6 @@
   async function startTraining() {
     errorMessages = [];
     clearErrorHighlights(); // 오류 표시와 구성 정보 모두 초기화
-    showErrorModal = false;
     showResultModal = true;
 
     // 1. 전체 데이터(metadata 포함)를 생성합니다.
@@ -575,7 +571,6 @@
             liveTrainingData = { ...liveTrainingData, status: "error", message: msg };
           apiResponse = "메시지 파싱 오류";
           errorMessages = [...errorMessages, msg];
-          showErrorModal = true;
           showResultModal = false;
           if (socket?.readyState === WebSocket.OPEN) socket.close(1001, "Invalid Data");
         }
@@ -593,7 +588,6 @@
           const msg = `서버 연결이 비정상적으로 끊어졌습니다.`;
           liveTrainingData = { ...liveTrainingData, status: "error", message: msg };
           errorMessages = [...errorMessages, msg];
-          showErrorModal = true;
           // showResultModal = false; // 에러 발생시 결과창은 유지하지 않음
         }
       };
@@ -669,7 +663,6 @@
         if (liveTrainingData)
           liveTrainingData = { ...liveTrainingData, status: "error", message: msg };
         errorMessages = [...errorMessages, data.message];
-        showErrorModal = true;
         showResultModal = false;
         break;
 
@@ -714,10 +707,8 @@
           };
 
           errorMessages = [...errorMessages, ...formatted];
-          showErrorModal = true;
         } else {
           errorMessages = [...errorMessages, "블록 구성 오류가 감지되었습니다."];
-          showErrorModal = true;
         }
         apiResponse = "❌ 블록 구성 오류 발생!";
         showResultModal = false;
@@ -820,10 +811,163 @@
     }
   }
 
+  // 코드 에러 라인 정보 파싱하는 함수
+  function parseCodeErrorLines(errors) {
+    const errorLines = new Set();
+
+    if (!errors || !Array.isArray(errors)) return errorLines;
+
+    errors.forEach((error) => {
+      if (typeof error === "string") {
+        // 문자열에서 라인 번호 추출 (다양한 패턴 지원)
+        const patterns = [
+          /Line (\d+):/i,
+          /line (\d+)/i,
+          /at line (\d+)/i,
+          /라인 (\d+)/i,
+          /줄 (\d+)/i
+        ];
+
+        for (const pattern of patterns) {
+          const match = error.match(pattern);
+          if (match) {
+            errorLines.add(parseInt(match[1], 10));
+            break;
+          }
+        }
+      } else if (typeof error === "object" && error !== null) {
+        // 객체에서 라인 번호 추출
+        if (error.line_number && typeof error.line_number === "number") {
+          errorLines.add(error.line_number);
+        }
+        if (error.line && typeof error.line === "number") {
+          errorLines.add(error.line);
+        }
+        // 추가 필드들도 체크
+        if (error.error_line && typeof error.error_line === "number") {
+          errorLines.add(error.error_line);
+        }
+      }
+    });
+
+    return errorLines;
+  }
+
+  // async function generateCodeFromAPI() {
+
+  //   if (isLoadingCode) return;
+  //   isLoadingCode = true;
+  //   codeErrors = [];
+
+  //   try {
+  //     // 데이터셋 블록 연결 확인
+  //     const orderResult = getTopologicalOrder();
+  //     if (orderResult.error) {
+  //       generatedCode = `# ${orderResult.error}`;
+  //       isLoadingCode = false;
+  //       return;
+  //     }
+
+  //     // 연결된 블록이 있는지 확인 (데이터셋 포함 최소 2개 이상)
+  //     if (orderResult.sortedBlocks.length < 2) {
+  //       generatedCode =
+  //         "# 테이터셋 블록과 연결된 블록이 없습니다. \n# 데이터셋 블록에 레이어를 연결해주세요.";
+  //       isLoadingCode = false;
+  //       return;
+  //     }
+
+  //     // 에러 체크 API 호출
+  //     const errors = await checkProjectErrors();
+  //     if (errors.length > 0) {
+  //       const formattedErrors = errors.map((err) => {
+  //         if (typeof err === "string") return err;
+  //         if (typeof err === "object" && err !== null) {
+  //           const errType = (err.type || "").toLowerCase();
+  //           const blockId = err.block_id !== undefined ? err.block_id : "Unknown";
+  //           if (errType === "dimensionerror" && err.data) {
+  //             return `블록 #${blockId} 블럭아이디 오류: 출력 블럭 [${err.data.output_tensor}] => 입력 블럭 [${err.data.input_tensor}] 불일치`;
+  //           }
+  //           if (err.message)
+  //             return `블록 #${blockId} 오류: ${err.message.replace(/\n/g, " ").trim()}`;
+  //           if (err.type) return `블록 #${blockId} 오류: ${err.type}`;
+  //           return `블록 #${blockId} 오류: ${JSON.stringify(err)}`;
+  //         }
+  //         return String(err);
+  //       });
+
+  //       codeErrors = formattedErrors;
+  //       // 에러 라인 정보 추출
+  //       codeErrorLines = parseCodeErrorLines(errors);
+  //       generatedCode = `# 프로젝트에 오류가 있습니다:\n${formattedErrors.map((err) => `# - ${err}`).join("\n")}\n\n# 오류를 수정한 후 다시 시도해주세요.`;
+  //       isLoadingCode = false;
+  //       return;
+  //     }
+
+  //     const projectData = generateTrainingJSON(false);
+  //     if (!projectData) {
+  //       generatedCode = "# 데이터셋 블록과 연결된 블록이 없습니다.";
+  //       isLoadingCode = false;
+  //       return;
+  //     }
+
+  //     // --- 핵심 수정: 코드 생성 요청 시에도 metadata를 제거합니다. ---
+  //     const codeRequestData = { ...projectData };
+  //     delete codeRequestData.metadata;
+  //     // --------------------------------------------------------
+
+  //     if (!codeRequestData.fit) codeRequestData.fit = {};
+  //     codeRequestData.fit.epochs = trainingEpochs;
+  //     codeRequestData.fit.batch_size = trainingBatchSize;
+
+  //     // API 요청 전 재확인: inputs와 layers가 모두 존재하는지...
+  //     if (
+  //       !codeRequestData.inputs ||
+  //       codeRequestData.inputs.length === 0 ||
+  //       !codeRequestData.layers ||
+  //       codeRequestData.layers.length === 0
+  //     ) {
+  //       generatedCode =
+  //         "# 테이터셋 블록과 연결된 블록이 없습니다. \n# 데이터셋 블록에 레이어를 연결해주세요.";
+  //       isLoadingCode = false;
+  //       return;
+  //     }
+
+  //     const response = await fetch(CODE_PYTHON_URL, {
+  //       method: "POST",
+  //       headers: { "Content-Type": "application/json" },
+  //       // 수정된 codeRequestData를 전송합니다.
+  //       body: JSON.stringify({ code_lang: "keras", project: codeRequestData })
+  //     });
+
+  //     if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+  //     const result = await response.json();
+
+  //     if (result.code) {
+  //       generatedCode = result.code;
+  //       const errors = await checkProjectErrors();
+  //       if (errors.length > 0) {
+  //         codeErrorLines = parseCodeErrorLines(errors);
+  //       }
+  //     } else {
+  //       throw new Error(
+  //         result.message || `코드 생성에 실패했습니다.\n API 응답: ${JSON.stringify(result)}`
+  //       );
+  //     }
+  //   } catch (error) {
+  //     console.error("Code generation failed:", error);
+  //     generatedCode = `# 데이터셋 블록과 연결된 블록이 없습니다!`;
+  //     codeErrors = [error.message];
+  //   }
+  //   isLoadingCode = false;
+  // }
+
+  // 에러 체크 후 코드 생성하는 부분을 수정
+
   async function generateCodeFromAPI() {
     if (isLoadingCode) return;
     isLoadingCode = true;
     codeErrors = [];
+    codeErrorLines = new Set(); // 에러 라인 초기화
 
     try {
       // 데이터셋 블록 연결 확인
@@ -842,31 +986,6 @@
         return;
       }
 
-      // 에러 체크 API 호출
-      const errors = await checkProjectErrors();
-      if (errors.length > 0) {
-        const formattedErrors = errors.map((err) => {
-          if (typeof err === "string") return err;
-          if (typeof err === "object" && err !== null) {
-            const errType = (err.type || "").toLowerCase();
-            const blockId = err.block_id !== undefined ? err.block_id : "Unknown";
-            if (errType === "dimensionerror" && err.data) {
-              return `블록 #${blockId} 블럭아이디 오류: 출력 블럭 [${err.data.output_tensor}] => 입력 블럭 [${err.data.input_tensor}] 불일치`;
-            }
-            if (err.message)
-              return `블록 #${blockId} 오류: ${err.message.replace(/\n/g, " ").trim()}`;
-            if (err.type) return `블록 #${blockId} 오류: ${err.type}`;
-            return `블록 #${blockId} 오류: ${JSON.stringify(err)}`;
-          }
-          return String(err);
-        });
-
-        codeErrors = formattedErrors;
-        generatedCode = `# 프로젝트에 오류가 있습니다:\n${formattedErrors.map((err) => `# - ${err}`).join("\n")}\n\n# 오류를 수정한 후 다시 시도해주세요.`;
-        isLoadingCode = false;
-        return;
-      }
-
       const projectData = generateTrainingJSON(false);
       if (!projectData) {
         generatedCode = "# 데이터셋 블록과 연결된 블록이 없습니다.";
@@ -874,10 +993,9 @@
         return;
       }
 
-      // --- 핵심 수정: 코드 생성 요청 시에도 metadata를 제거합니다. ---
+      // 코드 생성 요청 시에도 metadata를 제거
       const codeRequestData = { ...projectData };
       delete codeRequestData.metadata;
-      // --------------------------------------------------------
 
       if (!codeRequestData.fit) codeRequestData.fit = {};
       codeRequestData.fit.epochs = trainingEpochs;
@@ -896,10 +1014,10 @@
         return;
       }
 
+      // 코드 생성 API 호출
       const response = await fetch(CODE_PYTHON_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        // 수정된 codeRequestData를 전송합니다.
         body: JSON.stringify({ code_lang: "keras", project: codeRequestData })
       });
 
@@ -908,6 +1026,29 @@
 
       if (result.code) {
         generatedCode = result.code;
+
+        // 코드 생성 후 에러 체크하여 에러 라인 표시
+        const errors = await checkProjectErrors();
+        if (errors.length > 0) {
+          codeErrors = errors.map((err) => {
+            if (typeof err === "string") return err;
+            if (typeof err === "object" && err !== null) {
+              const errType = (err.type || "").toLowerCase();
+              const blockId = err.block_id !== undefined ? err.block_id : "Unknown";
+              if (errType === "dimensionerror" && err.data) {
+                return `블록 #${blockId} 블럭아이디 오류: 출력 블럭 [${err.data.output_tensor}] => 입력 블럭 [${err.data.input_tensor}] 불일치`;
+              }
+              if (err.message)
+                return `블록 #${blockId} 오류: ${err.message.replace(/\n/g, " ").trim()}`;
+              if (err.type) return `블록 #${blockId} 오류: ${err.type}`;
+              return `블록 #${blockId} 오류: ${JSON.stringify(err)}`;
+            }
+            return String(err);
+          });
+
+          // 에러 라인 정보 추출하여 하이라이트 표시
+          codeErrorLines = parseCodeErrorLines(errors);
+        }
       } else {
         throw new Error(
           result.message || `코드 생성에 실패했습니다.\n API 응답: ${JSON.stringify(result)}`
@@ -915,7 +1056,7 @@
       }
     } catch (error) {
       console.error("Code generation failed:", error);
-      generatedCode = `# 데이터셋 블록과 연결된 블록이 없습니다!`;
+      generatedCode = `# 코드 생성에 실패했습니다: ${error.message}`;
       codeErrors = [error.message];
     }
     isLoadingCode = false;
@@ -923,6 +1064,7 @@
 
   async function refreshCode() {
     lastBlocksHash = "";
+    codeErrorLines = new Set();
     await generateCodeFromAPI();
   }
 
@@ -1315,7 +1457,6 @@
     errorBlockIds = new Set(); // 전체 삭제 시에만 오류 표시도 초기화
     clearErrorHighlights(); // 오류 표시와 구성 정보 모두 초기화
     errorMessages = [];
-    showErrorModal = false;
     showConfirmClearModal = false; // 모달닫음.
   }
 
@@ -1409,12 +1550,51 @@
   function clearErrorHighlights() {
     errorBlockIds = new Set();
     errorConfiguration = null;
+    // 코드 에러 라인도 초기화
+    codeErrorLines = new Set();
   }
 
   // 블록 구성 변경을 감지하고 오류 표시를 해제하는 함수
   function checkAndClearErrorsOnConfigChange() {
     if (errorBlockIds.size > 0 && hasConfigurationChanged()) {
       clearErrorHighlights();
+    }
+  }
+
+  // 연결선 추가 시 차원 에러를 체크하는 함수
+  async function checkDimensionErrorsOnConnection() {
+    try {
+      const errors = await checkProjectErrors();
+      if (errors.length > 0) {
+        // 차원 에러가 있는 블록 ID들을 수집
+        errorBlockIds = new Set();
+        const orderResult = getTopologicalOrder();
+
+        if (orderResult.oldIdToNewIdMap) {
+          errors.forEach((err) => {
+            if (err.block_id && typeof err.block_id === "number") {
+              // 새로운 ID를 원래 블록 ID로 역변환
+              for (const [oldId, newId] of orderResult.oldIdToNewIdMap.entries()) {
+                if (newId === err.block_id) {
+                  errorBlockIds.add(oldId);
+                  break;
+                }
+              }
+            }
+          });
+        }
+
+        // 오류 발생 시, 블록 구성 저장
+        errorConfiguration = {
+          hash: getCurrentConfigurationHash(),
+          timeStamp: Date.now()
+        };
+      } else {
+        // 에러가 없으면 오류 표시 초기화
+        clearErrorHighlights();
+      }
+    } catch (error) {
+      console.error("차원 에러 체크 실패:", error);
     }
   }
 
@@ -1496,9 +1676,7 @@
   {#if showHelpModal}
     <HelpModal open={showHelpModal} on:close={() => (showHelpModal = false)} />
   {/if}
-  {#if showErrorModal}
-    <ErrorModal messages={errorMessages} on:close={clearErrors} />
-  {/if}
+
   {#if isEpochModalOpen}
     <EpochControlModal
       epochs={trainingEpochs}
@@ -1652,15 +1830,33 @@
 
       <!-- 하단 오른쪽 컨트롤들 -->
       <div class="bottom-right-controls">
-        {#if errorMessages.length > 0}
-          <div
-            role="presentation"
-            class="error-icon-wrapper"
-            on:click={toggleErrorModal}
-            title="오류 발생! 클릭하여 확인하세요."
-          >
-            <AlertTriangle color="white" size={24} />
-            <span class="error-badge">{errorMessages.length}</span>
+        {#if errorBlockIds.size > 0}
+          <div class="error-container">
+            <div
+              role="presentation"
+              class="error-icon-wrapper"
+              on:click={() => (showErrorblocks = !showErrorblocks)}
+              title="차원 에러가 발생했습니다. 클릭하여 자세한 내용을 확인하세요."
+            >
+              <AlertTriangle color="white" size={24} />
+              <span class="error-badge">{errorBlockIds.size}</span>
+            </div>
+
+            {#if showErrorblocks}
+              <div class="error-tooltip">
+                <div class="tooltip-arrow"></div>
+                <div class="tooltip-content">
+                  <h4>차원 에러 발생</h4>
+                  <p>다음 블록들에서 차원 불일치 오류가 발생했습니다:</p>
+                  <ul>
+                    {#each Array.from(errorBlockIds) as blockId}
+                      <li>블록 ID: {blockId}</li>
+                    {/each}
+                  </ul>
+                  <p>블록의 입력/출력 차원을 확인하고 수정해주세요.</p>
+                </div>
+              </div>
+            {/if}
           </div>
         {/if}
         <button class="training-button" on:click={startTraining}> 학습하기 </button>
@@ -1675,65 +1871,61 @@
           <div class="code-header">
             <h3>Generated Python Code</h3>
             <div class="code-header-actions">
-              {#if isLoadingCode}
-                <div class="loading-indicator">
-                  <RefreshCw size={16} class="spinning" />
-                  <span>생성 중...</span>
-                </div>
-              {:else}
-                <button
-                  class="action-button"
-                  on:click={copyCodeSplitter}
-                  title="코드 복사"
-                  disabled={!generatedCode ||
-                    generatedCode.startsWith("# 코드 생성 실패2") ||
-                    generatedCode.startsWith("# 프로젝트에 오류가")}
-                >
-                  <Copy size={16} />
-                </button>
+              <div class="action-buttons-container">
+                {#if isLoadingCode}
+                  <div class="loading-indicator">
+                    <RefreshCw size={16} class="spinning" />
+                    <span class="loading-text">생성 중...</span>
+                  </div>
+                {:else}
+                  <button
+                    class="action-button"
+                    on:click={copyCodeSplitter}
+                    title="코드 복사"
+                    disabled={!generatedCode ||
+                      generatedCode.startsWith("# 코드 생성 실패2") ||
+                      generatedCode.startsWith("# 프로젝트에 오류가")}
+                  >
+                    <Copy size={16} />
+                  </button>
 
-                <button
-                  class="action-button"
-                  on:click={downloadCodeSplitter}
-                  title="코드 다운로드"
-                  disabled={!generatedCode ||
-                    generatedCode.startsWith("# 코드 생성 실패3") ||
-                    generatedCode.startsWith("# 프로젝트에 오류가")}
-                >
-                  <Download size={16} />
-                </button>
+                  <button
+                    class="action-button"
+                    on:click={downloadCodeSplitter}
+                    title="코드 다운로드"
+                    disabled={!generatedCode ||
+                      generatedCode.startsWith("# 코드 생성 실패3") ||
+                      generatedCode.startsWith("# 프로젝트에 오류가")}
+                  >
+                    <Download size={16} />
+                  </button>
 
-                <button
-                  class="refresh-button"
-                  on:click={refreshCode}
-                  title="새로고침"
-                  disabled={isLoadingCode}
-                >
-                  <RefreshCw size={16} />
-                </button>
-              {/if}
+                  <button
+                    class="refresh-button"
+                    on:click={refreshCode}
+                    title="새로고침"
+                    disabled={isLoadingCode}
+                  >
+                    <RefreshCw size={16} />
+                  </button>
+                {/if}
+              </div>
               <button class="close-button" on:click={closeCodeView} title="코드뷰 닫기">
                 <X size={20} />
               </button>
             </div>
           </div>
 
-          <!-- {#if codeErrors.length > 0}
-              <div class="code-errors">
-                <div class="error-header">
-                  <AlertTriangle size={16} />
-                  <span>코드 생성 오류</span>
-                </div>
-                <ul>
-                  {#each codeErrors as error}
-                    <li>{error}</li>
-                  {/each}
-                </ul>
-              </div>
-            {/if} -->
-
+          <!-- 라인별 에러 표시 적용 -->
           <div class="code-content">
-            <pre><code>{generatedCode}</code></pre>
+            <div class="code-container">
+              {#each generatedCode.split("\n") as line, index}
+                <div class="code-line" class:error-line={codeErrorLines.has(index + 1)}>
+                  <span class="line-number">{index + 1}</span>
+                  <span class="line-content">{line}</span>
+                </div>
+              {/each}
+            </div>
           </div>
         </div>
       </div>
@@ -1917,39 +2109,6 @@
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
     background: linear-gradient(45deg, #4ea8e1, #3498db);
   }
-  .error-icon-wrapper {
-    position: relative;
-    width: 48px;
-    height: 48px;
-    background-color: #e74c3c;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    box-shadow: 0 4px 12px rgba(231, 76, 60, 0.4);
-    transition: all 0.2s ease;
-  }
-  .error-icon-wrapper:hover {
-    transform: translateY(-2px) scale(1.05);
-    box-shadow: 0 6px 16px rgba(231, 76, 60, 0.5);
-  }
-  .error-badge {
-    position: absolute;
-    top: -2px;
-    right: -2px;
-    background-color: #c0392b;
-    color: white;
-    border-radius: 50%;
-    width: 20px;
-    height: 20px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 12px;
-    font-weight: bold;
-    border: 2px solid white;
-  }
 
   /* 스플리터 관련 CSS 스타일 */
   .splitter-container {
@@ -2012,16 +2171,31 @@
     gap: 8px;
   }
 
-  .loading-indicator {
+  .action-buttons-container {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
+    width: 120px;
+    height: 50px;
+    min-width: 120px;
+  }
+
+  .loading-indicator {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
     color: #666;
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .loading-indicator :global(.spinning) {
     animation: spin 1s linear infinite;
+  }
+
+  .loading-text {
+    flex: 1;
+    text-align: left;
   }
 
   @keyframes spin {
@@ -2083,20 +2257,208 @@
     padding: 20px;
   }
 
-  .code-content pre {
-    margin: 0;
-    white-space: pre-wrap;
-    word-wrap: break-word;
-    font-family: "Monaco", "Menlo", "Ubuntu Mono", monospace;
-    font-size: 14px;
-    line-height: 1.5;
+  /* 파이썬 코드보기 기능 에러 라인 디자인 */
+  .code-content {
+    flex: 1;
+    overflow: auto;
+    padding: 0;
     background-color: #f8f9fa;
-    padding: 20px;
-    border-radius: 8px;
-    border: 1px solid #e0e0e0;
   }
 
-  .code-content code {
+  .code-container {
+    font-size: 15px;
+    line-height: 1.5;
+    background-color: #f8f9fa;
+    border: 1px solid #d3d3d3;
+    margin: 20px;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .code-line {
+    display: flex;
+    align-items: center;
+    min-height: 21px;
+    padding: 0;
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #f0f0f0;
+    transition: background-color 0.2s;
+  }
+
+  .code-line:hover {
+    background-color: #f8f9fa;
+  }
+
+  .code-line.error-line {
+    background-color: #fff5f5;
+    border-bottom: 2px solid #dc3545;
+    box-shadow: inset 0 -2px 0 #dc3545;
+  }
+
+  .code-line.error-line .line-content {
+    color: #dc3545;
+    font-weight: 500;
+  }
+
+  .line-number {
+    display: inline-block;
+    width: 50px;
+    text-align: right;
+    padding: 2px 12px;
+    color: #6c757d;
+    background-color: #f8f9fa;
+    border-right: 1px solid #e0e0e0;
+    user-select: none;
+    font-size: 12px;
+  }
+
+  .error-line .line-number {
+    background-color: #f8d7da;
+    color: #721c24;
+  }
+
+  .line-content {
+    flex: 1;
+    padding: 2px 16px;
+    white-space: pre-wrap;
+    word-wrap: break-word;
     color: #333;
+  }
+
+  .training-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+    background: linear-gradient(45deg, #4ea8e1, #3498db);
+  }
+
+  .error-icon-wrapper {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    background-color: #e74c3c;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(231, 76, 60, 0.4);
+    transition: all 0.2s ease;
+  }
+  .error-icon-wrapper:hover {
+    transform: translateY(-2px) scale(1.05);
+    box-shadow: 0 6px 16px rgba(231, 76, 60, 0.5);
+  }
+  .error-badge {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    background-color: #c0392b;
+    color: white;
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: bold;
+    border: 2px solid white;
+  }
+
+  .error-badge {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    background-color: #c0392b;
+    color: white;
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: bold;
+    border: 2px solid white;
+  }
+
+  .error-container {
+    position: relative;
+  }
+
+  .error-tooltip {
+    position: absolute;
+    bottom: 60px;
+    right: 0;
+    width: 300px;
+    background: white;
+    border: 1px solid #e74c3c;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    z-index: 1001;
+    animation: tooltipFadeIn 0.2s ease-out;
+  }
+
+  .tooltip-arrow {
+    position: absolute;
+    bottom: -8px;
+    right: 20px;
+    width: 0;
+    height: 0;
+    border-left: 8px solid transparent;
+    border-right: 8px solid transparent;
+    border-top: 8px solid white;
+  }
+
+  .tooltip-arrow::before {
+    content: "";
+    position: absolute;
+    bottom: 1px;
+    right: -8px;
+    width: 0;
+    height: 0;
+    border-left: 8px solid transparent;
+    border-right: 8px solid transparent;
+    border-top: 8px solid #e74c3c;
+  }
+
+  .tooltip-content {
+    padding: 16px;
+  }
+
+  .tooltip-content h4 {
+    margin: 0 0 8px 0;
+    color: #e74c3c;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .tooltip-content p {
+    margin: 0 0 8px 0;
+    font-size: 12px;
+    color: #333;
+    line-height: 1.4;
+  }
+
+  .tooltip-content ul {
+    margin: 8px 0;
+    padding-left: 16px;
+  }
+
+  .tooltip-content li {
+    font-size: 12px;
+    color: #666;
+    margin-bottom: 4px;
+  }
+
+  @keyframes tooltipFadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 </style>
