@@ -74,6 +74,8 @@
   let errorBlockIds = new Set();
   // 에러 라인 관련 변수 추가
   let codeErrorLines = new Set();
+  // 오류 말풍선 표시 여부
+  let showErrorblocks = false;
 
   /**
    * 오류 블록과 관련된 구성 추적 변수
@@ -1724,13 +1726,32 @@
       <!-- 하단 오른쪽 컨트롤들 -->
       <div class="bottom-right-controls">
         {#if errorBlockIds.size > 0}
-          <div
-            role="presentation"
-            class="error-icon-wrapper"
-            title="차원 에러가 발생했습니다. 블록을 확인해주세요."
-          >
-            <AlertTriangle color="white" size={24} />
-            <span class="error-badge">{errorBlockIds.size}</span>
+          <div class="error-container">
+            <div
+              role="presentation"
+              class="error-icon-wrapper"
+              on:click={() => showErrorblocks = !showErrorblocks}
+              title="차원 에러가 발생했습니다. 클릭하여 자세한 내용을 확인하세요."
+            >
+              <AlertTriangle color="white" size={24} />
+              <span class="error-badge">{errorBlockIds.size}</span>
+            </div>
+            
+            {#if showErrorblocks}
+              <div class="error-tooltip">
+                <div class="tooltip-arrow"></div>
+                <div class="tooltip-content">
+                  <h4>차원 에러 발생</h4>
+                  <p>다음 블록들에서 차원 불일치 오류가 발생했습니다:</p>
+                  <ul>
+                    {#each Array.from(errorBlockIds) as blockId}
+                      <li>블록 ID: {blockId}</li>
+                    {/each}
+                  </ul>
+                  <p>블록의 입력/출력 차원을 확인하고 수정해주세요.</p>
+                </div>
+              </div>
+            {/if}
           </div>
         {/if}
         <button class="training-button" on:click={startTraining}> 학습하기 </button>
@@ -1745,62 +1766,50 @@
           <div class="code-header">
             <h3>Generated Python Code</h3>
             <div class="code-header-actions">
-              {#if isLoadingCode}
-                <div class="loading-indicator">
-                  <RefreshCw size={16} class="spinning" />
-                  <span>생성 중...</span>
-                </div>
-              {:else}
-                <button
-                  class="action-button"
-                  on:click={copyCodeSplitter}
-                  title="코드 복사"
-                  disabled={!generatedCode ||
-                    generatedCode.startsWith("# 코드 생성 실패2") ||
-                    generatedCode.startsWith("# 프로젝트에 오류가")}
-                >
-                  <Copy size={16} />
-                </button>
+              <div class="action-buttons-container">
+                {#if isLoadingCode}
+                  <div class="loading-indicator">
+                    <RefreshCw size={16} class="spinning" />
+                    <span class="loading-text">생성 중...</span>
+                  </div>
+                {:else} 
+                  <button
+                    class="action-button"
+                    on:click={copyCodeSplitter}
+                    title="코드 복사"
+                    disabled={!generatedCode ||
+                      generatedCode.startsWith("# 코드 생성 실패2") ||
+                      generatedCode.startsWith("# 프로젝트에 오류가")}
+                  >
+                    <Copy size={16} />
+                  </button>
 
-                <button
-                  class="action-button"
-                  on:click={downloadCodeSplitter}
-                  title="코드 다운로드"
-                  disabled={!generatedCode ||
-                    generatedCode.startsWith("# 코드 생성 실패3") ||
-                    generatedCode.startsWith("# 프로젝트에 오류가")}
-                >
-                  <Download size={16} />
-                </button>
+                  <button
+                    class="action-button"
+                    on:click={downloadCodeSplitter}
+                    title="코드 다운로드"
+                    disabled={!generatedCode ||
+                      generatedCode.startsWith("# 코드 생성 실패3") ||
+                      generatedCode.startsWith("# 프로젝트에 오류가")}
+                  >
+                    <Download size={16} />
+                  </button>
 
-                <button
-                  class="refresh-button"
-                  on:click={refreshCode}
-                  title="새로고침"
-                  disabled={isLoadingCode}
-                >
-                  <RefreshCw size={16} />
-                </button>
-              {/if}
+                  <button
+                    class="refresh-button"
+                    on:click={refreshCode}
+                    title="새로고침"
+                    disabled={isLoadingCode}
+                  >
+                    <RefreshCw size={16} />
+                  </button>
+                {/if} 
+              </div>
               <button class="close-button" on:click={closeCodeView} title="코드뷰 닫기">
                 <X size={20} />
               </button>
             </div>
           </div>
-
-          <!-- {#if codeErrors.length > 0}
-              <div class="code-errors">
-                <div class="error-header">
-                  <AlertTriangle size={16} />
-                  <span>코드 생성 오류</span>
-                </div>
-                <ul>
-                  {#each codeErrors as error}
-                    <li>{error}</li>
-                  {/each}
-                </ul>
-              </div>
-            {/if} -->
 
           <!-- 라인별 에러 표시 적용 -->
           <div class="code-content">
@@ -2057,16 +2066,31 @@
     gap: 8px;
   }
 
-  .loading-indicator {
+  .action-buttons-container {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
+    width: 120px;
+    height: 50px;
+    min-width: 120px;
+  }
+
+  .loading-indicator {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
     color: #666;
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .loading-indicator :global(.spinning) {
     animation: spin 1s linear infinite;
+  }
+
+  .loading-text {
+    flex: 1;
+    text-align: left;
   }
 
   @keyframes spin {
@@ -2128,23 +2152,6 @@
     padding: 20px;
   }
 
-  /* .code-content pre {
-    margin: 0;
-    white-space: pre-wrap;
-    word-wrap: break-word;
-    font-family: "Monaco", "Menlo", "Ubuntu Mono", monospace;
-    font-size: 14px;
-    line-height: 1.5;
-    background-color: #f8f9fa;
-    padding: 20px;
-    border-radius: 8px;
-    border: 1px solid #e0e0e0;
-  }
-
-  .code-content code {
-    color: #333;
-  }  */
-
   /* 파이썬 코드보기 기능 에러 라인 디자인 */
   .code-content {
     flex: 1;
@@ -2168,7 +2175,7 @@
     align-items: center;
     min-height: 21px;
     padding: 0;
-    background-color: white;
+    background-color: #f8f9fa;
     border-bottom: 1px solid #f0f0f0;
     transition: background-color 0.2s;
   }
@@ -2251,5 +2258,102 @@
     font-size: 12px;
     font-weight: bold;
     border: 2px solid white;
+  }
+
+  .error-badge {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    background-color: #c0392b;
+    color: white;
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: bold;
+    border: 2px solid white;
+  }
+
+  .error-container {
+    position: relative;
+  }
+
+  .error-tooltip {
+    position: absolute;
+    bottom: 60px;
+    right: 0;
+    width: 300px;
+    background: white;
+    border: 1px solid #e74c3c;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    z-index: 1001;
+    animation: tooltipFadeIn 0.2s ease-out;
+  }
+
+  .tooltip-arrow {
+    position: absolute;
+    bottom: -8px;
+    right: 20px;
+    width: 0;
+    height: 0;
+    border-left: 8px solid transparent;
+    border-right: 8px solid transparent;
+    border-top: 8px solid white;
+  }
+
+  .tooltip-arrow::before {
+    content: '';
+    position: absolute;
+    bottom: 1px;
+    right: -8px;
+    width: 0;
+    height: 0;
+    border-left: 8px solid transparent;
+    border-right: 8px solid transparent;
+    border-top: 8px solid #e74c3c;
+  }
+
+  .tooltip-content {
+    padding: 16px;
+  }
+
+  .tooltip-content h4 {
+    margin: 0 0 8px 0;
+    color: #e74c3c;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .tooltip-content p {
+    margin: 0 0 8px 0;
+    font-size: 12px;
+    color: #333;
+    line-height: 1.4;
+  }
+
+  .tooltip-content ul {
+    margin: 8px 0;
+    padding-left: 16px;
+  }
+
+  .tooltip-content li {
+    font-size: 12px;
+    color: #666;
+    margin-bottom: 4px;
+  }
+
+  @keyframes tooltipFadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 </style>
