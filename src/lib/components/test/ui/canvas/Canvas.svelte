@@ -503,7 +503,6 @@
   async function startTraining() {
     errorMessages = [];
     clearErrorHighlights(); // 오류 표시와 구성 정보 모두 초기화
-    showResultModal = true;
 
     // 1. 전체 데이터(metadata 포함)를 생성합니다.
     const fullProjectData = generateTrainingJSON();
@@ -530,6 +529,8 @@
       isComplete: false,
       total_epochs: trainingEpochs
     };
+
+    // showResultModal = true; // ❌ 여기서 모달을 열지 않는다
 
     try {
       await connectWebSocket();
@@ -1664,6 +1665,17 @@
     alert("삭제되었습니다!");
   }
   // 프로젝트 목록 불러오기(처음 진입 시)
+
+  // --- 1. Helper: Map blockId to block info for error display ---
+  $: errorBlockInfoList = Array.from(errorBlockIds).map((blockId) => {
+    const block = get(blocks).find((b) => b.id === blockId);
+    if (!block) return { id: blockId, title: blockId, type: "" };
+    return {
+      id: block.id,
+      title: block.title || block.id,
+      type: block.apiData?.type || ""
+    };
+  });
 </script>
 
 <!-- ///////////////////////////////////////////////////////////////////////// -->
@@ -1849,8 +1861,12 @@
                   <h4>차원 에러 발생</h4>
                   <p>다음 블록들에서 차원 불일치 오류가 발생했습니다:</p>
                   <ul>
-                    {#each Array.from(errorBlockIds) as blockId}
-                      <li>블록 ID: {blockId}</li>
+                    {#each errorBlockInfoList as info}
+                      <li>
+                        <strong>{info.title}</strong>
+                        <span style="color: #888; font-size: 0.95em;">({info.type})</span>
+                        <span style="color: #bbb; font-size: 0.9em;">[{info.id}]</span>
+                      </li>
                     {/each}
                   </ul>
                   <p>블록의 입력/출력 차원을 확인하고 수정해주세요.</p>
