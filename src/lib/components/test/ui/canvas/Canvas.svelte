@@ -1730,13 +1730,13 @@
             <div
               role="presentation"
               class="error-icon-wrapper"
-              on:click={() => showErrorblocks = !showErrorblocks}
+              on:click={() => (showErrorblocks = !showErrorblocks)}
               title="차원 에러가 발생했습니다. 클릭하여 자세한 내용을 확인하세요."
             >
               <AlertTriangle color="white" size={24} />
               <span class="error-badge">{errorBlockIds.size}</span>
             </div>
-            
+
             {#if showErrorblocks}
               <div class="error-tooltip">
                 <div class="tooltip-arrow"></div>
@@ -1772,7 +1772,7 @@
                     <RefreshCw size={16} class="spinning" />
                     <span class="loading-text">생성 중...</span>
                   </div>
-                {:else} 
+                {:else}
                   <button
                     class="action-button"
                     on:click={copyCodeSplitter}
@@ -1803,7 +1803,7 @@
                   >
                     <RefreshCw size={16} />
                   </button>
-                {/if} 
+                {/if}
               </div>
               <button class="close-button" on:click={closeCodeView} title="코드뷰 닫기">
                 <X size={20} />
@@ -2306,7 +2306,7 @@
   }
 
   .tooltip-arrow::before {
-    content: '';
+    content: "";
     position: absolute;
     bottom: 1px;
     right: -8px;
