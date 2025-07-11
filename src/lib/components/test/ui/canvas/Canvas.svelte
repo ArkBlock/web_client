@@ -10,7 +10,7 @@
   import Block from "./Block.svelte";
   import ConnectionLine from "./ConnectionLine.svelte";
   import HelpModal from "./HelpModal.svelte";
-  import ErrorModal from "./ErrorModal.svelte";
+
   import { blocks } from "$lib/stores/test/ui/blocks.js";
   import { canvasView } from "$lib/stores/test/ui/canvasView.js";
   import { connections } from "$lib/stores/test/ui/connections.js";
@@ -64,7 +64,6 @@
   let liveTrainingData = null;
   let showHelpModal = false;
   let errorMessages = [];
-  let showErrorModal = false;
   let showConfirmClearModal = false;
   let isEpochModalOpen = false;
   let trainingEpochs = 10;
@@ -317,7 +316,6 @@
     if (get(blocks).length === 0) {
       if (showModalOnError) {
         errorMessages = ["캔버스에 연결된 블록이 없습니다."];
-        showErrorModal = true;
       }
       return null;
     }
@@ -326,7 +324,6 @@
     if (orderResult.error) {
       if (showModalOnError) {
         errorMessages = [orderResult.error];
-        showErrorModal = true;
       }
       return null;
     }
@@ -449,12 +446,8 @@
     debounceCodeUpdate();
   }
 
-  function toggleErrorModal() {
-    showErrorModal = !showErrorModal;
-  }
   function clearErrors() {
     errorMessages = [];
-    showErrorModal = false;
   }
   function handleDragOver(e) {
     e.preventDefault();
@@ -463,7 +456,6 @@
   async function startTraining() {
     errorMessages = [];
     clearErrorHighlights(); // 오류 표시와 구성 정보 모두 초기화
-    showErrorModal = false;
     showResultModal = true;
 
     // 1. 전체 데이터(metadata 포함)를 생성합니다.
@@ -532,7 +524,6 @@
             liveTrainingData = { ...liveTrainingData, status: "error", message: msg };
           apiResponse = "메시지 파싱 오류";
           errorMessages = [...errorMessages, msg];
-          showErrorModal = true;
           showResultModal = false;
           if (socket?.readyState === WebSocket.OPEN) socket.close(1001, "Invalid Data");
         }
@@ -550,7 +541,6 @@
           const msg = `서버 연결이 비정상적으로 끊어졌습니다.`;
           liveTrainingData = { ...liveTrainingData, status: "error", message: msg };
           errorMessages = [...errorMessages, msg];
-          showErrorModal = true;
           // showResultModal = false; // 에러 발생시 결과창은 유지하지 않음
         }
       };
@@ -626,7 +616,6 @@
         if (liveTrainingData)
           liveTrainingData = { ...liveTrainingData, status: "error", message: msg };
         errorMessages = [...errorMessages, data.message];
-        showErrorModal = true;
         showResultModal = false;
         break;
 
@@ -661,10 +650,8 @@
           };
 
           errorMessages = [...errorMessages, ...formatted];
-          showErrorModal = true;
         } else {
           errorMessages = [...errorMessages, "블록 구성 오류가 감지되었습니다."];
-          showErrorModal = true;
         }
         apiResponse = "❌ 블록 구성 오류 발생!";
         showResultModal = false;
@@ -1326,8 +1313,8 @@
           { id: `conn_${Date.now()}`, from: connecting.fromBlockId, to: toBlockId }
         ]);
 
-        // 연결선 추가 시 구성 변경 체크
-        checkAndClearErrorsOnConfigChange();
+        // 연결선 추가 시 차원 에러 체크
+        checkDimensionErrorsOnConnection();
       }
     }
     connecting = null;
@@ -1408,7 +1395,6 @@
     errorBlockIds = new Set(); // 전체 삭제 시에만 오류 표시도 초기화
     clearErrorHighlights(); // 오류 표시와 구성 정보 모두 초기화
     errorMessages = [];
-    showErrorModal = false;
     showConfirmClearModal = false; // 모달닫음.
   }
 
@@ -1513,6 +1499,43 @@
     }
   }
 
+  // 연결선 추가 시 차원 에러를 체크하는 함수
+  async function checkDimensionErrorsOnConnection() {
+    try {
+      const errors = await checkProjectErrors();
+      if (errors.length > 0) {
+        // 차원 에러가 있는 블록 ID들을 수집
+        errorBlockIds = new Set();
+        const orderResult = getTopologicalOrder();
+
+        if (orderResult.oldIdToNewIdMap) {
+          errors.forEach((err) => {
+            if (err.block_id && typeof err.block_id === "number") {
+              // 새로운 ID를 원래 블록 ID로 역변환
+              for (const [oldId, newId] of orderResult.oldIdToNewIdMap.entries()) {
+                if (newId === err.block_id) {
+                  errorBlockIds.add(oldId);
+                  break;
+                }
+              }
+            }
+          });
+        }
+
+        // 오류 발생 시, 블록 구성 저장
+        errorConfiguration = {
+          hash: getCurrentConfigurationHash(),
+          timeStamp: Date.now()
+        };
+      } else {
+        // 에러가 없으면 오류 표시 초기화
+        clearErrorHighlights();
+      }
+    } catch (error) {
+      console.error("차원 에러 체크 실패:", error);
+    }
+  }
+
   // 블록 삭제 시 구성 변경 체크 (Block.svelte에서 사용)
   function deleteBlock() {
     const blockId = block.id;
@@ -1548,9 +1571,7 @@
   {#if showHelpModal}
     <HelpModal open={showHelpModal} on:close={() => (showHelpModal = false)} />
   {/if}
-  {#if showErrorModal}
-    <ErrorModal messages={errorMessages} on:close={clearErrors} />
-  {/if}
+
   {#if isEpochModalOpen}
     <EpochControlModal
       epochs={trainingEpochs}
@@ -1702,15 +1723,14 @@
 
       <!-- 하단 오른쪽 컨트롤들 -->
       <div class="bottom-right-controls">
-        {#if errorMessages.length > 0}
+        {#if errorBlockIds.size > 0}
           <div
             role="presentation"
             class="error-icon-wrapper"
-            on:click={toggleErrorModal}
-            title="오류 발생! 클릭하여 확인하세요."
+            title="차원 에러가 발생했습니다. 블록을 확인해주세요."
           >
             <AlertTriangle color="white" size={24} />
-            <span class="error-badge">{errorMessages.length}</span>
+            <span class="error-badge">{errorBlockIds.size}</span>
           </div>
         {/if}
         <button class="training-button" on:click={startTraining}> 학습하기 </button>
@@ -1975,39 +1995,6 @@
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
     background: linear-gradient(45deg, #4ea8e1, #3498db);
   }
-  .error-icon-wrapper {
-    position: relative;
-    width: 48px;
-    height: 48px;
-    background-color: #e74c3c;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    box-shadow: 0 4px 12px rgba(231, 76, 60, 0.4);
-    transition: all 0.2s ease;
-  }
-  .error-icon-wrapper:hover {
-    transform: translateY(-2px) scale(1.05);
-    box-shadow: 0 6px 16px rgba(231, 76, 60, 0.5);
-  }
-  .error-badge {
-    position: absolute;
-    top: -2px;
-    right: -2px;
-    background-color: #c0392b;
-    color: white;
-    border-radius: 50%;
-    width: 20px;
-    height: 20px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 12px;
-    font-weight: bold;
-    border: 2px solid white;
-  }
 
   /* 스플리터 관련 CSS 스타일 */
   .splitter-container {
@@ -2224,5 +2211,45 @@
     white-space: pre-wrap;
     word-wrap: break-word;
     color: #333;
+  }
+
+  .training-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+    background: linear-gradient(45deg, #4ea8e1, #3498db);
+  }
+
+  .error-icon-wrapper {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    background-color: #e74c3c;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(231, 76, 60, 0.4);
+    transition: all 0.2s ease;
+  }
+  .error-icon-wrapper:hover {
+    transform: translateY(-2px) scale(1.05);
+    box-shadow: 0 6px 16px rgba(231, 76, 60, 0.5);
+  }
+  .error-badge {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    background-color: #c0392b;
+    color: white;
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: bold;
+    border: 2px solid white;
   }
 </style>
