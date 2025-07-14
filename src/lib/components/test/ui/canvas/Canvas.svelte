@@ -111,6 +111,68 @@
   let mouseCanvasX = 0;
   let mouseCanvasY = 0;
 
+  // 실행 취소/다시 실행을 위한 히스토리 관리
+  let history = [];
+  let historyIndex = -1;
+  const MAX_HISTORY = 50; // 최대 히스토리 개수
+
+  // 캔버스 상태를 저장하는 함수
+  function saveCanvasState(action = "") {
+    const currentState = {
+      blocks: JSON.parse(JSON.stringify(get(blocks))),
+      connections: JSON.parse(JSON.stringify(get(connections))),
+      canvasView: JSON.parse(JSON.stringify(get(canvasView))),
+      selectedBlocks: JSON.parse(JSON.stringify(Array.from(get(selectedBlocks)))),
+      action: action,
+      timestamp: Date.now()
+    };
+
+    // 현재 인덱스 이후의 히스토리 제거 (새로운 액션으로 인해)
+    history = history.slice(0, historyIndex + 1);
+
+    // 새 상태 추가
+    history.push(currentState);
+    historyIndex++;
+
+    // 최대 히스토리 개수 제한
+    if (history.length > MAX_HISTORY) {
+      history.shift();
+      historyIndex--;
+    }
+  }
+
+  // 히스토리에서 상태 복원하는 함수
+  function restoreCanvasState(index) {
+    if (index < 0 || index >= history.length) return;
+
+    const state = history[index];
+    blocks.set(state.blocks);
+    connections.set(state.connections);
+    canvasView.set(state.canvasView);
+    selectedBlocks.set(new Set(state.selectedBlocks));
+    historyIndex = index;
+  }
+
+  // 실행 취소
+  function undo() {
+    if (historyIndex > 0) {
+      historyIndex--;
+      restoreCanvasState(historyIndex);
+      // getNextBlockId 동기화
+      getNextBlockId(get(blocks));
+    }
+  }
+
+  // 다시 실행
+  function redo() {
+    if (historyIndex < history.length - 1) {
+      historyIndex++;
+      restoreCanvasState(historyIndex);
+      // getNextBlockId 동기화
+      getNextBlockId(get(blocks));
+    }
+  }
+
   $: gridSize = 20 * $canvasView.zoom;
   $: gridPositionX = $canvasView.x % gridSize;
   $: gridPositionY = $canvasView.y % gridSize;
@@ -170,6 +232,9 @@
           // getNextBlockId 동기화 - 로드된 블록들로 업데이트
           getNextBlockId(restoredBlocks);
 
+          // 초기 상태를 히스토리에 저장
+          saveCanvasState("load_project");
+
           // 현재 프로젝트 ID 저장
           currentProjectId = projectId;
         } else {
@@ -193,10 +258,23 @@
       // 복사
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") {
         const selected = Array.from(get(selectedBlocks)).map(Number); // enforce int
+        console.log("선택된 블록 ID들:", selected);
+
         if (selected.length > 0) {
+          // 깊은 복사로 블록 데이터 복사 (중복 제거)
+          const uniqueSelected = [...new Set(selected)]; // 중복 ID 제거
+          console.log("중복 제거된 선택된 블록 ID들:", uniqueSelected);
+
           copiedBlocks = get(blocks)
-            .filter((b) => selected.includes(b.id))
-            .map((b) => ({ ...b }));
+            .filter((b) => uniqueSelected.includes(b.id))
+            .map((b) => JSON.parse(JSON.stringify(b)));
+          console.log(
+            `복사된 블록 ${copiedBlocks.length}개:`,
+            copiedBlocks.map((b) => b.id)
+          );
+        } else {
+          copiedBlocks = []; // 선택된 블록이 없으면 복사 배열 초기화
+          console.log("복사 실패: 선택된 블록이 없음");
         }
         e.preventDefault();
       }
@@ -204,6 +282,15 @@
       // 붙여넣기 (마우스 위치 기준)
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v") {
         if (copiedBlocks.length > 0) {
+          console.log(`붙여넣기 시작: ${copiedBlocks.length}개 블록`);
+          console.log(
+            "복사된 블록 ID들:",
+            copiedBlocks.map((b) => b.id)
+          );
+
+          // 붙여넣기 전 상태 저장
+          saveCanvasState("paste");
+
           // 복사된 블럭들의 중심 좌표 계산
           const avgX = copiedBlocks.reduce((sum, b) => sum + b.x, 0) / copiedBlocks.length;
           const avgY = copiedBlocks.reduce((sum, b) => sum + b.y, 0) / copiedBlocks.length;
@@ -256,6 +343,10 @@
 
           // 블록 구성 변겨 체크
           checkAndClearErrorsOnConfigChange();
+
+          console.log(`붙여넣기 완료: ${pasted.length}개 블록 추가됨`);
+        } else {
+          console.log("붙여넣기 실패: 복사된 블록이 없음");
         }
         e.preventDefault();
       }
@@ -264,6 +355,9 @@
       if (e.key === "Delete" || e.key === "Backspace") {
         const selected = Array.from(get(selectedBlocks)).map(Number); // enforce int
         if (selected.length > 0) {
+          // 삭제 전 상태 저장
+          saveCanvasState("delete");
+
           blocks.update((bs) => bs.filter((b) => !selected.includes(b.id)));
           connections.update((conns) =>
             conns.filter(
@@ -275,6 +369,27 @@
           // 블록 구성 변겨 체크
           checkAndClearErrorsOnConfigChange();
         }
+        e.preventDefault();
+      }
+
+      // 실행 취소 (Ctrl+Z)
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
+        undo();
+        e.preventDefault();
+      }
+
+      // 다시 실행 (Ctrl+Y 또는 Ctrl+Shift+Z)
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        (e.key.toLowerCase() === "y" || (e.key.toLowerCase() === "z" && e.shiftKey))
+      ) {
+        redo();
+        e.preventDefault();
+      }
+
+      // 저장 (Ctrl+S)
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        showSaveModal = true;
         e.preventDefault();
       }
     }
@@ -296,6 +411,9 @@
     if (!blockInfoStr) return;
     try {
       const blockInfo = JSON.parse(blockInfoStr);
+
+      // 블록 추가 전 상태 저장
+      saveCanvasState("add_block");
 
       const rect = e.currentTarget.getBoundingClientRect();
       const scale = $canvasView.zoom;
@@ -1214,6 +1332,17 @@
     isMovingSelectedGroup = false;
     window.removeEventListener("mousemove", handleMoveSelectedBlocks);
     window.removeEventListener("mouseup", handleMoveSelectedBlocksEnd);
+
+    // 블록 이동이 끝나면 상태 저장 (원본 위치와 다른 경우에만)
+    const hasMoved = Array.from(blockOriginalPositions.entries()).some(([blockId, originalPos]) => {
+      const currentBlock = get(blocks).find((b) => b.id === blockId);
+      return currentBlock && (currentBlock.x !== originalPos.x || currentBlock.y !== originalPos.y);
+    });
+
+    if (hasMoved) {
+      saveCanvasState("move_blocks");
+    }
+
     blockOriginalPositions.clear();
 
     // 블록 이동이 끝나면 구성 변경 체크하여 에러 표시 초기화
@@ -1351,13 +1480,13 @@
         (c) => c.from === connecting.fromBlockId && c.to === toBlockId
       );
       if (!exists) {
+        // 연결선 추가 전 상태 저장
+        saveCanvasState("add_connection");
+
         connections.update((list) => [
           ...list,
           { id: `conn_${Date.now()}`, from: connecting.fromBlockId, to: toBlockId }
         ]);
-
-        // 연결선 추가 시 구성 변경 체크
-        checkAndClearErrorsOnConfigChange();
 
         // 연결선 추가 시 구성 변경 체크
         checkAndClearErrorsOnConfigChange();
@@ -1435,6 +1564,9 @@
     showConfirmClearModal = true;
   }
   function handleConfirmClear() {
+    // 전체 삭제 전 상태 저장
+    saveCanvasState("clear_all");
+
     blocks.set([]);
     connections.set([]);
     selectedBlocks.set(new Set());
@@ -1475,6 +1607,10 @@
 
   // 툴바 겹침 방지를 위한 실시간 모니터링
   let toolbarPositionTimeout = null;
+  // 블록 설정 변경 디바운스를 위한 타이머
+  let optionChangeTimeout = null;
+  // 복사/붙여넣기 디바운스를 위한 타이머
+  let copyPasteTimeout = null;
 
   // 스플리터 위치 변경 시 툴바 레이아웃 조정
   $: if (isCodeView && splitterPosition) {
@@ -1588,6 +1724,9 @@
   function deleteBlock() {
     const blockId = block.id;
 
+    // 블록 삭제 전 상태 저장
+    saveCanvasState("delete_block");
+
     blocks.update((bs) => bs.filter((b) => b.id !== blockId));
     connections.update((conns) => conns.filter((c) => c.from !== blockId && c.to !== blockId));
     selectedBlocks.update((s) => {
@@ -1602,10 +1741,25 @@
 
   // 연결선 삭제 시 구성 변경 체크 (ConnectionLine.svelte에서 호출)
   function handleConnectionDelete(connectionId) {
+    // 연결선 삭제 전 상태 저장
+    saveCanvasState("delete_connection");
+
     connections.update((list) => list.filter((c) => c.id !== connectionId));
 
     // 블록 구성 변경 체크
     checkAndClearErrorsOnConfigChange();
+  }
+
+  // 블록 설정 변경 시 히스토리 저장
+  function handleBlockOptionChange(event) {
+    // 설정 변경 전 상태 저장 (디바운스 적용)
+    if (optionChangeTimeout) {
+      clearTimeout(optionChangeTimeout);
+    }
+    optionChangeTimeout = setTimeout(() => {
+      saveCanvasState("change_block_option");
+      checkAndClearErrorsOnConfigChange();
+    }, 500); // 0.5초 후 저장
   }
 
   async function handleSaveProject(event) {
@@ -1655,6 +1809,9 @@
 
       // getNextBlockId 동기화 - 로드된 블록들로 업데이트
       getNextBlockId(restoredBlocks);
+
+      // 초기 상태를 히스토리에 저장
+      saveCanvasState("load_project");
 
       currentProjectId = id;
     }
@@ -1773,6 +1930,7 @@
               selected={$selectedBlocks.has(block.id)}
               hasError={errorBlockIds.has(block.id)}
               on:startConnection={handleStartConnection}
+              on:optionChange={handleBlockOptionChange}
             />
           {/each}
         </div>

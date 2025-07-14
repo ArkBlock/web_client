@@ -99,6 +99,9 @@
   }
 
   function handleOptionChange(option, event) {
+    // 설정 변경 이벤트 발생
+    dispatch("optionChange", { blockId: block.id, option: option.key });
+
     blocks.update((allBlocks) => {
       return allBlocks.map((b) => {
         if (b.id === block.id) {
