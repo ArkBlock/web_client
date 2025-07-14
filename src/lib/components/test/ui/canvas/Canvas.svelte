@@ -55,7 +55,8 @@
   import {
     convertToServerFormat,
     restoreBlocksFromServer,
-    restoreConnectionsFromServer
+    restoreConnectionsFromServer,
+    getNextBlockId
   } from "$lib/utils/projectFormat.js";
 
   let blockIdCounter = 0;
@@ -155,13 +156,19 @@
         const project = await fetchProjectDetail(projectId);
         if (project && project.data) {
           // 프로젝트 데이터가 있으면 복원
-          blocks.set(restoreBlocksFromServer(project.data));
-          connections.set(restoreConnectionsFromServer(project.data));
+          const restoredBlocks = restoreBlocksFromServer(project.data);
+          const restoredConnections = restoreConnectionsFromServer(project.data);
+
+          blocks.set(restoredBlocks);
+          connections.set(restoredConnections);
           canvasView.set({
             x: project.data.metadata?.camera_pos?.[0] ?? 0,
             y: project.data.metadata?.camera_pos?.[1] ?? 0,
             zoom: project.data.metadata?.camera_zoom ?? 1
           });
+
+          // getNextBlockId 동기화 - 로드된 블록들로 업데이트
+          getNextBlockId(restoredBlocks);
 
           // 현재 프로젝트 ID 저장
           currentProjectId = projectId;
@@ -185,7 +192,7 @@
 
       // 복사
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") {
-        const selected = Array.from(get(selectedBlocks));
+        const selected = Array.from(get(selectedBlocks)).map(Number); // enforce int
         if (selected.length > 0) {
           copiedBlocks = get(blocks)
             .filter((b) => selected.includes(b.id))
@@ -205,16 +212,21 @@
           const dx = mouseCanvasX - avgX;
           const dy = mouseCanvasY - avgY;
 
-          const now = Date.now();
-
-          // 1. 새 블록 id 매핑
+          // 1. 새 블록 id 매핑 - 순차적으로 할당
           const oldToNewId = {};
+          const currentBlocks = get(blocks);
+          const maxExistingId =
+            currentBlocks.length > 0 ? Math.max(...currentBlocks.map((b) => b.id)) : 0;
+
+          // 각 복사된 블록에 대해 순차적인 ID 할당
+          copiedBlocks.forEach((b, index) => {
+            oldToNewId[Number(b.id)] = maxExistingId + 1 + index;
+          });
+
           const pasted = copiedBlocks.map((b) => {
-            const newId = `block_${now}_${Math.random().toString(36).slice(2, 8)}`;
-            oldToNewId[b.id] = newId;
             return {
               ...b,
-              id: newId,
+              id: oldToNewId[Number(b.id)],
               x: b.x + dx,
               y: b.y + dy
             };
@@ -222,13 +234,16 @@
 
           // 2. 연결선 복붙: copiedBlocks에 포함된 블록끼리만!
           const allConnections = get(connections); // 기존 연결선 전체
-          const copiedBlockIds = copiedBlocks.map((b) => b.id);
+          const copiedBlockIds = copiedBlocks.map((b) => Number(b.id));
           const pastedConnections = allConnections
-            .filter((c) => copiedBlockIds.includes(c.from) && copiedBlockIds.includes(c.to))
+            .filter(
+              (c) =>
+                copiedBlockIds.includes(Number(c.from)) && copiedBlockIds.includes(Number(c.to))
+            )
             .map((c) => ({
-              id: `conn_${now}_${Math.random().toString(36).slice(2, 8)}`,
-              from: oldToNewId[c.from],
-              to: oldToNewId[c.to]
+              id: `conn_${oldToNewId[Number(c.from)]}_${oldToNewId[Number(c.to)]}`,
+              from: oldToNewId[Number(c.from)],
+              to: oldToNewId[Number(c.to)]
             }));
 
           // 3. 블록/연결선 추가
@@ -236,8 +251,8 @@
           connections.update((cs) => [...cs, ...pastedConnections]);
           selectedBlocks.set(new Set(pasted.map((b) => b.id)));
 
-          // 블록 구성 변겨 체크
-          checkAndClearErrorsOnConfigChange();
+          // 4. getNextBlockId 동기화 - 새로운 블록들이 추가된 후
+          getNextBlockId([...get(blocks), ...pasted]);
 
           // 블록 구성 변겨 체크
           checkAndClearErrorsOnConfigChange();
@@ -247,11 +262,13 @@
 
       // 삭제
       if (e.key === "Delete" || e.key === "Backspace") {
-        const selected = Array.from(get(selectedBlocks));
+        const selected = Array.from(get(selectedBlocks)).map(Number); // enforce int
         if (selected.length > 0) {
           blocks.update((bs) => bs.filter((b) => !selected.includes(b.id)));
           connections.update((conns) =>
-            conns.filter((c) => !selected.includes(c.from) && !selected.includes(c.to))
+            conns.filter(
+              (c) => !selected.includes(Number(c.from)) && !selected.includes(Number(c.to))
+            )
           );
           selectedBlocks.set(new Set());
 
@@ -286,7 +303,7 @@
       const y = (e.clientY - rect.top - $canvasView.y) / scale;
 
       const newBlock = {
-        id: `block_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
+        id: getNextBlockId(get(blocks)),
         ...blockInfo,
         x,
         y,
@@ -1118,7 +1135,8 @@
 
     // 1. 좌클릭(블록 위): 블록(그룹) 이동
     if (e.button === 0 && clickedBlockWrapper) {
-      const blockId = clickedBlockWrapper.dataset.blockId;
+      // Always cast to integer
+      const blockId = Number(clickedBlockWrapper.dataset.blockId);
       if ($selectedBlocks.has(blockId)) {
         isMovingSelectedGroup = true;
         const rect = e.currentTarget.getBoundingClientRect();
@@ -1407,7 +1425,7 @@
         worldSelectionRect.y < blockBottom &&
         worldSelectionRect.y + worldSelectionRect.height > block.y
       ) {
-        newSelectedIds.add(block.id);
+        newSelectedIds.add(block.id); // block.id is always int
       }
     }
     selectedBlocks.set(newSelectedIds);
@@ -1597,7 +1615,12 @@
     connections.subscribe((v) => (connectionList = v))();
     canvasView.subscribe((v) => (canvas = v))();
 
+    console.log("저장할 블록 데이터:", blockList);
+    console.log("저장할 연결 데이터:", connectionList);
+
     const projectData = convertToServerFormat(blockList, connectionList, canvas, name, description);
+
+    console.log("서버로 전송할 데이터:", projectData);
 
     if (!currentProjectId) {
       // 신규 프로젝트 생성
@@ -1614,13 +1637,25 @@
   async function loadProject(id) {
     const project = await fetchProjectDetail(id);
     if (project && project.data) {
-      blocks.set(restoreBlocksFromServer(project.data));
-      connections.set(restoreConnectionsFromServer(project.data));
+      console.log("서버에서 받은 프로젝트 데이터:", project.data);
+
+      const restoredBlocks = restoreBlocksFromServer(project.data);
+      const restoredConnections = restoreConnectionsFromServer(project.data);
+
+      console.log("복원된 블록 데이터:", restoredBlocks);
+      console.log("복원된 연결 데이터:", restoredConnections);
+
+      blocks.set(restoredBlocks);
+      connections.set(restoredConnections);
       canvasView.set({
         x: project.data.metadata?.camera_pos?.[0] ?? 0,
         y: project.data.metadata?.camera_pos?.[1] ?? 0,
         zoom: project.data.metadata?.camera_zoom ?? 1
       });
+
+      // getNextBlockId 동기화 - 로드된 블록들로 업데이트
+      getNextBlockId(restoredBlocks);
+
       currentProjectId = id;
     }
   }

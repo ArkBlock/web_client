@@ -44,24 +44,24 @@
     }
     if (e.button === 2) {
       if (!selected) {
-        selectedBlocks.set(new Set([block.id]));
+        selectedBlocks.set(new Set([Number(block.id)])); // enforce int
       }
       return;
     }
     if (e.button === 0) {
       if (e.shiftKey) {
         selectedBlocks.update((s) => {
-          const newSet = new Set(s);
-          if (newSet.has(block.id)) {
-            newSet.delete(block.id);
+          const newSet = new Set(Array.from(s).map(Number)); // enforce int
+          if (newSet.has(Number(block.id))) {
+            newSet.delete(Number(block.id));
           } else {
-            newSet.add(block.id);
+            newSet.add(Number(block.id));
           }
           return newSet;
         });
       } else {
-        if (!$selectedBlocks.has(block.id)) {
-          selectedBlocks.set(new Set([block.id]));
+        if (!$selectedBlocks.has(Number(block.id))) {
+          selectedBlocks.set(new Set([Number(block.id)])); // enforce int
         }
       }
     }
@@ -85,11 +85,15 @@
   }
 
   function deleteBlock() {
-    blocks.update((bs) => bs.filter((b) => b.id !== block.id));
-    connections.update((conns) => conns.filter((c) => c.from !== block.id && c.to !== block.id));
+    // Always use integer for block.id
+    const blockId = Number(block.id);
+    blocks.update((bs) => bs.filter((b) => b.id !== blockId));
+    connections.update((conns) =>
+      conns.filter((c) => Number(c.from) !== blockId && Number(c.to) !== blockId)
+    );
     selectedBlocks.update((s) => {
-      const newSet = new Set(s);
-      newSet.delete(block.id);
+      const newSet = new Set(Array.from(s).map(Number)); // enforce int
+      newSet.delete(blockId);
       return newSet;
     });
   }
