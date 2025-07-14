@@ -400,7 +400,11 @@
 
       // 저장 (Ctrl+S)
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
-        handleSaveClick();
+        if (authUser) {
+          handleSaveClick();
+        } else {
+          showToastMessage("로그인이 필요한 기능입니다!", "error");
+        }
         e.preventDefault();
       }
     }
