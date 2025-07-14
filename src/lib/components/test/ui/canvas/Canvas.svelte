@@ -446,6 +446,7 @@
         parameterChild: null
       };
       blocks.update((list) => [...list, newBlock]);
+      checkInputOutputCount();
     } catch (err) {
       console.error("블록 정보를 분석하지 못했습니다.:", err);
     }
@@ -669,6 +670,11 @@
   }
 
   async function startTraining() {
+    checkInputOutputCount();
+    if (errorConfiguration?.type === "input_output_count") {
+      // 에러가 있으면 학습 진행하지 않음
+      return;
+    }
     errorMessages = [];
     // clearErrorHighlights(); // 오류 표시와 구성 정보 모두 초기화 (제거)
 
@@ -1766,6 +1772,7 @@
       newSet.delete(blockId);
       return newSet;
     });
+    checkInputOutputCount();
 
     // 블록 구성 변경 체크
     checkAndClearErrorsOnConfigChange();
@@ -1780,6 +1787,7 @@
 
     // 블록 구성 변경 체크
     checkAndClearErrorsOnConfigChange();
+    checkInputOutputCount();
   }
 
   // 블록 설정 변경 시 히스토리 저장
@@ -1792,6 +1800,7 @@
       saveCanvasState("change_block_option");
       checkAndClearErrorsOnConfigChange();
     }, 500); // 0.5초 후 저장
+    checkInputOutputCount();
   }
 
   async function handleSaveProject(event) {
@@ -1902,12 +1911,83 @@
     const block = get(blocks).find((b) => b.id === blockId);
     if (!block) return { id: blockId, title: `Unknown Block (${blockId})`, type: "" };
 
+    // input/output 개수 에러가 있으면 type/메시지 추가
+    if (errorConfiguration?.type === "input_output_count") {
+      return {
+        id: block.id,
+        title: block.title || block.id,
+        type: block.apiData?.type || "",
+        message: errorMessages[0] // 상세 메시지
+      };
+    }
+
     return {
       id: block.id,
       title: block.title || block.id,
       type: block.apiData?.type || ""
     };
   });
+
+  // 입력/출력 블록 개수 체크 함수
+  function checkInputOutputCount() {
+    const allBlocks = get(blocks);
+    const allConnections = get(connections);
+
+    // 1. 연결이 하나도 없는(허공) 블록 제외
+    const connectedBlockIds = new Set();
+    allConnections.forEach((c) => {
+      connectedBlockIds.add(c.from);
+      connectedBlockIds.add(c.to);
+    });
+    const connectedBlocks = allBlocks.filter((b) => connectedBlockIds.has(b.id));
+
+    // 2. in-degree, out-degree 계산
+    const inDegree = new Map();
+    const outDegree = new Map();
+    connectedBlocks.forEach((b) => {
+      inDegree.set(b.id, 0);
+      outDegree.set(b.id, 0);
+    });
+    allConnections.forEach((c) => {
+      inDegree.set(c.to, (inDegree.get(c.to) || 0) + 1);
+      outDegree.set(c.from, (outDegree.get(c.from) || 0) + 1);
+    });
+
+    // 3. 인풋/아웃풋 블록 판별
+    const inputBlocks = connectedBlocks.filter((b) => inDegree.get(b.id) === 0);
+    const outputBlocks = connectedBlocks.filter((b) => outDegree.get(b.id) === 0);
+
+    let hasError = false;
+    let errorBlockSet = new Set();
+    let errorMsg = "";
+
+    if (inputBlocks.length > 1) {
+      hasError = true;
+      inputBlocks.forEach((b) => errorBlockSet.add(b.id));
+      errorMsg += `입력(연결 시작) 블록은 반드시 1개여야 합니다. 현재: ${inputBlocks.length}개.\n`;
+    }
+    if (outputBlocks.length > 1) {
+      hasError = true;
+      outputBlocks.forEach((b) => errorBlockSet.add(b.id));
+      errorMsg += `출력(연결 끝) 블록은 반드시 1개여야 합니다. 현재: ${outputBlocks.length}개.`;
+    }
+
+    if (hasError) {
+      errorBlockIds = new Set([...errorBlockSet]);
+      errorMessages = [errorMsg];
+      errorConfiguration = {
+        hash: getCurrentConfigurationHash(),
+        timeStamp: Date.now(),
+        type: "input_output_count"
+      };
+    } else {
+      if (errorConfiguration?.type === "input_output_count") {
+        errorBlockIds = new Set();
+        errorMessages = [];
+        errorConfiguration = null;
+      }
+    }
+  }
 </script>
 
 <!-- ///////////////////////////////////////////////////////////////////////// -->
@@ -2106,6 +2186,9 @@
                       <li>
                         <strong>{info.title}</strong>
                         <span style="color: #888; font-size: 0.95em;">({info.type})</span>
+                        {#if info.message}
+                          <div class="error-detail-message">{info.message}</div>
+                        {/if}
                       </li>
                     {/each}
                   </ul>
