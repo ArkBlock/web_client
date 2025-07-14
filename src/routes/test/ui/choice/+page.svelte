@@ -3,8 +3,6 @@
   import { onMount } from "svelte";
   import {
     FolderPlus,
-    Search,
-    UserCircle,
     Database,
     LayoutDashboard,
     Settings,
@@ -13,7 +11,7 @@
     X
   } from "@lucide/svelte";
   import NewProjectModal from "$lib/components/NEWProjectModal.svelte";
-  import HeaderLogo from "$lib/components/layout/HeaderLogo.svelte";
+  import Header from "$lib/components/Header.svelte";
   import {
     projectList,
     fetchProjectList,
@@ -23,6 +21,9 @@
   import { goto } from "$app/navigation";
 
   let showCreateModal = false;
+
+  // SvelteKit의 load 함수에서 내려주는 data 사용 (메인페이지와 동일하게)
+  export let data;
 
   // 서버에서 프로젝트 목록 불러오기
   onMount(() => {
@@ -80,21 +81,7 @@
 
 <div class="page-container">
   <!-- 상단 헤더 -->
-  <header class="top-header">
-    <div class="header-left">
-      <HeaderLogo />
-      <div class="user-info">
-        <UserCircle size={20} color="white" />
-        <span>로그인한@사용자명.com</span>
-      </div>
-    </div>
-    <div class="header-center">
-      <div class="search-bar">
-        <Search size={18} />
-        <input type="text" placeholder="프로젝트 명 검색" />
-      </div>
-    </div>
-  </header>
+  <Header userEmail={data?.authUser?.email} userName={data?.authUser?.username} />
 
   <div class="main-layout">
     <!-- 좌측 사이드바 -->
@@ -193,56 +180,6 @@
     background-color: var(--bg-light);
     font-family: var(--font-family);
     color: var(--text-primary);
-  }
-  .top-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 24px;
-    height: 60px;
-    background-color: var(--header-bg);
-    color: var(--text-light);
-    flex-shrink: 0;
-  }
-  .header-left {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-  }
-  .user-info {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 14px;
-    opacity: 1;
-    color: white;
-  }
-  .header-center {
-    flex-grow: 1;
-    display: flex;
-    justify-content: center;
-  }
-  .search-bar {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background-color: rgba(255, 255, 255, 0.1);
-    border-radius: 6px;
-    padding: 6px 12px;
-    width: 100%;
-    max-width: 400px;
-  }
-  .search-bar input {
-    background: none;
-    border: none;
-    color: white;
-    width: 100%;
-  }
-  .search-bar input::placeholder {
-    color: rgba(255, 255, 255, 0.6);
-  }
-  .search-bar input:focus {
-    outline: none;
   }
   .main-layout {
     display: flex;
