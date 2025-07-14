@@ -7,19 +7,29 @@
 
   let projectName = "";
   let projectDescription = "";
+  let isCreating = false;
 
-  function handleCreate() {
+  async function handleCreate() {
     // 프로젝트 이름이 비어있는지 확인
     if (!projectName.trim()) {
       alert("프로젝트 명을 입력해주세요.");
       return;
     }
 
-    // 부모 컴포넌트로 'create' 이벤트를 보내며 입력된 데이터를 전달
-    dispatch("create", {
-      name: projectName,
-      description: projectDescription
-    });
+    isCreating = true;
+
+    try {
+      // 부모 컴포넌트로 'create' 이벤트를 보내며 입력된 데이터를 전달
+      dispatch("create", {
+        name: projectName.trim(),
+        description: projectDescription.trim()
+      });
+    } catch (error) {
+      console.error("프로젝트 생성 오류:", error);
+      alert("프로젝트 생성 중 오류가 발생했습니다.");
+    } finally {
+      isCreating = false;
+    }
   }
 
   function handleClose() {
@@ -67,8 +77,14 @@
     </div>
 
     <div class="modal-footer">
-      <button class="btn btn-secondary" on:click={handleClose}>취소</button>
-      <button class="btn btn-primary" on:click={handleCreate}>만들기</button>
+      <button class="btn btn-secondary" on:click={handleClose} disabled={isCreating}>취소</button>
+      <button class="btn btn-primary" on:click={handleCreate} disabled={isCreating}>
+        {#if isCreating}
+          생성 중...
+        {:else}
+          만들기
+        {/if}
+      </button>
     </div>
   </div>
 </div>
@@ -176,7 +192,7 @@
     background-color: var(--accent-color, #4a67b2);
     color: white;
   }
-  .btn-primary:hover {
+  .btn-primary:hover:not(:disabled) {
     opacity: 0.9;
   }
 
@@ -185,7 +201,12 @@
     color: #495057;
     border: 1px solid #dee2e6;
   }
-  .btn-secondary:hover {
+  .btn-secondary:hover:not(:disabled) {
     background-color: #dee2e6;
+  }
+
+  .btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
   }
 </style>

@@ -59,11 +59,38 @@ export async function createProject({ name, description, data }) {
       credentials: "include",
       body: JSON.stringify({ name, description, data })
     });
-    if (!res.ok) throw new Error("프로젝트 생성 실패");
-    const created = await res.json();
+
+    if (!res.ok) {
+      const errorData = await res.text();
+      console.error("프로젝트 생성 실패:", res.status, errorData);
+      throw new Error(`프로젝트 생성 실패 (${res.status}): ${errorData}`);
+    }
+
+    // 201 응답에서 Location 헤더를 통해 생성된 프로젝트 ID 확인
+    const location = res.headers.get("Location");
+    let created = null;
+
+    // 응답 본문이 있는 경우에만 JSON 파싱 시도
+    const responseText = await res.text();
+    if (responseText.trim()) {
+      try {
+        created = JSON.parse(responseText);
+      } catch (e) {
+        console.warn("응답 본문 파싱 실패:", e);
+      }
+    }
+
+    // Location 헤더에서 프로젝트 ID 추출
+    if (location && !created) {
+      const projectId = location.split("/").pop();
+      created = { id: projectId, name, description, data };
+    }
+
+    console.log("프로젝트 생성 성공:", created);
     await fetchProjectList();
     return created;
   } catch (e) {
+    console.error("프로젝트 생성 오류:", e);
     projectError.set(e.message);
     return null;
   } finally {

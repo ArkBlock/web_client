@@ -52,7 +52,11 @@
     deleteProject
   } from "$lib/stores/projectStore.js";
 
-  import { convertToServerFormat } from "$lib/utils/projectFormat.js";
+  import {
+    convertToServerFormat,
+    restoreBlocksFromServer,
+    restoreConnectionsFromServer
+  } from "$lib/utils/projectFormat.js";
 
   let blockIdCounter = 0;
   let connectionIdCounter = 0;
@@ -145,17 +149,31 @@
   onMount(async () => {
     const urlParams = new URLSearchParams(window.location.search);
     const projectId = urlParams.get("project");
+
     if (projectId) {
-      const project = await fetchProjectDetail(projectId);
-      if (project && project.data) {
-        blocks.set(restoreBlocksFromServer(project.data));
-        connections.set(restoreConnectionsFromServer(project.data));
-        canvasView.set({
-          x: project.data.metadata?.camera_pos?.[0] ?? 0,
-          y: project.data.metadata?.camera_pos?.[1] ?? 0,
-          zoom: project.data.metadata?.camera_zoom ?? 1
-        });
+      try {
+        const project = await fetchProjectDetail(projectId);
+        if (project && project.data) {
+          // 프로젝트 데이터가 있으면 복원
+          blocks.set(restoreBlocksFromServer(project.data));
+          connections.set(restoreConnectionsFromServer(project.data));
+          canvasView.set({
+            x: project.data.metadata?.camera_pos?.[0] ?? 0,
+            y: project.data.metadata?.camera_pos?.[1] ?? 0,
+            zoom: project.data.metadata?.camera_zoom ?? 1
+          });
+
+          // 현재 프로젝트 ID 저장
+          currentProjectId = projectId;
+        } else {
+          console.log("프로젝트 데이터가 없습니다. 새 프로젝트로 시작합니다.");
+        }
+      } catch (error) {
+        console.error("프로젝트 로딩 오류:", error);
+        alert("프로젝트를 불러오는 중 오류가 발생했습니다.");
       }
+    } else {
+      console.log("프로젝트 ID가 없습니다. 새 프로젝트로 시작합니다.");
     }
 
     function handleKeyDown(e) {

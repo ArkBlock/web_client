@@ -18,7 +18,7 @@
     projectList,
     fetchProjectList,
     createProject,
-    deleteProject as deleteProjectApi
+    deleteProject
   } from "$lib/stores/projectStore.js";
   import { goto } from "$app/navigation";
 
@@ -32,15 +32,34 @@
   // 새 프로젝트 생성
   async function handleProjectCreate(event) {
     const { name, description } = event.detail;
-    // 실제 저장할 데이터 구조는 요구사항에 맞게 수정
-    const created = await createProject({
-      name,
-      description,
-      data: {} // 최초 생성 시 빈 데이터, 이후 Canvas에서 저장 시 덮어씀
-    });
-    showCreateModal = false;
-    if (created && created.id) {
-      goto(`/test/ui?project=${created.id}`);
+
+    try {
+      // 실제 저장할 데이터 구조는 요구사항에 맞게 수정
+      const created = await createProject({
+        name,
+        description,
+        data: {
+          inputs: [],
+          layers: [],
+          metadata: {
+            camera_pos: [0, 0],
+            camera_zoom: 1,
+            block_pos: []
+          }
+        } // 최초 생성 시 기본 데이터 구조 제공
+      });
+
+      showCreateModal = false;
+
+      if (created && created.id) {
+        // 프로젝트 생성 성공 시 메인 UI 페이지로 이동
+        goto(`/test/ui?project=${created.id}`);
+      } else {
+        alert("프로젝트 생성에 실패했습니다. 다시 시도해주세요.");
+      }
+    } catch (error) {
+      console.error("프로젝트 생성 오류:", error);
+      alert("프로젝트 생성 중 오류가 발생했습니다. 다시 시도해주세요.");
     }
   }
 
@@ -53,7 +72,7 @@
   async function handleDeleteProject(projectId, event) {
     event.stopPropagation();
     if (confirm("프로젝트가 완전히 삭제됩니다. 정말 삭제하시겠습니까?")) {
-      await deleteProjectApi(projectId);
+      await deleteProject(projectId);
       // 삭제 후 목록 자동 갱신됨
     }
   }
