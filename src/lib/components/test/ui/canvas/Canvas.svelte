@@ -18,6 +18,7 @@
   import EpochControlModal from "./EpochControlModal.svelte";
   import ConfirmationModal from "$lib/components/ConfirmationModal.svelte";
   import SaveProjectModal from "$lib/components/saveProjectModal.svelte";
+  import Toast from "$lib/components/test/ui/Toast.svelte";
   import AuthModal from "../../../../../routes/test/ui/login/+page.svelte";
   import {
     AlertTriangle,
@@ -89,6 +90,8 @@
 
   //프로젝트 복사할때 저장할 변수
   let currentProjectId;
+  let currentProjectName = "";
+  let currentProjectDescription = "";
 
   //복사한거 담아놓을 배열
   let copiedBlocks = [];
@@ -107,6 +110,11 @@
 
   //저장버튼 모달
   let showSaveModal = false;
+
+  // 토스트 알림 관련
+  let showToast = false;
+  let toastMessage = "";
+  let toastType = "success";
 
   let mouseCanvasX = 0;
   let mouseCanvasY = 0;
@@ -237,6 +245,9 @@
 
           // 현재 프로젝트 ID 저장
           currentProjectId = projectId;
+          // 프로젝트 정보 저장 (토스트 알림용)
+          currentProjectName = project.name || "프로젝트";
+          currentProjectDescription = project.description || "";
         } else {
           console.log("프로젝트 데이터가 없습니다. 새 프로젝트로 시작합니다.");
         }
@@ -389,7 +400,7 @@
 
       // 저장 (Ctrl+S)
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
-        showSaveModal = true;
+        handleSaveClick();
         e.preventDefault();
       }
     }
@@ -1605,6 +1616,23 @@
     showSaveModal = false;
   }
 
+  function showToastMessage(message, type = "success") {
+    toastMessage = message;
+    toastType = type;
+    showToast = true;
+  }
+
+  // 저장 버튼 클릭 처리
+  async function handleSaveClick() {
+    if (!currentProjectId) {
+      // 새 프로젝트: 저장 모달 열기
+      openSaveModal();
+    } else {
+      // 기존 프로젝트: 바로 저장 후 토스트 표시
+      await saveCurrentProject();
+    }
+  }
+
   // 툴바 겹침 방지를 위한 실시간 모니터링
   let toolbarPositionTimeout = null;
   // 블록 설정 변경 디바운스를 위한 타이머
@@ -1779,13 +1807,50 @@
     if (!currentProjectId) {
       // 신규 프로젝트 생성
       const created = await createProject({ name, description, data: projectData });
-      if (created && created.id) currentProjectId = created.id;
+      if (created && created.id) {
+        currentProjectId = created.id;
+        currentProjectName = name;
+        currentProjectDescription = description;
+      }
     } else {
       // 기존 프로젝트 수정
       await updateProject(currentProjectId, { name, description, data: projectData });
+      currentProjectName = name;
+      currentProjectDescription = description;
     }
-    alert("저장되었습니다!");
+
+    showToastMessage("저장되었습니다!", "success");
     showSaveModal = false;
+  }
+
+  // 현재 프로젝트 저장 (토스트 알림용)
+  async function saveCurrentProject() {
+    let blockList, connectionList, canvas;
+    blocks.subscribe((v) => (blockList = v))();
+    connections.subscribe((v) => (connectionList = v))();
+    canvasView.subscribe((v) => (canvas = v))();
+
+    const projectData = convertToServerFormat(
+      blockList,
+      connectionList,
+      canvas,
+      currentProjectName,
+      currentProjectDescription
+    );
+
+    try {
+      await updateProject(currentProjectId, {
+        name: currentProjectName,
+        description: currentProjectDescription,
+        data: projectData
+      });
+
+      // 성공 토스트 표시
+      showToastMessage(`${currentProjectName}이 수정되었습니다.`, "success");
+    } catch (error) {
+      console.error("프로젝트 저장 실패:", error);
+      showToastMessage("프로젝트 저장에 실패했습니다.", "error");
+    }
   }
   // 프로젝트 불러오기(선택)
   async function loadProject(id) {
@@ -1814,6 +1879,9 @@
       saveCanvasState("load_project");
 
       currentProjectId = id;
+      // 프로젝트 정보 저장 (토스트 알림용)
+      currentProjectName = project.name || "프로젝트";
+      currentProjectDescription = project.description || "";
     }
   }
   // 프로젝트 삭제
@@ -1870,6 +1938,14 @@
   {#if showSaveModal}
     <SaveProjectModal on:close={() => (showSaveModal = false)} on:save={handleSaveProject} />
   {/if}
+
+  <!-- 토스트 알림 -->
+  <Toast
+    show={showToast}
+    message={toastMessage}
+    type={toastType}
+    on:close={() => (showToast = false)}
+  />
 
   <!-- splitter-container를 {:else} 블록 안으로 이동 -->
   <div class="splitter-container">
@@ -1946,7 +2022,7 @@
         </button>
 
         {#if authUser}
-          <button class="toolbar-button" on:click={openSaveModal} title="저장하기">
+          <button class="toolbar-button" on:click={handleSaveClick} title="저장하기">
             <Save size={30} />
           </button>
           <button class="toolbar-button" on:click={loadCanvas} title="불러오기">
