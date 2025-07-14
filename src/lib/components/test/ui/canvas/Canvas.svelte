@@ -897,114 +897,6 @@
     return errorLines;
   }
 
-  // async function generateCodeFromAPI() {
-
-  //   if (isLoadingCode) return;
-  //   isLoadingCode = true;
-  //   codeErrors = [];
-
-  //   try {
-  //     // 데이터셋 블록 연결 확인
-  //     const orderResult = getTopologicalOrder();
-  //     if (orderResult.error) {
-  //       generatedCode = `# ${orderResult.error}`;
-  //       isLoadingCode = false;
-  //       return;
-  //     }
-
-  //     // 연결된 블록이 있는지 확인 (데이터셋 포함 최소 2개 이상)
-  //     if (orderResult.sortedBlocks.length < 2) {
-  //       generatedCode =
-  //         "# 테이터셋 블록과 연결된 블록이 없습니다. \n# 데이터셋 블록에 레이어를 연결해주세요.";
-  //       isLoadingCode = false;
-  //       return;
-  //     }
-
-  //     // 에러 체크 API 호출
-  //     const errors = await checkProjectErrors();
-  //     if (errors.length > 0) {
-  //       const formattedErrors = errors.map((err) => {
-  //         if (typeof err === "string") return err;
-  //         if (typeof err === "object" && err !== null) {
-  //           const errType = (err.type || "").toLowerCase();
-  //           const blockId = err.block_id !== undefined ? err.block_id : "Unknown";
-  //           if (errType === "dimensionerror" && err.data) {
-  //             return `블록 #${blockId} 블럭아이디 오류: 출력 블럭 [${err.data.output_tensor}] => 입력 블럭 [${err.data.input_tensor}] 불일치`;
-  //           }
-  //           if (err.message)
-  //             return `블록 #${blockId} 오류: ${err.message.replace(/\n/g, " ").trim()}`;
-  //           if (err.type) return `블록 #${blockId} 오류: ${err.type}`;
-  //           return `블록 #${blockId} 오류: ${JSON.stringify(err)}`;
-  //         }
-  //         return String(err);
-  //       });
-
-  //       codeErrors = formattedErrors;
-  //       // 에러 라인 정보 추출
-  //       codeErrorLines = parseCodeErrorLines(errors);
-  //       generatedCode = `# 프로젝트에 오류가 있습니다:\n${formattedErrors.map((err) => `# - ${err}`).join("\n")}\n\n# 오류를 수정한 후 다시 시도해주세요.`;
-  //       isLoadingCode = false;
-  //       return;
-  //     }
-
-  //     const projectData = generateTrainingJSON(false);
-  //     if (!projectData) {
-  //       generatedCode = "# 데이터셋 블록과 연결된 블록이 없습니다.";
-  //       isLoadingCode = false;
-  //       return;
-  //     }
-
-  //     // --- 핵심 수정: 코드 생성 요청 시에도 metadata를 제거합니다. ---
-  //     const codeRequestData = { ...projectData };
-  //     delete codeRequestData.metadata;
-  //     // --------------------------------------------------------
-
-  //     if (!codeRequestData.fit) codeRequestData.fit = {};
-  //     codeRequestData.fit.epochs = trainingEpochs;
-  //     codeRequestData.fit.batch_size = trainingBatchSize;
-
-  //     // API 요청 전 재확인: inputs와 layers가 모두 존재하는지...
-  //     if (
-  //       !codeRequestData.inputs ||
-  //       codeRequestData.inputs.length === 0 ||
-  //       !codeRequestData.layers ||
-  //       codeRequestData.layers.length === 0
-  //     ) {
-  //       generatedCode =
-  //         "# 테이터셋 블록과 연결된 블록이 없습니다. \n# 데이터셋 블록에 레이어를 연결해주세요.";
-  //       isLoadingCode = false;
-  //       return;
-  //     }
-
-  //     const response = await fetch(CODE_PYTHON_URL, {
-  //       method: "POST",
-  //       headers: { "Content-Type": "application/json" },
-  //       // 수정된 codeRequestData를 전송합니다.
-  //       body: JSON.stringify({ code_lang: "keras", project: codeRequestData })
-  //     });
-
-  //     if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-  //     const result = await response.json();
-
-  //     if (result.code) {
-  //       generatedCode = result.code;
-  //       const errors = await checkProjectErrors();
-  //       if (errors.length > 0) {
-  //         codeErrorLines = parseCodeErrorLines(errors);
-  //       }
-  //     } else {
-  //       throw new Error(
-  //         result.message || `코드 생성에 실패했습니다.\n API 응답: ${JSON.stringify(result)}`
-  //       );
-  //     }
-  //   } catch (error) {
-  //     console.error("Code generation failed:", error);
-  //     generatedCode = `# 데이터셋 블록과 연결된 블록이 없습니다!`;
-  //     codeErrors = [error.message];
-  //   }
-  //   isLoadingCode = false;
-  // }
-
   // 에러 체크 후 코드 생성하는 부분을 수정
 
   async function generateCodeFromAPI() {
@@ -1726,41 +1618,13 @@
   // --- 1. Helper: Map blockId to block info for error display ---
   $: errorBlockInfoList = Array.from(errorBlockIds).map((blockId) => {
     const block = get(blocks).find((b) => b.id === blockId);
-    if (!block) {
-      console.log("Block not found for error ID:", blockId);
-      return { id: blockId, title: `Unknown Block (${blockId})`, type: "" };
-    }
+    if (!block) return { id: blockId, title: `Unknown Block (${blockId})`, type: "" };
 
-    // 블록 타입을 기반으로 한 이름 매핑
-    const typeToName = {
-      dataset: "데이터셋",
-      custom_dataset: "커스텀 데이터셋",
-      dense: "Dense",
-      conv_1d: "1D Convolution",
-      conv_2d: "2D Convolution",
-      conv_3d: "3D Convolution",
-      max_pooling_1d: "1D Max Pooling",
-      max_pooling_2d: "2D Max Pooling",
-      max_pooling_3d: "3D Max Pooling",
-      average_pooling_1d: "1D Average Pooling",
-      average_pooling_2d: "2D Average Pooling",
-      average_pooling_3d: "3D Average Pooling",
-      dropout: "Dropout",
-      flatten: "Flatten",
-      reshape: "Reshape",
-      embedding: "Embedding"
-    };
-
-    const blockType = block.apiData?.type || "";
-    const displayName = typeToName[blockType] || blockType || "Unknown";
-
-    const blockInfo = {
+    return {
       id: block.id,
-      title: block.title || displayName,
-      type: blockType
+      title: block.title || block.id,
+      type: block.apiData?.type || ""
     };
-    console.log("Error block info:", blockInfo);
-    return blockInfo;
   });
 </script>
 
