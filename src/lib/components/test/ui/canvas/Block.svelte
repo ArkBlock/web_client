@@ -284,15 +284,17 @@
 
   /* 블록 오류 표시 관련 스타일 */
   .block-wrapper.hasError {
-    animation: errorPulse 0.8s ease-in-out infinite;
+    animation: errorPulse 1.2s ease-in-out infinite;
   }
   @keyframes errorPulse {
     0%,
     100% {
       transform: scale(1);
+      box-shadow: 0 2px 8px rgba(44, 62, 80, 0.15);
     }
     50% {
-      transform: scale(1.02);
+      transform: scale(1.03);
+      box-shadow: 0 4px 16px rgba(231, 76, 60, 0.4);
     }
   }
 
@@ -331,11 +333,41 @@
     border-color: #e74c3c !important;
     box-shadow:
       0 0 0 2px #e74c3c,
-      0 0 30px rgba(231, 76, 60, 0.8);
+      0 0 30px rgba(231, 76, 60, 0.8),
+      0 0 50px rgba(231, 76, 60, 0.4);
+    animation: errorGlow 1.5s ease-in-out infinite;
   }
+
+  @keyframes errorGlow {
+    0%,
+    100% {
+      box-shadow:
+        0 0 0 2px #e74c3c,
+        0 0 30px rgba(231, 76, 60, 0.8),
+        0 0 50px rgba(231, 76, 60, 0.4);
+    }
+    50% {
+      box-shadow:
+        0 0 0 3px #e74c3c,
+        0 0 40px rgba(231, 76, 60, 1),
+        0 0 60px rgba(231, 76, 60, 0.6);
+    }
+  }
+
   .layer-block.hasError .block-header {
     background-color: #ffe3e3;
     border-bottom-color: #e74c3c;
+    animation: errorHeaderPulse 1.5s ease-in-out infinite;
+  }
+
+  @keyframes errorHeaderPulse {
+    0%,
+    100% {
+      background-color: #ffe3e3;
+    }
+    50% {
+      background-color: #ffcccc;
+    }
   }
 
   .block-header {

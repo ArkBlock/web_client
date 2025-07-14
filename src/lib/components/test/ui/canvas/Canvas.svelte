@@ -502,7 +502,7 @@
 
   async function startTraining() {
     errorMessages = [];
-    clearErrorHighlights(); // 오류 표시와 구성 정보 모두 초기화
+    // clearErrorHighlights(); // 오류 표시와 구성 정보 모두 초기화 (제거)
 
     // 1. 전체 데이터(metadata 포함)를 생성합니다.
     const fullProjectData = generateTrainingJSON();
@@ -510,6 +510,51 @@
       showResultModal = false;
       return;
     }
+
+    // 1.5. 서버에 요청 전, 차원 등 오류를 미리 체크
+    const errors = await checkProjectErrors();
+    if (errors && errors.length > 0) {
+      errorMessages = errors.map((err) => {
+        if (typeof err === "string") return err;
+        if (typeof err === "object" && err !== null) {
+          const errType = (err.type || "").toLowerCase();
+          const blockId = err.block_id !== undefined ? err.block_id : "Unknown";
+          if (errType === "dimensionerror" && err.data) {
+            return `블록 #${blockId} 블럭아이디 오류: 출력 블럭 [${err.data.output_tensor}] => 입력 블럭 [${err.data.input_tensor}] 불일치`;
+          }
+          if (err.message)
+            return `블록 #${blockId} 오류: ${err.message.replace(/\n/g, " ").trim()}`;
+          if (err.type) return `블록 #${blockId} 오류: ${err.type}`;
+          return `블록 #${blockId} 오류: ${JSON.stringify(err)}`;
+        }
+        return String(err);
+      });
+      // 에러가 있는 블록 ID들을 반드시 세팅 (새로운 ID를 원래 블록 ID로 변환)
+      const orderResult = getTopologicalOrder();
+      errorBlockIds = new Set();
+
+      errors
+        .filter((err) => typeof err === "object" && err !== null && err.block_id)
+        .forEach((err) => {
+          // 새로운 ID를 원래 블록 ID로 역변환
+          if (orderResult.oldIdToNewIdMap) {
+            for (const [oldId, newId] of orderResult.oldIdToNewIdMap.entries()) {
+              if (newId === err.block_id) {
+                errorBlockIds.add(oldId);
+                break;
+              }
+            }
+          }
+        });
+      showResultModal = false;
+      return;
+    }
+
+    //블럭 다시깔면 에러아이콘 지워야하니까 블럭 그리기 전에 지워줌
+    clearErrorHighlights();
+
+    // ✅ 정상 블록 구성 + 서버 오류 없음 => 모달을 바로 띄운다
+    showResultModal = true;
 
     // 2. 학습에 불필요한 metadata는 제외하고 복사본을 만듭니다.
     const trainingData = { ...fullProjectData };
@@ -529,8 +574,6 @@
       isComplete: false,
       total_epochs: trainingEpochs
     };
-
-    // showResultModal = true; // ❌ 여기서 모달을 열지 않는다
 
     try {
       await connectWebSocket();
@@ -1179,6 +1222,12 @@
           const block = get(blocks).find((b) => b.id === id);
           if (block) blockOriginalPositions.set(id, { x: block.x, y: block.y });
         }
+
+        // 블록 이동 시작 시 에러 표시 초기화
+        if (errorBlockIds.size > 0) {
+          clearErrorHighlights();
+        }
+
         window.addEventListener("mousemove", handleMoveSelectedBlocks);
         window.addEventListener("mouseup", handleMoveSelectedBlocksEnd);
         return;
@@ -1226,6 +1275,11 @@
         return block;
       })
     );
+
+    // 블록 이동 중에도 에러 표시 초기화 (디바운스 적용)
+    if (errorBlockIds.size > 0) {
+      clearErrorHighlights();
+    }
   }
 
   function handleMoveSelectedBlocksEnd() {
@@ -1233,6 +1287,9 @@
     window.removeEventListener("mousemove", handleMoveSelectedBlocks);
     window.removeEventListener("mouseup", handleMoveSelectedBlocksEnd);
     blockOriginalPositions.clear();
+
+    // 블록 이동이 끝나면 구성 변경 체크하여 에러 표시 초기화
+    checkAndClearErrorsOnConfigChange();
   }
 
   function handleWheel(e) {
@@ -1669,12 +1726,41 @@
   // --- 1. Helper: Map blockId to block info for error display ---
   $: errorBlockInfoList = Array.from(errorBlockIds).map((blockId) => {
     const block = get(blocks).find((b) => b.id === blockId);
-    if (!block) return { id: blockId, title: blockId, type: "" };
-    return {
-      id: block.id,
-      title: block.title || block.id,
-      type: block.apiData?.type || ""
+    if (!block) {
+      console.log("Block not found for error ID:", blockId);
+      return { id: blockId, title: `Unknown Block (${blockId})`, type: "" };
+    }
+
+    // 블록 타입을 기반으로 한 이름 매핑
+    const typeToName = {
+      dataset: "데이터셋",
+      custom_dataset: "커스텀 데이터셋",
+      dense: "Dense",
+      conv_1d: "1D Convolution",
+      conv_2d: "2D Convolution",
+      conv_3d: "3D Convolution",
+      max_pooling_1d: "1D Max Pooling",
+      max_pooling_2d: "2D Max Pooling",
+      max_pooling_3d: "3D Max Pooling",
+      average_pooling_1d: "1D Average Pooling",
+      average_pooling_2d: "2D Average Pooling",
+      average_pooling_3d: "3D Average Pooling",
+      dropout: "Dropout",
+      flatten: "Flatten",
+      reshape: "Reshape",
+      embedding: "Embedding"
     };
+
+    const blockType = block.apiData?.type || "";
+    const displayName = typeToName[blockType] || blockType || "Unknown";
+
+    const blockInfo = {
+      id: block.id,
+      title: block.title || displayName,
+      type: blockType
+    };
+    console.log("Error block info:", blockInfo);
+    return blockInfo;
   });
 </script>
 
@@ -1865,7 +1951,6 @@
                       <li>
                         <strong>{info.title}</strong>
                         <span style="color: #888; font-size: 0.95em;">({info.type})</span>
-                        <span style="color: #bbb; font-size: 0.9em;">[{info.id}]</span>
                       </li>
                     {/each}
                   </ul>
@@ -2406,7 +2491,7 @@
     position: absolute;
     bottom: 60px;
     right: 0;
-    width: 300px;
+    width: 250px;
     background: white;
     border: 1px solid #e74c3c;
     border-radius: 8px;
@@ -2462,9 +2547,15 @@
   }
 
   .tooltip-content li {
-    font-size: 12px;
-    color: #666;
-    margin-bottom: 4px;
+    font-size: 13px;
+    color: #333;
+    margin-bottom: 6px;
+    padding: 4px 0;
+    border-bottom: 1px solid #f0f0f0;
+  }
+
+  .tooltip-content li:last-child {
+    border-bottom: none;
   }
 
   @keyframes tooltipFadeIn {
