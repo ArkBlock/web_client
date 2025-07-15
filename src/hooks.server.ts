@@ -1,4 +1,4 @@
-import { getUserMe } from "$lib/scripts/test/ui/auth.js";
+import { getUserMe } from "$lib/api/auth.js";
 import type { Handle } from "@sveltejs/kit";
 
 export const handle: Handle = async ({ event, resolve }) => {

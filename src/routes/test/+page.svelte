@@ -14,6 +14,8 @@
       <li><a class="underline" href="/test/api/v2_alpha">New v2</a></li>
       <li><a class="underline" href="/test/api/v3_alpha">New v3</a></li>
       <li><a class="underline" href="/test/api/v6.5">v6.5</a></li>
+
+      <li><a class="underline" href="/test/api/upload">대용량 파일 업로드</a></li>
     </ul>
   </li>
 
