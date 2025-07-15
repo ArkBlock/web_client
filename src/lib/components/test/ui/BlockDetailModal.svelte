@@ -7,6 +7,9 @@
   export let x = 0; // x 좌표
   export let y = 0; // y 좌표
 
+  // 화살표 위치 계산
+  $: arrowPosition = x < window.innerWidth / 2 ? "left" : "right";
+
   const dispatch = createEventDispatcher();
 
   function closeModal() {
@@ -60,7 +63,7 @@
     {/if}
   </div>
   <!-- 말풍선 꼬리 -->
-  <div class="popup-arrow"></div>
+  <div class="popup-arrow" class:arrow-right={arrowPosition === "right"}></div>
 </div>
 
 <style>
@@ -73,10 +76,10 @@
     border-radius: 12px;
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
     border: 1px solid #e0e6ed;
-    z-index: 1000; /* 다른 요소들 위에 오도록 설정 */
+    z-index: 9999; /* 최상위 레이어로 설정하여 모든 요소 위에 표시 */
     display: flex;
     flex-direction: column;
-    max-height: 80vh;
+    max-height: 60vh; /* 최대 높이를 줄여서 화면에 맞게 조정 */
   }
 
   /* 말풍선 꼬리를 만들기 위한 가상 요소 */
@@ -91,6 +94,17 @@
     border-bottom: 1px solid #e0e6ed;
     transform: rotate(45deg);
     z-index: -1;
+  }
+
+  /* 오른쪽에 표시될 때 화살표 위치 조정 */
+  .popup-arrow.arrow-right {
+    left: auto;
+    right: -10px;
+    border-left: none;
+    border-right: 1px solid #e0e6ed;
+    border-top: 1px solid #e0e6ed;
+    border-bottom: none;
+    transform: rotate(45deg);
   }
 
   .modal-header {

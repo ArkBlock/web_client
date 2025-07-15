@@ -1964,12 +1964,12 @@
     if (inputBlocks.length > 1) {
       hasError = true;
       inputBlocks.forEach((b) => errorBlockSet.add(b.id));
-      errorMsg += `입력(연결 시작) 블록은 반드시 1개여야 합니다. 현재: ${inputBlocks.length}개.\n`;
+      errorMsg += `[입력블록]은 반드시 1개여야 합니다. 현재: ${inputBlocks.length}개.\n`;
     }
     if (outputBlocks.length > 1) {
       hasError = true;
       outputBlocks.forEach((b) => errorBlockSet.add(b.id));
-      errorMsg += `출력(연결 끝) 블록은 반드시 1개여야 합니다. 현재: ${outputBlocks.length}개.`;
+      errorMsg += `[출력블록]은 반드시 1개여야 합니다. 현재: ${outputBlocks.length}개.`;
     }
 
     if (hasError) {
