@@ -111,7 +111,14 @@ export async function updateProject(id, { name, description, data }) {
     });
     if (!res.ok) throw new Error("프로젝트 수정 실패");
     const updated = await res.json();
-    await fetchProjectList();
+
+    // 프로젝트 목록에서 해당 프로젝트를 실시간으로 업데이트
+    projectList.update((list) => {
+      return list.map((project) =>
+        project.id === id ? { ...project, name, description, ...(data && { data }) } : project
+      );
+    });
+
     return updated;
   } catch (e) {
     projectError.set(e.message);

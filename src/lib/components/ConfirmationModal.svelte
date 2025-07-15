@@ -25,7 +25,7 @@
 
 <div class="modal-backdrop" role="presentation" on:click={() => dispatch("cancel")}>
   <div
-    class="modal-content"
+    class="modal-content fixed-size"
     role="dialog"
     aria-modal="true"
     tabindex="0"
@@ -36,11 +36,8 @@
       <div class="modal-title">{title}</div>
       <div class="modal-message">{message}</div>
     </div>
-    <div class="modal-footer">
-      <button class="btn-cancel" on:click={() => dispatch("cancel")}>아니오</button>
-      <button class="btn-confirm" bind:this={confirmBtn} on:click={() => dispatch("confirm")}
-        >예</button
-      >
+    <div class="modal-footer single-btn">
+      <button class="btn-close" on:click={() => dispatch("cancel")}>닫기</button>
     </div>
   </div>
 </div>
@@ -67,6 +64,11 @@
     overflow: hidden;
     outline: none;
   }
+  .modal-content.fixed-size {
+    min-width: 360px;
+    max-width: 360px;
+    width: 360px;
+  }
   .modal-body {
     padding: 24px 24px 12px 24px;
   }
@@ -89,23 +91,22 @@
     border-bottom-left-radius: 8px;
     border-bottom-right-radius: 8px;
   }
-  .btn-cancel,
-  .btn-confirm {
-    padding: 7px 18px;
+  .modal-footer.single-btn {
+    justify-content: flex-end;
+    gap: 0;
+  }
+  .btn-close {
+    padding: 7px 24px;
     border-radius: 6px;
     border: none;
     font-size: 0.96rem;
     cursor: pointer;
-  }
-  .btn-cancel {
-    background: #e5e7eb;
-    color: #333;
-  }
-  .btn-confirm {
-    background: #ef4444;
+    background: var(--accent-color, #4a67b2);
     color: #fff;
+    font-weight: 500;
+    transition: background 0.2s;
   }
-  .btn-confirm:hover {
-    background: #dc2626;
+  .btn-close:hover {
+    background: #1e40af;
   }
 </style>
