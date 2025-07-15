@@ -1937,6 +1937,15 @@
       }
     }
   }
+
+  // === 실시간 에러 체크: blocks/connections 변경 시 차원 에러 체크 ===
+  $: {
+    // blocks, connections이 바뀔 때마다 차원 에러 체크
+    // (단, 최초 마운트 시에는 불필요한 호출 방지)
+    if ($blocks && $connections) {
+      checkDimensionErrorsOnConnection();
+    }
+  }
 </script>
 
 <!-- ///////////////////////////////////////////////////////////////////////// -->
