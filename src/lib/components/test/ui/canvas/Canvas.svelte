@@ -1559,7 +1559,6 @@
   }
 
   async function showCode() {
-    console.log("isLoggedIn", isLoggedIn);
     isCodeView = true;
     await generateCodeFromAPI();
   }
