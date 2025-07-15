@@ -1242,9 +1242,9 @@
         }
 
         // 블록 이동 시작 시 에러 표시 초기화
-        if (errorBlockIds.size > 0) {
-          clearErrorHighlights();
-        }
+        // if (errorBlockIds.size > 0) {
+        //   clearErrorHighlights();
+        // }
 
         window.addEventListener("mousemove", handleMoveSelectedBlocks);
         window.addEventListener("mouseup", handleMoveSelectedBlocksEnd);
@@ -1293,11 +1293,6 @@
         return block;
       })
     );
-
-    // 블록 이동 중에도 에러 표시 초기화 (디바운스 적용)
-    if (errorBlockIds.size > 0) {
-      clearErrorHighlights();
-    }
   }
 
   function handleMoveSelectedBlocksEnd() {
@@ -1699,8 +1694,9 @@
           timeStamp: Date.now()
         };
       } else {
-        // 에러가 없으면 오류 표시 초기화
-        clearErrorHighlights();
+        if (errorBlockIds.size > 0) {
+          clearErrorHighlights();
+        }
       }
     } catch (error) {
       console.error("차원 에러 체크 실패:", error);
