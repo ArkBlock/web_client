@@ -268,7 +268,7 @@
       {/if}
     {/if}
 
-    {#if block.apiData.type !== "dataset" && block.apiData.type !== "custom_dataset"}
+    {#if block.apiData && block.apiData.type !== "dataset" && block.apiData.type !== "custom_dataset"}
       <div class="handle input-handle" data-block-id={block.id}></div>
     {/if}
 
