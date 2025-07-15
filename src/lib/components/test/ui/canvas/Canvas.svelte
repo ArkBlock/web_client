@@ -97,8 +97,6 @@
   let copiedBlocks = [];
   // 오류가 있는 블록 ID들 저장용
   let errorBlockIds = new Set();
-  // 에러 라인 관련 변수 추가
-  let codeErrorLines = new Set();
   // 오류 말풍선 표시 여부
   let showErrorblocks = false;
 
@@ -185,7 +183,7 @@
   $: gridPositionX = $canvasView.x % gridSize;
   $: gridPositionY = $canvasView.y % gridSize;
 
-  //블럭이 바뀔때마다 콘솛에찍어서 테스트할라고
+  //블럭이 바뀔때마다 콘솔솔에찍어서 테스트할라고
   $: {
     blocks.subscribe((v) => {
       console.log("blocks 배열 상태:", v);
@@ -1029,55 +1027,12 @@
     }
   }
 
-  // 코드 에러 라인 정보 파싱하는 함수
-  function parseCodeErrorLines(errors) {
-    const errorLines = new Set();
-
-    if (!errors || !Array.isArray(errors)) return errorLines;
-
-    errors.forEach((error) => {
-      if (typeof error === "string") {
-        // 문자열에서 라인 번호 추출 (다양한 패턴 지원)
-        const patterns = [
-          /Line (\d+):/i,
-          /line (\d+)/i,
-          /at line (\d+)/i,
-          /라인 (\d+)/i,
-          /줄 (\d+)/i
-        ];
-
-        for (const pattern of patterns) {
-          const match = error.match(pattern);
-          if (match) {
-            errorLines.add(parseInt(match[1], 10));
-            break;
-          }
-        }
-      } else if (typeof error === "object" && error !== null) {
-        // 객체에서 라인 번호 추출
-        if (error.line_number && typeof error.line_number === "number") {
-          errorLines.add(error.line_number);
-        }
-        if (error.line && typeof error.line === "number") {
-          errorLines.add(error.line);
-        }
-        // 추가 필드들도 체크
-        if (error.error_line && typeof error.error_line === "number") {
-          errorLines.add(error.error_line);
-        }
-      }
-    });
-
-    return errorLines;
-  }
-
   // 에러 체크 후 코드 생성하는 부분을 수정
 
   async function generateCodeFromAPI() {
     if (isLoadingCode) return;
     isLoadingCode = true;
     codeErrors = [];
-    codeErrorLines = new Set(); // 에러 라인 초기화
 
     try {
       // 데이터셋 블록 연결 확인
@@ -1155,9 +1110,6 @@
             }
             return String(err);
           });
-
-          // 에러 라인 정보 추출하여 하이라이트 표시
-          codeErrorLines = parseCodeErrorLines(errors);
         }
       } else {
         throw new Error(
@@ -1174,7 +1126,6 @@
 
   async function refreshCode() {
     lastBlocksHash = "";
-    codeErrorLines = new Set();
     await generateCodeFromAPI();
   }
 
@@ -1710,8 +1661,6 @@
   function clearErrorHighlights() {
     errorBlockIds = new Set();
     errorConfiguration = null;
-    // 코드 에러 라인도 초기화
-    codeErrorLines = new Set();
   }
 
   // 블록 구성 변경을 감지하고 오류 표시를 해제하는 함수
@@ -2259,7 +2208,7 @@
           <div class="code-content">
             <div class="code-container">
               {#each generatedCode.split("\n") as line, index}
-                <div class="code-line" class:error-line={codeErrorLines.has(index + 1)}>
+                <div class="code-line">
                   <span class="line-number">{index + 1}</span>
                   <span class="line-content">{line}</span>
                 </div>
@@ -2628,17 +2577,6 @@
     background-color: #f8f9fa;
   }
 
-  .code-line.error-line {
-    background-color: #fff5f5;
-    border-bottom: 2px solid #dc3545;
-    box-shadow: inset 0 -2px 0 #dc3545;
-  }
-
-  .code-line.error-line .line-content {
-    color: #dc3545;
-    font-weight: 500;
-  }
-
   .line-number {
     display: inline-block;
     width: 50px;
@@ -2649,11 +2587,6 @@
     border-right: 1px solid #e0e0e0;
     user-select: none;
     font-size: 12px;
-  }
-
-  .error-line .line-number {
-    background-color: #f8d7da;
-    color: #721c24;
   }
 
   .line-content {
