@@ -1214,6 +1214,10 @@
       fileInput.click();
     }
   }
+
+  function deleteUploadedBlock(title) {
+    uploadedFiles = uploadedFiles.filter((f) => f.title !== title);
+  }
 </script>
 
 <div role="presentation" class="sidebar" class:open={isPanelOpen} on:mouseleave={closeDetailModal}>
@@ -1286,8 +1290,17 @@
             <div class="block-item-title-wrapper">
               <div class="block-title">{blockInfo.title}</div>
             </div>
-
-            <button class="help-button" on:click={(e) => openDetailModal(e, blockInfo)}> ? </button>
+            {#if blockInfo.isUploadedFile}
+              <button
+                class="delete-block-btn"
+                title="삭제"
+                on:click={() => deleteUploadedBlock(blockInfo.title)}>×</button
+              >
+            {:else}
+              <button class="help-button" on:click={(e) => openDetailModal(e, blockInfo)}>
+                ?
+              </button>
+            {/if}
           </div>
         {/each}
       </div>
@@ -1490,5 +1503,27 @@
     background-color: #e9ecef;
     border-color: #adb5bd;
     color: #495057;
+  }
+  .delete-block-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1px solid #e57373;
+    background-color: #fff0f0;
+    color: #e74c3c;
+    font-weight: bold;
+    font-size: 1.1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    flex-shrink: 0;
+    margin-left: 8px;
+  }
+  .delete-block-btn:hover {
+    background-color: #ffeaea;
+    border-color: #e74c3c;
+    color: #c0392b;
   }
 </style>
