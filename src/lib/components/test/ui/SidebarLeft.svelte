@@ -1134,18 +1134,18 @@
   }
 
   // 파일명 중복 처리 함수
-  function getUniqueFileName(fileName) {
-    const baseName = fileName.replace(/\.zip$/i, "");
-    let counter = 0;
-    let uniqueName = fileName;
+  // function getUniqueFileName(fileName) {
+  //   const baseName = fileName.replace(/\.zip$/i, "");
+  //   let counter = 0;
+  //   let uniqueName = fileName;
 
-    while (uploadedFiles.some((file) => file.title === uniqueName)) {
-      counter++;
-      uniqueName = `${baseName}(${counter}).zip`;
-    }
+  //   while (uploadedFiles.some((file) => file.title === uniqueName)) {
+  //     counter++;
+  //     uniqueName = `${baseName}(${counter}).zip`;
+  //   }
 
-    return uniqueName;
-  }
+  //   return uniqueName;
+  // }
 
   // 파일 업로드 처리 함수
   function handleFileUpload(event) {
