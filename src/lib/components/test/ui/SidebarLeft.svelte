@@ -2,6 +2,7 @@
   // @ts-nocheck
   import BlockDetailModal from "./BlockDetailModal.svelte";
   import { Database, CircuitBoard, Cpu, Layers, Network, Shuffle, Upload } from "@lucide/svelte";
+  import NameInputModal from "./NameInputModal.svelte";
 
   // 모달 상태를 관리하는 객체
   let detailModalState = {
@@ -18,6 +19,11 @@
   // 파일 업로드 관련 변수
   let uploadedFiles = [];
   let fileInput;
+  let nameInputModalOpen = false;
+  let nameInputDefault = "";
+  let pendingUploadFile = null;
+
+  export let isLoggedIn = true;
 
   $: if (searchTerm.trim() !== "") {
     isPanelOpen = true;
@@ -1152,11 +1158,23 @@
       return;
     }
 
-    const uniqueFileName = getUniqueFileName(file.name);
+    // 모달로 이름 입력 받기 준비
+    nameInputDefault = file.name.replace(/\.zip$/i, "");
+    pendingUploadFile = file;
+    nameInputModalOpen = true;
+    if (fileInput) fileInput.value = "";
+  }
 
-    // 새로운 파일 블록 생성
+  function handleNameInputConfirm(event) {
+    const customName = event.detail.name;
+    if (!customName || !customName.trim() || !pendingUploadFile) {
+      nameInputModalOpen = false;
+      pendingUploadFile = null;
+      return;
+    }
+    const file = pendingUploadFile;
     const newFileBlock = {
-      title: uniqueFileName,
+      title: customName.trim(),
       type: "custom_dataset",
       apiDataTemplate: {
         type: "custom_dataset",
@@ -1168,7 +1186,7 @@
             value: {
               name: file.name,
               size: file.size,
-              content: null // 실제 파일 내용은 필요시 처리
+              content: null
             }
           }
         ]
@@ -1179,16 +1197,15 @@
         parameters: [{ name: "파일명", explanation: file.name }]
       },
       category: "dataset",
-      isUploadedFile: true // 업로드된 파일 블록임을 표시
+      isUploadedFile: true
     };
-
-    // 업로드된 파일 목록에 추가
     uploadedFiles = [...uploadedFiles, newFileBlock];
-
-    // 파일 입력 초기화
-    if (fileInput) {
-      fileInput.value = "";
-    }
+    nameInputModalOpen = false;
+    pendingUploadFile = null;
+  }
+  function handleNameInputCancel() {
+    nameInputModalOpen = false;
+    pendingUploadFile = null;
   }
 
   // 파일 업로드 버튼 클릭 처리
@@ -1231,17 +1248,25 @@
 
       {#if selectedMainCategory === "데이터셋"}
         <div class="upload-container">
-          <button class="upload-button" on:click={triggerFileUpload}>
+          <button
+            class="upload-button"
+            on:click={isLoggedIn ? triggerFileUpload : null}
+            disabled={!isLoggedIn}
+            style:background-color={!isLoggedIn ? "#ccc" : undefined}
+            style:cursor={!isLoggedIn ? "not-allowed" : undefined}
+          >
             <Upload size={16} />
             <span>파일 업로드</span>
           </button>
-          <input
-            bind:this={fileInput}
-            type="file"
-            accept=".zip"
-            on:change={handleFileUpload}
-            style="display: none;"
-          />
+          {#if isLoggedIn}
+            <input
+              bind:this={fileInput}
+              type="file"
+              accept=".zip"
+              on:change={handleFileUpload}
+              style="display: none;"
+            />
+          {/if}
         </div>
       {/if}
 
@@ -1278,6 +1303,13 @@
     on:close={closeDetailModal}
   />
 {/if}
+
+<NameInputModal
+  open={nameInputModalOpen}
+  defaultValue={nameInputDefault}
+  on:confirm={handleNameInputConfirm}
+  on:cancel={handleNameInputCancel}
+/>
 
 <style>
   .sidebar {

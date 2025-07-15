@@ -12,7 +12,7 @@
 
 <!-- 헤더가 fixed이므로 padding-top: 60px; 추가 -->
 <div style="display: flex; height: 100vh; padding-top: 60px;">
-  <SidebarLeft />
+  <SidebarLeft isLoggedIn={!!data.authUser} />
   <div style="flex:1; position:relative;">
     <Canvas authUser={data.authUser} />
   </div>

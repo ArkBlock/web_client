@@ -12,6 +12,7 @@
   export let selected = false;
   // 블록 오류 표시
   export let hasError = false;
+  export let isLoggedIn = true;
   const dispatch = createEventDispatcher();
   let isSettingsOpen = false;
   let blockWrapperElement;
@@ -135,6 +136,7 @@
   }
 
   function handleCustomFileUpload(event) {
+    if (!isLoggedIn) return; // 로그인 안했으면 업로드 동작 자체를 막음
     const file = event.target.files[0];
     if (!file) return;
 
@@ -223,12 +225,17 @@
                 >×</button
               >
             </div>
-          {:else}
+          {:else if isLoggedIn}
             <label class="upload-label">
               <FileUp size={20} />
               <span>파일 업로드</span>
               <input type="file" accept=".csv,.json" on:change={handleCustomFileUpload} hidden />
             </label>
+          {:else}
+            <div class="upload-label upload-label-disabled">
+              <FileUp size={20} />
+              <span>파일 업로드</span>
+            </div>
           {/if}
         </div>
       {:else if block.apiData && block.apiData.options.length > 0 && block.title !== "Custom"}
@@ -492,6 +499,14 @@
   .upload-label:hover {
     background-color: #eaf5ff;
     border-color: #2980b9;
+  }
+  .upload-label-disabled {
+    background-color: #f0f0f0 !important;
+    border-color: #ccc !important;
+    color: #aaa !important;
+    cursor: not-allowed !important;
+    pointer-events: none !important;
+    opacity: 0.7;
   }
   .file-info-display {
     display: flex;

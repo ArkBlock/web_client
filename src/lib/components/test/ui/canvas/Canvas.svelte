@@ -2051,6 +2051,7 @@
               hasError={errorBlockIds.has(block.id)}
               on:startConnection={handleStartConnection}
               on:optionChange={handleBlockOptionChange}
+              isLoggedIn={!!authUser}
             />
           {/each}
         </div>
