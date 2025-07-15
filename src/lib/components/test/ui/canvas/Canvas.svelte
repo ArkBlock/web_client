@@ -1,7 +1,8 @@
 <script>
   // @ts-nocheck
   /* eslint-disable */
-  import Header from "$lib/components/Header.svelte";
+
+  // import Header from "$lib/components/Header.svelte";
   import { onMount, onDestroy } from "svelte";
   import { browser } from "$app/environment";
   import { get } from "svelte/store";
@@ -28,25 +29,25 @@
     CodeXml,
     Plus,
     Minus,
-    FileDown,
     X,
     RefreshCw,
     Copy,
     Download,
-    Cog,
-    User,
-    PanelsTopLeft,
-    UserCog,
-    Book
+    Cog
+    //User,
+    //PanelsTopLeft,
+    //UserCog,
+    //Book,
+    //FileDown
   } from "@lucide/svelte";
 
-  import { useFormControl } from "formsnap";
-  import { set } from "zod";
+  // import { useFormControl } from "formsnap";
+  // import { set } from "zod";
 
   import {
-    projectList,
-    currentProject,
-    fetchProjectList,
+    //projectList,
+    //currentProject,
+    //fetchProjectList,
     fetchProjectDetail,
     createProject,
     updateProject,
@@ -60,8 +61,8 @@
     getNextBlockId
   } from "$lib/utils/projectFormat.js";
 
-  let blockIdCounter = 0;
-  let connectionIdCounter = 0;
+  //let blockIdCounter = 0;
+  //let connectionIdCounter = 0;
   let isCodeView = false;
   let generatedCode = "";
   let connecting = null;
@@ -660,9 +661,9 @@
     debounceCodeUpdate();
   }
 
-  function clearErrors() {
-    errorMessages = [];
-  }
+  // function clearErrors() {
+  //   errorMessages = [];
+  // }
   function handleDragOver(e) {
     e.preventDefault();
   }
@@ -1554,10 +1555,6 @@
     showConfirmClearModal = false; // 모달닫음.
   }
 
-  function loadCanvas() {
-    alert("파일 불러오기가 필요한가?");
-  }
-
   async function showCode() {
     isCodeView = true;
     await generateCodeFromAPI();
@@ -1603,7 +1600,7 @@
   // 블록 설정 변경 디바운스를 위한 타이머
   let optionChangeTimeout = null;
   // 복사/붙여넣기 디바운스를 위한 타이머
-  let copyPasteTimeout = null;
+  //let copyPasteTimeout = null;
 
   // 스플리터 위치 변경 시 툴바 레이아웃 조정
   $: if (isCodeView && splitterPosition) {
@@ -2071,9 +2068,6 @@
         {#if authUser}
           <button class="toolbar-button" on:click={handleSaveClick} title="저장하기">
             <Save size={30} />
-          </button>
-          <button class="toolbar-button" on:click={loadCanvas} title="불러오기">
-            <FileDown size={30} />
           </button>
         {/if}
 
