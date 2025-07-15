@@ -1078,7 +1078,7 @@
         isLoadingCode = false;
         return;
       }
-      
+
       // 코드 생성 API 호출
       const response = await fetch(CODE_PYTHON_URL, {
         method: "POST",
@@ -2222,12 +2222,14 @@
           <div class="code-content">
             <div class="code-container">
               {#each generatedCode.split("\n") as line, index}
-                {@const errorObj = codeErrors && codeErrors.find(e => e.line === index + 1)}
+                {@const errorObj = codeErrors && codeErrors.find((e) => e.line === index + 1)}
                 {#if errorObj}
                   <div class="code-line error-line">
                     <span class="line-number">{index + 1}</span>
                     <span class="line-content">{line}</span>
-                    <span class="error-inline-message" title={errorObj.message}>⚠️ {errorObj.message}</span>
+                    <span class="error-inline-message" title={errorObj.message}
+                      >⚠️ {errorObj.message}</span
+                    >
                   </div>
                 {:else}
                   <div class="code-line">
