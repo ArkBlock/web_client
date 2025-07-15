@@ -19,6 +19,8 @@
   let uploadedFiles = [];
   let fileInput;
 
+  export let isLoggedIn = true;
+
   $: if (searchTerm.trim() !== "") {
     isPanelOpen = true;
     selectedMainCategory = null;
@@ -1231,17 +1233,25 @@
 
       {#if selectedMainCategory === "데이터셋"}
         <div class="upload-container">
-          <button class="upload-button" on:click={triggerFileUpload}>
+          <button
+            class="upload-button"
+            on:click={isLoggedIn ? triggerFileUpload : null}
+            disabled={!isLoggedIn}
+            style:background-color={!isLoggedIn ? "#ccc" : undefined}
+            style:cursor={!isLoggedIn ? "not-allowed" : undefined}
+          >
             <Upload size={16} />
             <span>파일 업로드</span>
           </button>
-          <input
-            bind:this={fileInput}
-            type="file"
-            accept=".zip"
-            on:change={handleFileUpload}
-            style="display: none;"
-          />
+          {#if isLoggedIn}
+            <input
+              bind:this={fileInput}
+              type="file"
+              accept=".zip"
+              on:change={handleFileUpload}
+              style="display: none;"
+            />
+          {/if}
         </div>
       {/if}
 

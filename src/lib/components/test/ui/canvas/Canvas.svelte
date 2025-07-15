@@ -1559,6 +1559,7 @@
   }
 
   async function showCode() {
+    console.log("isLoggedIn", isLoggedIn);
     isCodeView = true;
     await generateCodeFromAPI();
   }
@@ -2054,6 +2055,7 @@
               hasError={errorBlockIds.has(block.id)}
               on:startConnection={handleStartConnection}
               on:optionChange={handleBlockOptionChange}
+              isLoggedIn={!!authUser}
             />
           {/each}
         </div>
