@@ -1078,7 +1078,7 @@
         isLoadingCode = false;
         return;
       }
-
+      
       // 코드 생성 API 호출
       const response = await fetch(CODE_PYTHON_URL, {
         method: "POST",
@@ -1095,20 +1095,29 @@
         // 코드 생성 후 에러 체크하여 에러 라인 표시
         const errors = await checkProjectErrors();
         if (errors.length > 0) {
+          // codeErrors를 객체 배열로 저장 (line, message 등)
           codeErrors = errors.map((err) => {
-            if (typeof err === "string") return err;
+            if (typeof err === "string") return { message: err };
             if (typeof err === "object" && err !== null) {
               const errType = (err.type || "").toLowerCase();
               const blockId = err.block_id !== undefined ? err.block_id : "Unknown";
+              let msg = "";
               if (errType === "dimensionerror" && err.data) {
-                return `블록 #${blockId} 블럭아이디 오류: 출력 블럭 [${err.data.output_tensor}] => 입력 블럭 [${err.data.input_tensor}] 불일치`;
+                msg = `블록 #${blockId} 블럭아이디 오류: 출력 블럭 [${err.data.output_tensor}] => 입력 블럭 [${err.data.input_tensor}] 불일치`;
+              } else if (err.message) {
+                msg = `블록 #${blockId} 오류: ${err.message.replace(/\n/g, " ").trim()}`;
+              } else if (err.type) {
+                msg = `블록 #${blockId} 오류: ${err.type}`;
+              } else {
+                msg = `블록 #${blockId} 오류: ${JSON.stringify(err)}`;
               }
-              if (err.message)
-                return `블록 #${blockId} 오류: ${err.message.replace(/\n/g, " ").trim()}`;
-              if (err.type) return `블록 #${blockId} 오류: ${err.type}`;
-              return `블록 #${blockId} 오류: ${JSON.stringify(err)}`;
+              return {
+                ...err,
+                message: msg,
+                line: err.line // 1-based
+              };
             }
-            return String(err);
+            return { message: String(err) };
           });
         }
       } else {
@@ -2213,10 +2222,19 @@
           <div class="code-content">
             <div class="code-container">
               {#each generatedCode.split("\n") as line, index}
-                <div class="code-line">
-                  <span class="line-number">{index + 1}</span>
-                  <span class="line-content">{line}</span>
-                </div>
+                {@const errorObj = codeErrors && codeErrors.find(e => e.line === index + 1)}
+                {#if errorObj}
+                  <div class="code-line error-line">
+                    <span class="line-number">{index + 1}</span>
+                    <span class="line-content">{line}</span>
+                    <span class="error-inline-message" title={errorObj.message}>⚠️ {errorObj.message}</span>
+                  </div>
+                {:else}
+                  <div class="code-line">
+                    <span class="line-number">{index + 1}</span>
+                    <span class="line-content">{line}</span>
+                  </div>
+                {/if}
               {/each}
             </div>
           </div>
@@ -2743,5 +2761,23 @@
       opacity: 1;
       transform: translateY(0);
     }
+  }
+
+  .code-line.error-line {
+    background-color: #ffeaea;
+    border-left: 4px solid #e74c3c;
+    position: relative;
+  }
+  .error-inline-message {
+    color: #e74c3c;
+    font-size: 13px;
+    margin-left: 12px;
+    white-space: pre-line;
+    vertical-align: middle;
+    font-weight: 500;
+    cursor: help;
+    display: inline-block;
+    max-width: 350px;
+    overflow-wrap: break-word;
   }
 </style>
