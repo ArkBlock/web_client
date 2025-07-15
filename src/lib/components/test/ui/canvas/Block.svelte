@@ -18,7 +18,10 @@
 
   $: uploadedFile = block.apiData.options.find((opt) => opt.key === "fileInfo")?.value;
   $: isSettingsDisabled =
-    !block.apiData || !block.apiData.options || block.apiData.options.length === 0;
+    !block.apiData ||
+    !block.apiData.options ||
+    block.apiData.options.length === 0 ||
+    (block.apiData.type === "custom_dataset" && block.title !== "Custom");
 
   onMount(() => {
     if (!blockWrapperElement) return;
@@ -210,7 +213,7 @@
     {/if}
 
     {#if isSettingsOpen}
-      {#if block.apiData.type === "custom_dataset"}
+      {#if block.apiData.type === "custom_dataset" && block.title === "Custom"}
         <div class="custom-dataset-panel">
           {#if uploadedFile}
             <div class="file-info-display">
@@ -228,7 +231,7 @@
             </label>
           {/if}
         </div>
-      {:else if block.apiData && block.apiData.options.length > 0}
+      {:else if block.apiData && block.apiData.options.length > 0 && block.title !== "Custom"}
         <div class="settings-panel">
           {#each block.apiData.options as option (option.key)}
             <div class="option-row">

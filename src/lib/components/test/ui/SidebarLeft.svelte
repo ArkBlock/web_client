@@ -1,7 +1,7 @@
 <script>
   // @ts-nocheck
   import BlockDetailModal from "./BlockDetailModal.svelte";
-  import { Database, CircuitBoard, Cpu, Layers, Network, Shuffle } from "@lucide/svelte";
+  import { Database, CircuitBoard, Cpu, Layers, Network, Shuffle, Upload } from "@lucide/svelte";
 
   // 모달 상태를 관리하는 객체
   let detailModalState = {
@@ -14,6 +14,10 @@
   let searchTerm = "";
   let isPanelOpen = false;
   let selectedMainCategory = null;
+
+  // 파일 업로드 관련 변수
+  let uploadedFiles = [];
+  let fileInput;
 
   $: if (searchTerm.trim() !== "") {
     isPanelOpen = true;
@@ -72,7 +76,6 @@
     CIFAR100: "데이터셋",
     Fashion_MNIST: "데이터셋",
     California_Housing_Price: "데이터셋",
-    Custom: "데이터셋",
 
     // 기반
     Dense: "기반",
@@ -129,21 +132,6 @@
   // [핵심] 서버 문서 기반 전체 블록 목록
   const availableBlocks = [
     // --- 데이터셋 ---
-    {
-      title: "Custom",
-      type: "custom_dataset",
-      apiDataTemplate: {
-        type: "custom_dataset",
-        options: [{ key: "fileInfo", label: "Uploaded File", type: "file", value: null }]
-      },
-      details: {
-        description: "사용자가 직접 CSV, JSON 등의 파일을 업로드하여 데이터셋으로 사용합니다.",
-        usage: "모델의 가장 처음에 위치하여 데이터를 제공합니다.",
-        parameters: [
-          { name: "파일 업로드", explanation: "블록 내부의 버튼을 눌러 파일을 업로드하세요." }
-        ]
-      }
-    },
     {
       title: "MNIST",
       type: "dataset",
@@ -1060,6 +1048,10 @@
     }
   });
 
+  // 업로드된 파일 블록과 기본 블록을 합쳐서 표시
+  $: allBlocks =
+    selectedMainCategory === "데이터셋" ? [...filteredBlocks, ...uploadedFiles] : filteredBlocks;
+
   function handleDragStart(e, blockInfo) {
     const dragData = {
       title: blockInfo.title,
@@ -1084,6 +1076,77 @@
 
   function closeDetailModal() {
     detailModalState = { ...detailModalState, show: false };
+  }
+
+  // 파일명 중복 처리 함수
+  function getUniqueFileName(fileName) {
+    const baseName = fileName.replace(/\.zip$/i, "");
+    let counter = 0;
+    let uniqueName = fileName;
+
+    while (uploadedFiles.some((file) => file.title === uniqueName)) {
+      counter++;
+      uniqueName = `${baseName}(${counter}).zip`;
+    }
+
+    return uniqueName;
+  }
+
+  // 파일 업로드 처리 함수
+  function handleFileUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    // zip 파일만 허용
+    if (!file.name.toLowerCase().endsWith(".zip")) {
+      alert("ZIP 파일만 업로드 가능합니다.");
+      return;
+    }
+
+    const uniqueFileName = getUniqueFileName(file.name);
+
+    // 새로운 파일 블록 생성
+    const newFileBlock = {
+      title: uniqueFileName,
+      type: "custom_dataset",
+      apiDataTemplate: {
+        type: "custom_dataset",
+        options: [
+          {
+            key: "fileInfo",
+            label: "Uploaded File",
+            type: "file",
+            value: {
+              name: file.name,
+              size: file.size,
+              content: null // 실제 파일 내용은 필요시 처리
+            }
+          }
+        ]
+      },
+      details: {
+        description: `업로드된 파일: ${file.name}`,
+        usage: "모델의 가장 처음에 위치하여 데이터를 제공합니다.",
+        parameters: [{ name: "파일명", explanation: file.name }]
+      },
+      category: "dataset",
+      isUploadedFile: true // 업로드된 파일 블록임을 표시
+    };
+
+    // 업로드된 파일 목록에 추가
+    uploadedFiles = [...uploadedFiles, newFileBlock];
+
+    // 파일 입력 초기화
+    if (fileInput) {
+      fileInput.value = "";
+    }
+  }
+
+  // 파일 업로드 버튼 클릭 처리
+  function triggerFileUpload() {
+    if (fileInput) {
+      fileInput.click();
+    }
   }
 </script>
 
@@ -1117,15 +1180,33 @@
         <input type="text" placeholder="블록 검색" bind:value={searchTerm} class="search-input" />
       </div>
 
+      {#if selectedMainCategory === "데이터셋"}
+        <div class="upload-container">
+          <button class="upload-button" on:click={triggerFileUpload}>
+            <Upload size={16} />
+            <span>파일 업로드</span>
+          </button>
+          <input
+            bind:this={fileInput}
+            type="file"
+            accept=".zip"
+            on:change={handleFileUpload}
+            style="display: none;"
+          />
+        </div>
+      {/if}
+
       <div class="block-list-container">
-        {#each filteredBlocks as blockInfo (blockInfo.title)}
+        {#each allBlocks as blockInfo (blockInfo.title)}
           <div
             role="presentation"
             class="block-item"
             draggable="true"
             on:dragstart={(e) => handleDragStart(e, blockInfo)}
             style="--block-color: {mainCategories.find(
-              (c) => c.name === categoryMap[blockInfo.title]
+              (c) =>
+                c.name === categoryMap[blockInfo.title] ||
+                (blockInfo.isUploadedFile && c.name === '데이터셋')
             )?.color || '#7f8c8d'}"
           >
             <div class="block-item-title-wrapper">
@@ -1240,6 +1321,37 @@
     background-color: #fff;
     border-color: #3498db;
     box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.15);
+  }
+
+  .upload-container {
+    flex-shrink: 0;
+    margin-bottom: 8px;
+  }
+
+  .upload-button {
+    width: 100%;
+    padding: 10px 16px;
+    background-color: #3498db;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s;
+  }
+
+  .upload-button:hover {
+    background-color: #2980b9;
+    transform: translateY(-1px);
+  }
+
+  .upload-button:active {
+    transform: translateY(0);
   }
   .block-list-container {
     flex-grow: 1;
