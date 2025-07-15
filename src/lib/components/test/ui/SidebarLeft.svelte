@@ -3,6 +3,8 @@
   import BlockDetailModal from "./BlockDetailModal.svelte";
   import { Database, CircuitBoard, Cpu, Layers, Network, Shuffle, Upload } from "@lucide/svelte";
   import NameInputModal from "./NameInputModal.svelte";
+  import UploadProgressModal from "./UploadProgressModal.svelte";
+  import { uploadCustomDataset } from "$lib/api/dataset";
 
   // 모달 상태를 관리하는 객체
   let detailModalState = {
@@ -22,6 +24,9 @@
   let nameInputModalOpen = false;
   let nameInputDefault = "";
   let pendingUploadFile = null;
+  let uploadModalOpen = false;
+  let uploadProgress = { current: 0, size: 0 };
+  let uploadError = "";
 
   export let isLoggedIn = true;
 
@@ -1165,6 +1170,50 @@
     if (fileInput) fileInput.value = "";
   }
 
+  async function startFileUploadWithModal(name, file) {
+    uploadModalOpen = true;
+    uploadProgress = { current: 0, size: 0 };
+    uploadError = "";
+    try {
+      await uploadCustomDataset(name, file, (current, size) => {
+        uploadProgress = { current, size };
+      });
+      // 업로드 성공 시 블록 추가 (이미 추가된 경우 중복 방지)
+      if (!uploadedFiles.some((f) => f.title === name)) {
+        const newFileBlock = {
+          title: name,
+          type: "custom_dataset",
+          apiDataTemplate: {
+            type: "custom_dataset",
+            options: [
+              {
+                key: "fileInfo",
+                label: "Uploaded File",
+                type: "file",
+                value: {
+                  name: file.name,
+                  size: file.size,
+                  content: null
+                }
+              }
+            ]
+          },
+          details: {
+            description: `업로드된 파일: ${file.name}`,
+            usage: "모델의 가장 처음에 위치하여 데이터를 제공합니다.",
+            parameters: [{ name: "파일명", explanation: file.name }]
+          },
+          category: "dataset",
+          isUploadedFile: true
+        };
+        uploadedFiles = [...uploadedFiles, newFileBlock];
+      }
+      uploadModalOpen = false;
+    } catch (err) {
+      uploadError = err?.message || "업로드 실패";
+    }
+  }
+
   function handleNameInputConfirm(event) {
     const customName = event.detail.name;
     if (!customName || !customName.trim() || !pendingUploadFile) {
@@ -1173,35 +1222,9 @@
       return;
     }
     const file = pendingUploadFile;
-    const newFileBlock = {
-      title: customName.trim(),
-      type: "custom_dataset",
-      apiDataTemplate: {
-        type: "custom_dataset",
-        options: [
-          {
-            key: "fileInfo",
-            label: "Uploaded File",
-            type: "file",
-            value: {
-              name: file.name,
-              size: file.size,
-              content: null
-            }
-          }
-        ]
-      },
-      details: {
-        description: `업로드된 파일: ${file.name}`,
-        usage: "모델의 가장 처음에 위치하여 데이터를 제공합니다.",
-        parameters: [{ name: "파일명", explanation: file.name }]
-      },
-      category: "dataset",
-      isUploadedFile: true
-    };
-    uploadedFiles = [...uploadedFiles, newFileBlock];
     nameInputModalOpen = false;
     pendingUploadFile = null;
+    startFileUploadWithModal(customName.trim(), file);
   }
   function handleNameInputCancel() {
     nameInputModalOpen = false;
@@ -1266,7 +1289,7 @@
             <input
               bind:this={fileInput}
               type="file"
-              accept=".zip"
+              accept="application/zip"
               on:change={handleFileUpload}
               style="display: none;"
             />
@@ -1322,6 +1345,16 @@
   defaultValue={nameInputDefault}
   on:confirm={handleNameInputConfirm}
   on:cancel={handleNameInputCancel}
+/>
+
+<UploadProgressModal
+  open={uploadModalOpen}
+  progress={uploadProgress}
+  error={uploadError}
+  on:close={() => {
+    uploadModalOpen = false;
+    uploadError = "";
+  }}
 />
 
 <style>
