@@ -1,0 +1,175 @@
+export const FILE_UPLOAD_CHUNK_SIZE = 10 * 1024 * 1024; // 10MiB
+
+export interface DatasetUploadInitRequest {
+  name: string;
+}
+
+export interface DatasetUploadInitResponse {
+  id: string;
+}
+
+export interface DatasetUploadPresignRequest {
+  id: string;
+}
+
+export interface DatasetUploadPresignResponse {
+  url: string;
+}
+
+export interface DatasetUploadCompleteRequest {
+  id: string;
+  parts: DatasetUploadCompletePartRequest[];
+}
+
+export interface DatasetUploadCompletePartRequest {
+  part_number: number;
+  e_tag: string;
+}
+
+export const uploadCustomDataset = async (
+  name: string,
+  file: File,
+  progressCallback: (current: number, size: number) => void
+): Promise<string> => {
+  let datasetId = null;
+
+  try {
+    if (file.type !== "application/zip") {
+      throw new Error(`The custom dataset must be ZIP file type not "${file.type}".`);
+    }
+
+    // upload init
+    const initRes = await fetch(`/api/v1/datasets/upload/init`, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        name: name
+      })
+    });
+
+    if (!initRes.ok) {
+      throw new Error(`The init response status code is ${initRes.status}.`);
+    }
+
+    const initData: DatasetUploadInitResponse = await initRes.json();
+    datasetId = initData.id;
+
+    // upload progress
+    const chunkCount = Math.floor(file.size / FILE_UPLOAD_CHUNK_SIZE) + 1;
+    const uploadedParts: DatasetUploadCompletePartRequest[] = [];
+
+    progressCallback(0, chunkCount);
+
+    for (let partNumber = 0; partNumber < chunkCount; partNumber++) {
+      const start = partNumber * FILE_UPLOAD_CHUNK_SIZE;
+      const end = (partNumber + 1) * FILE_UPLOAD_CHUNK_SIZE;
+      const chunk =
+        partNumber < FILE_UPLOAD_CHUNK_SIZE ? file.slice(start, end) : file.slice(start);
+
+      // upload presign
+      const presignRes = await fetch(`/api/v1/datasets/upload/presign`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          id: datasetId,
+          part_number: partNumber
+        })
+      });
+
+      if (!presignRes.ok) {
+        throw new Error(`The presign response status code is ${presignRes.status}.`);
+      }
+
+      const presignData: DatasetUploadPresignResponse = await presignRes.json();
+
+      // S3 upload
+      const s3Res = await fetch(presignData.url, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/octet-stream"
+        },
+        body: chunk
+      });
+
+      if (!s3Res.ok) {
+        throw new Error(`The S3 response status code is ${presignRes.status}.`);
+      }
+
+      uploadedParts.push({
+        part_number: partNumber,
+        e_tag: s3Res.headers.get("Etag")?.replaceAll('"', "") ?? "?"
+      });
+
+      progressCallback(partNumber + 1, chunkCount);
+
+      console.log(
+        `File server upload progress: ( start: ${start}, end: ${end}, chunkSize: ${chunk.size} ) [ ${partNumber + 1} / ${chunkCount} ]`
+      );
+    }
+
+    // upload complete
+    const completeReq: DatasetUploadCompleteRequest = {
+      id: datasetId,
+      parts: uploadedParts
+    };
+
+    const completeRes = await fetch(`/api/v1/datasets/upload/complete`, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(completeReq)
+    });
+
+    if (!completeRes.ok) {
+      throw new Error(`The complete response status code is ${completeRes.status}.`);
+    }
+
+    return datasetId;
+  } catch (err: unknown) {
+    console.error("Cannot upload the custom dataset.", err);
+
+    // upload abort
+    try {
+      if (datasetId != null) {
+        await fetch(`/api/v1/datasets/upload/abort`, {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            id: datasetId
+          })
+        });
+      }
+    } catch {
+      // no-op
+    }
+
+    throw err;
+  }
+};
+
+export const deleteCustomDataset = async (id: string) => {
+  try {
+    const res = await fetch(`/api/v1/datasets/${id}`, {
+      method: "DELETE",
+      credentials: "include"
+    });
+
+    if (!res.ok) {
+      throw new Error(`The delete response status code is ${res.status}.`);
+    }
+  } catch (err: unknown) {
+    console.error("Cannot delete the custom dataset.", err);
+    throw err;
+  }
+};

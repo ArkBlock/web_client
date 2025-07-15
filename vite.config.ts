@@ -1,7 +1,10 @@
 import { sveltekit } from "@sveltejs/kit/vite";
 import tailwindcss from "@tailwindcss/vite";
+import dotenv from "dotenv";
 import devtoolsJson from "vite-plugin-devtools-json";
 import { defineConfig } from "vite";
+
+dotenv.config();
 
 export default defineConfig({
   plugins: [sveltekit(), tailwindcss(), devtoolsJson()],
@@ -13,7 +16,7 @@ export default defineConfig({
 
     proxy: {
       "/api": {
-        target: "https://api-dev.bit41.net",
+        target: process.env.PUBLIC_APP_API_BASE,
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, ""),
         ws: true,
