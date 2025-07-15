@@ -1753,7 +1753,7 @@
     optionChangeTimeout = setTimeout(() => {
       saveCanvasState("change_block_option");
       checkAndClearErrorsOnConfigChange();
-    }, 500); // 0.5초 후 저장
+    }, 100); // 0.1초 후 저장
     checkInputOutputCount();
   }
 
