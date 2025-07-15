@@ -34,7 +34,7 @@ export const uploadCustomDataset = async (
   let datasetId = null;
 
   try {
-    if (file.type !== "application/zip") {
+    if (!(file.type === "application/zip" || file.type === "application/x-zip-compressed")) {
       throw new Error(`The custom dataset must be ZIP file type not "${file.type}".`);
     }
 
