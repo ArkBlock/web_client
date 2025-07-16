@@ -1388,9 +1388,18 @@
   }
 
   function handleZoomInput(event) {
-    const value = parseFloat(event.target.value);
-    if (!isNaN(value)) {
-      setZoom(value / 100);
+    // 숫자만 입력 가능하도록 필터링
+    const value = event.target.value.replace(/[^0-9]/g, "");
+    event.target.value = value;
+
+    const numValue = parseFloat(value);
+    if (!isNaN(numValue)) {
+      // 0~300 범위로 제한
+      const clampedValue = Math.max(0, Math.min(300, numValue));
+      if (clampedValue !== numValue) {
+        event.target.value = clampedValue.toString();
+      }
+      setZoom(clampedValue / 100);
     }
   }
 
