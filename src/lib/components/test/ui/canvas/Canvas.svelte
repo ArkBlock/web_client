@@ -291,20 +291,21 @@
       // 붙여넣기 (마우스 위치 기준)
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v") {
         if (copiedBlocks.length > 0) {
-          console.log(`붙여넣기 시작: ${copiedBlocks.length}개 블록`);
-          console.log(
-            "복사된 블록 ID들:",
-            copiedBlocks.map((b) => b.id)
-          );
-
           // 붙여넣기 전 상태 저장
           saveCanvasState("paste");
 
-          // 복사된 블럭들의 중심 좌표 계산
+          // === 좌표계 보정 ===
+          // 현재 캔버스 뷰(zoom, pan) 상태
+          const scale = $canvasView.zoom;
+          const viewX = $canvasView.x;
+          const viewY = $canvasView.y;
+
+          // 복사된 블럭들의 중심 좌표 계산 (월드 좌표 기준)
           const avgX = copiedBlocks.reduce((sum, b) => sum + b.x, 0) / copiedBlocks.length;
           const avgY = copiedBlocks.reduce((sum, b) => sum + b.y, 0) / copiedBlocks.length;
 
-          // 마우스 위치와 복사본 중심의 차이만큼 이동
+          // 마우스 위치는 이미 월드 좌표임 (handleCanvasMouseMoveForPaste에서 계산)
+          // dx/dy는 월드 좌표 기준이어야 함
           const dx = mouseCanvasX - avgX;
           const dy = mouseCanvasY - avgY;
 
@@ -314,16 +315,16 @@
           const maxExistingId =
             currentBlocks.length > 0 ? Math.max(...currentBlocks.map((b) => b.id)) : 0;
 
-          // 각 복사된 블록에 대해 순차적인 ID 할당
           copiedBlocks.forEach((b, index) => {
             oldToNewId[Number(b.id)] = maxExistingId + 1 + index;
           });
 
+          // === 실제 붙여넣기 ===
           const pasted = copiedBlocks.map((b) => {
             return {
               ...b,
               id: oldToNewId[Number(b.id)],
-              x: b.x + dx,
+              x: b.x + dx, // 반드시 월드 좌표 기준
               y: b.y + dy
             };
           });
@@ -1126,7 +1127,7 @@
       }
     } catch (error) {
       console.error("Code generation failed:", error);
-      generatedCode = `# 코드 생성에 실패했습니다: ${error.message}`;
+      generatedCode = `# 코드 생성에 실패했습니다!`;
       codeErrors = [error.message];
     }
     isLoadingCode = false;
@@ -1331,7 +1332,7 @@
     const mouseY = e.clientY - rect.top;
     const prevZoom = $canvasView.zoom;
     let newZoom = prevZoom * (e.deltaY > 0 ? 0.9 : 1.1);
-    newZoom = Math.max(0.2, Math.min(3, newZoom));
+    newZoom = Math.max(0.1, Math.min(3, newZoom));
     const wx = (mouseX - $canvasView.x) / prevZoom;
     const wy = (mouseY - $canvasView.y) / prevZoom;
     const newX = mouseX - wx * newZoom;
@@ -1646,13 +1647,15 @@
   function getCurrentConfigurationHash() {
     const allBlocks = get(blocks);
     const allConnections = get(connections);
-
-    // 블록 ID와 연결 정보만으로 구성 해시 생성
+    // 블록 ID, 개수, 연결 정보까지 포함
     const blockIds = allBlocks.map((b) => b.id).sort();
+    const blockCount = allBlocks.length;
     const connectionPairs = allConnections.map((c) => `${c.from}->${c.to}`).sort();
-
+    const connectionCount = allConnections.length;
     return JSON.stringify({
-      blocks: blockIds,
+      blockCount,
+      blockIds,
+      connectionCount,
       connections: connectionPairs
     });
   }
@@ -1768,16 +1771,31 @@
     connections.subscribe((v) => (connectionList = v))();
     canvasView.subscribe((v) => (canvas = v))();
 
-    console.log("저장할 블록 데이터:", blockList);
-    console.log("저장할 연결 데이터:", connectionList);
+    // compile/fit 정보 추출 (기본값 사용)
+    const compile = {
+      optimizer: "adam",
+      loss: "sparse_categorical_crossentropy",
+      metrics: ["accuracy"]
+    };
+    const fit = {
+      epochs: trainingEpochs,
+      batch_size: trainingBatchSize
+    };
 
-    const projectData = convertToServerFormat(blockList, connectionList, canvas, name, description);
-
-    console.log("서버로 전송할 데이터:", projectData);
+    // 새 포맷으로 변환
+    const projectData = convertToServerFormat(
+      blockList,
+      connectionList,
+      canvas,
+      name,
+      description,
+      compile,
+      fit
+    );
 
     if (!currentProjectId) {
       // 신규 프로젝트 생성
-      const created = await createProject({ name, description, data: projectData });
+      const created = await createProject(projectData);
       if (created && created.id) {
         currentProjectId = created.id;
         currentProjectName = name;
@@ -1785,7 +1803,7 @@
       }
     } else {
       // 기존 프로젝트 수정
-      await updateProject(currentProjectId, { name, description, data: projectData });
+      await updateProject(currentProjectId, projectData);
       currentProjectName = name;
       currentProjectDescription = description;
     }
@@ -1801,21 +1819,28 @@
     connections.subscribe((v) => (connectionList = v))();
     canvasView.subscribe((v) => (canvas = v))();
 
+    const compile = {
+      optimizer: "adam",
+      loss: "sparse_categorical_crossentropy",
+      metrics: ["accuracy"]
+    };
+    const fit = {
+      epochs: trainingEpochs,
+      batch_size: trainingBatchSize
+    };
+
     const projectData = convertToServerFormat(
       blockList,
       connectionList,
       canvas,
       currentProjectName,
-      currentProjectDescription
+      currentProjectDescription,
+      compile,
+      fit
     );
 
     try {
-      await updateProject(currentProjectId, {
-        name: currentProjectName,
-        description: currentProjectDescription,
-        data: projectData
-      });
-
+      await updateProject(currentProjectId, projectData);
       // 성공 토스트 표시
       showToastMessage(`${currentProjectName}이 수정되었습니다.`, "success");
     } catch (error) {
@@ -1948,11 +1973,31 @@
   }
 
   // === 실시간 에러 체크: blocks/connections 변경 시 차원 에러 체크 ===
-  $: {
-    // blocks, connections이 바뀔 때마다 차원 에러 체크
-    // (단, 최초 마운트 시에는 불필요한 호출 방지)
-    if ($blocks && $connections) {
+  let dimensionErrorCheckTimeout = null;
+  let configChangeCheckTimeout = null;
+
+  function debounceCheckConfigChange() {
+    if (configChangeCheckTimeout) clearTimeout(configChangeCheckTimeout);
+    configChangeCheckTimeout = setTimeout(() => {
+      checkAndClearErrorsOnConfigChange();
+    }, 100); // 빠른 반응
+  }
+
+  function debounceCheckDimensionErrors() {
+    if (dimensionErrorCheckTimeout) clearTimeout(dimensionErrorCheckTimeout);
+    dimensionErrorCheckTimeout = setTimeout(() => {
+      // 입출력 개수 에러가 있으면 차원 에러 체크 스킵
+      if (errorConfiguration?.type === "input_output_count") return;
       checkDimensionErrorsOnConnection();
+    }, 400); // 느린 반응
+  }
+
+  $: {
+    // blocks, connections이 바뀔 때마다 입출력 개수 체크 → 구성 변경 체크 → 차원 에러 체크 순서로 실행
+    if ($blocks && $connections) {
+      checkInputOutputCount(); // 1. 입출력 개수 체크
+      debounceCheckConfigChange(); // 2. 구성 변경 체크(빠름)
+      debounceCheckDimensionErrors(); // 3. 차원 에러 체크(느림, 조건부)
     }
   }
 </script>
