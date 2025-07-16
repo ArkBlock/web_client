@@ -4,7 +4,7 @@
   import { Database, CircuitBoard, Cpu, Layers, Network, Shuffle, Upload, X } from "@lucide/svelte";
   import NameInputModal from "./NameInputModal.svelte";
   import UploadProgressModal from "./UploadProgressModal.svelte";
-  import { uploadCustomDataset } from "$lib/api/dataset";
+  import { uploadCustomDataset, deleteCustomDataset } from "$lib/api/dataset";
 
   // 모달 상태를 관리하는 객체
   let detailModalState = {
@@ -1175,7 +1175,7 @@
     uploadProgress = { current: 0, size: 0 };
     uploadError = "";
     try {
-      await uploadCustomDataset(name, file, (current, size) => {
+      const datasetId = await uploadCustomDataset(name, file, (current, size) => {
         uploadProgress = { current, size };
       });
       // 업로드 성공 시 블록 추가 (이미 추가된 경우 중복 방지)
@@ -1204,7 +1204,8 @@
             parameters: [{ name: "파일명", explanation: file.name }]
           },
           category: "dataset",
-          isUploadedFile: true
+          isUploadedFile: true,
+          datasetId: datasetId
         };
         uploadedFiles = [...uploadedFiles, newFileBlock];
       }
@@ -1238,8 +1239,20 @@
     }
   }
 
-  function deleteUploadedBlock(title) {
-    uploadedFiles = uploadedFiles.filter((f) => f.title !== title);
+  async function deleteUploadedBlock(title) {
+    const fileToDelete = uploadedFiles.find((f) => f.title === title);
+    if (fileToDelete && fileToDelete.datasetId) {
+      try {
+        await deleteCustomDataset(fileToDelete.datasetId);
+        uploadedFiles = uploadedFiles.filter((f) => f.title !== title);
+      } catch (err) {
+        console.error("Failed to delete dataset from server:", err);
+        alert("서버에서 데이터셋 삭제에 실패했습니다.");
+      }
+    } else {
+      // datasetId가 없는 경우 로컬에서만 삭제
+      uploadedFiles = uploadedFiles.filter((f) => f.title !== title);
+    }
   }
 </script>
 
