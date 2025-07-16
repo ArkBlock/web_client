@@ -187,6 +187,11 @@
   $: {
     blocks.subscribe((v) => {
       console.log("blocks 배열 상태:", v);
+      if (Array.isArray(v)) {
+        v.forEach((b, i) => {
+          console.log(`[BLOCKS DEBUG] block[${i}] id=${b.id} x=${b.x} y=${b.y}`);
+        });
+      }
     });
   }
 
@@ -214,6 +219,135 @@
     mouseCanvasX = (e.clientX - rect.left - $canvasView.x) / scale;
     mouseCanvasY = (e.clientY - rect.top - $canvasView.y) / scale;
   }
+
+  // --- 키다운 핸들러를 컴포넌트 외부에 선언 (중복 등록 방지) ---
+  function handleKeyDown(e) {
+    // 입력창(또는 contenteditable)에 포커스가 있으면 단축키 동작하지 않음
+    const tag = document.activeElement?.tagName;
+    const isInput =
+      tag === "INPUT" || tag === "TEXTAREA" || document.activeElement?.isContentEditable;
+    if (isInput) return;
+
+    // 복사
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") {
+      const selected = Array.from(get(selectedBlocks)).map(Number); // enforce int
+      if (selected.length > 0) {
+        // 깊은 복사로 블록 데이터 복사 (중복 제거)
+        const uniqueSelected = [...new Set(selected)]; // 중복 ID 제거
+        copiedBlocks = get(blocks)
+          .filter((b) => uniqueSelected.includes(b.id))
+          .map((b) => ({
+            ...JSON.parse(JSON.stringify(b)),
+            x: isNaN(b.x) || b.x === undefined ? 0 : b.x,
+            y: isNaN(b.y) || b.y === undefined ? 0 : b.y
+          }));
+      } else {
+        copiedBlocks = []; // 선택된 블록이 없으면 복사 배열 초기화
+      }
+      e.preventDefault();
+    }
+
+    // 붙여넣기 (마우스 위치 기준)
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v") {
+      if (copiedBlocks.length > 0 && !isPasting) {
+        isPasting = true;
+        setTimeout(() => {
+          isPasting = false;
+        }, 150); // 0 → 150ms로 늘림
+        saveCanvasState("paste");
+        // x, y 보정 및 디버깅
+        const safeCopiedBlocks = copiedBlocks.map((b) => ({
+          ...b,
+          x: isNaN(b.x) || b.x === undefined ? 0 : b.x,
+          y: isNaN(b.y) || b.y === undefined ? 0 : b.y
+        }));
+        const avgX = safeCopiedBlocks.reduce((sum, b) => sum + b.x, 0) / safeCopiedBlocks.length;
+        const avgY = safeCopiedBlocks.reduce((sum, b) => sum + b.y, 0) / safeCopiedBlocks.length;
+        const dx = mouseCanvasX - avgX;
+        const dy = mouseCanvasY - avgY;
+        const oldToNewId = {};
+        const currentBlocks = get(blocks);
+        const maxExistingId =
+          currentBlocks.length > 0 ? Math.max(...currentBlocks.map((b) => b.id)) : 0;
+        safeCopiedBlocks.forEach((b, index) => {
+          oldToNewId[Number(b.id)] = maxExistingId + 1 + index;
+        });
+        const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
+        const pasted = safeCopiedBlocks.map((b) => ({
+          ...b,
+          id: oldToNewId[Number(b.id)],
+          x: clamp(b.x + dx, -2000, 2000),
+          y: clamp(b.y + dy, -2000, 2000)
+        }));
+        console.log("[PASTE DEBUG] safeCopiedBlocks:", safeCopiedBlocks);
+        console.log("[PASTE DEBUG] mouseCanvasX, mouseCanvasY:", mouseCanvasX, mouseCanvasY);
+        console.log("[PASTE DEBUG] avgX, avgY:", avgX, avgY);
+        console.log("[PASTE DEBUG] dx, dy:", dx, dy);
+        console.log("[PASTE DEBUG] pasted:", pasted);
+        const allConnections = get(connections);
+        const copiedBlockIds = safeCopiedBlocks.map((b) => Number(b.id));
+        const pastedConnections = allConnections
+          .filter(
+            (c) => copiedBlockIds.includes(Number(c.from)) && copiedBlockIds.includes(Number(c.to))
+          )
+          .map((c) => ({
+            id: `conn_${oldToNewId[Number(c.from)]}_${oldToNewId[Number(c.to)]}`,
+            from: oldToNewId[Number(c.from)],
+            to: oldToNewId[Number(c.to)]
+          }));
+        blocks.update((bs) => [...bs, ...pasted]);
+        connections.update((cs) => [...cs, ...pastedConnections]);
+        selectedBlocks.set(new Set(pasted.map((b) => b.id)));
+        getNextBlockId([...get(blocks), ...pasted]);
+        checkAndClearErrorsOnConfigChange();
+      }
+      e.preventDefault();
+    }
+
+    // 삭제
+    if (e.key === "Delete" || e.key === "Backspace") {
+      const selected = Array.from(get(selectedBlocks)).map(Number); // enforce int
+      if (selected.length > 0) {
+        saveCanvasState("delete");
+        blocks.update((bs) => bs.filter((b) => !selected.includes(b.id)));
+        connections.update((conns) =>
+          conns.filter(
+            (c) => !selected.includes(Number(c.from)) && !selected.includes(Number(c.to))
+          )
+        );
+        selectedBlocks.set(new Set());
+        checkAndClearErrorsOnConfigChange();
+      }
+      e.preventDefault();
+    }
+
+    // 실행 취소 (Ctrl+Z)
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
+      undo();
+      e.preventDefault();
+    }
+
+    // 다시 실행 (Ctrl+Y 또는 Ctrl+Shift+Z)
+    if (
+      (e.ctrlKey || e.metaKey) &&
+      (e.key.toLowerCase() === "y" || (e.key.toLowerCase() === "z" && e.shiftKey))
+    ) {
+      redo();
+      e.preventDefault();
+    }
+
+    // 저장 (Ctrl+S)
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+      if (authUser) {
+        handleSaveClick();
+      } else {
+        showToastMessage("로그인이 필요한 기능입니다!", "error");
+      }
+      e.preventDefault();
+    }
+  }
+
+  let keydownRegistered = false;
 
   onMount(async () => {
     const urlParams = new URLSearchParams(window.location.search);
@@ -246,170 +380,33 @@
           // 프로젝트 정보 저장 (토스트 알림용)
           currentProjectName = project.name || "프로젝트";
           currentProjectDescription = project.description || "";
+          copiedBlocks = []; // 프로젝트 불러오기 시 복사 버퍼 초기화
         } else {
           console.log("프로젝트 데이터가 없습니다. 새 프로젝트로 시작합니다.");
+          copiedBlocks = []; // 새 프로젝트 시작 시 복사 버퍼 초기화
         }
       } catch (error) {
         console.error("프로젝트 로딩 오류:", error);
         alert("프로젝트를 불러오는 중 오류가 발생했습니다.");
+        copiedBlocks = []; // 오류 시에도 복사 버퍼 초기화
       }
     } else {
       console.log("프로젝트 ID가 없습니다. 새 프로젝트로 시작합니다.");
+      copiedBlocks = []; // 새 프로젝트 시작 시 복사 버퍼 초기화
     }
 
-    function handleKeyDown(e) {
-      // 입력창(또는 contenteditable)에 포커스가 있으면 단축키 동작하지 않음
-      const tag = document.activeElement?.tagName;
-      const isInput =
-        tag === "INPUT" || tag === "TEXTAREA" || document.activeElement?.isContentEditable;
-      if (isInput) return;
-
-      // 복사
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") {
-        const selected = Array.from(get(selectedBlocks)).map(Number); // enforce int
-        console.log("선택된 블록 ID들:", selected);
-
-        if (selected.length > 0) {
-          // 깊은 복사로 블록 데이터 복사 (중복 제거)
-          const uniqueSelected = [...new Set(selected)]; // 중복 ID 제거
-          console.log("중복 제거된 선택된 블록 ID들:", uniqueSelected);
-
-          copiedBlocks = get(blocks)
-            .filter((b) => uniqueSelected.includes(b.id))
-            .map((b) => JSON.parse(JSON.stringify(b)));
-          console.log(
-            `복사된 블록 ${copiedBlocks.length}개:`,
-            copiedBlocks.map((b) => b.id)
-          );
-        } else {
-          copiedBlocks = []; // 선택된 블록이 없으면 복사 배열 초기화
-          console.log("복사 실패: 선택된 블록이 없음");
-        }
-        e.preventDefault();
-      }
-
-      // 붙여넣기 (마우스 위치 기준)
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v") {
-        if (copiedBlocks.length > 0) {
-          // 붙여넣기 전 상태 저장
-          saveCanvasState("paste");
-
-          // === 좌표계 보정 ===
-          // 현재 캔버스 뷰(zoom, pan) 상태
-          const scale = $canvasView.zoom;
-          const viewX = $canvasView.x;
-          const viewY = $canvasView.y;
-
-          // 복사된 블럭들의 중심 좌표 계산 (월드 좌표 기준)
-          const avgX = copiedBlocks.reduce((sum, b) => sum + b.x, 0) / copiedBlocks.length;
-          const avgY = copiedBlocks.reduce((sum, b) => sum + b.y, 0) / copiedBlocks.length;
-
-          // 마우스 위치는 이미 월드 좌표임 (handleCanvasMouseMoveForPaste에서 계산)
-          // dx/dy는 월드 좌표 기준이어야 함
-          const dx = mouseCanvasX - avgX;
-          const dy = mouseCanvasY - avgY;
-
-          // 1. 새 블록 id 매핑 - 순차적으로 할당
-          const oldToNewId = {};
-          const currentBlocks = get(blocks);
-          const maxExistingId =
-            currentBlocks.length > 0 ? Math.max(...currentBlocks.map((b) => b.id)) : 0;
-
-          copiedBlocks.forEach((b, index) => {
-            oldToNewId[Number(b.id)] = maxExistingId + 1 + index;
-          });
-
-          // === 실제 붙여넣기 ===
-          const pasted = copiedBlocks.map((b) => {
-            return {
-              ...b,
-              id: oldToNewId[Number(b.id)],
-              x: b.x + dx, // 반드시 월드 좌표 기준
-              y: b.y + dy
-            };
-          });
-
-          // 2. 연결선 복붙: copiedBlocks에 포함된 블록끼리만!
-          const allConnections = get(connections); // 기존 연결선 전체
-          const copiedBlockIds = copiedBlocks.map((b) => Number(b.id));
-          const pastedConnections = allConnections
-            .filter(
-              (c) =>
-                copiedBlockIds.includes(Number(c.from)) && copiedBlockIds.includes(Number(c.to))
-            )
-            .map((c) => ({
-              id: `conn_${oldToNewId[Number(c.from)]}_${oldToNewId[Number(c.to)]}`,
-              from: oldToNewId[Number(c.from)],
-              to: oldToNewId[Number(c.to)]
-            }));
-
-          // 3. 블록/연결선 추가
-          blocks.update((bs) => [...bs, ...pasted]);
-          connections.update((cs) => [...cs, ...pastedConnections]);
-          selectedBlocks.set(new Set(pasted.map((b) => b.id)));
-
-          // 4. getNextBlockId 동기화 - 새로운 블록들이 추가된 후
-          getNextBlockId([...get(blocks), ...pasted]);
-
-          // 블록 구성 변겨 체크
-          checkAndClearErrorsOnConfigChange();
-
-          console.log(`붙여넣기 완료: ${pasted.length}개 블록 추가됨`);
-        } else {
-          console.log("붙여넣기 실패: 복사된 블록이 없음");
-        }
-        e.preventDefault();
-      }
-
-      // 삭제
-      if (e.key === "Delete" || e.key === "Backspace") {
-        const selected = Array.from(get(selectedBlocks)).map(Number); // enforce int
-        if (selected.length > 0) {
-          // 삭제 전 상태 저장
-          saveCanvasState("delete");
-
-          blocks.update((bs) => bs.filter((b) => !selected.includes(b.id)));
-          connections.update((conns) =>
-            conns.filter(
-              (c) => !selected.includes(Number(c.from)) && !selected.includes(Number(c.to))
-            )
-          );
-          selectedBlocks.set(new Set());
-
-          // 블록 구성 변겨 체크
-          checkAndClearErrorsOnConfigChange();
-        }
-        e.preventDefault();
-      }
-
-      // 실행 취소 (Ctrl+Z)
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
-        undo();
-        e.preventDefault();
-      }
-
-      // 다시 실행 (Ctrl+Y 또는 Ctrl+Shift+Z)
-      if (
-        (e.ctrlKey || e.metaKey) &&
-        (e.key.toLowerCase() === "y" || (e.key.toLowerCase() === "z" && e.shiftKey))
-      ) {
-        redo();
-        e.preventDefault();
-      }
-
-      // 저장 (Ctrl+S)
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
-        if (authUser) {
-          handleSaveClick();
-        } else {
-          showToastMessage("로그인이 필요한 기능입니다!", "error");
-        }
-        e.preventDefault();
-      }
+    // --- 키다운 이벤트는 반드시 1번만 등록 ---
+    if (!keydownRegistered) {
+      window.addEventListener("keydown", handleKeyDown);
+      keydownRegistered = true;
     }
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      if (keydownRegistered) {
+        window.removeEventListener("keydown", handleKeyDown);
+        keydownRegistered = false;
+      }
+    };
   });
 
   function handleBlockFocus(blockId) {
@@ -1560,6 +1557,7 @@
     errorBlockIds = new Set(); // 전체 삭제 시에만 오류 표시도 초기화
     clearErrorHighlights(); // 오류 표시와 구성 정보 모두 초기화
     errorMessages = [];
+    copiedBlocks = []; // 캔버스 전체 삭제 시 복사 버퍼 초기화
     showConfirmClearModal = false; // 모달닫음.
   }
 
@@ -1800,6 +1798,7 @@
         currentProjectId = created.id;
         currentProjectName = name;
         currentProjectDescription = description;
+        copiedBlocks = []; // 새 프로젝트 생성 시 복사 버퍼 초기화
       }
     } else {
       // 기존 프로젝트 수정
@@ -2000,6 +1999,8 @@
       debounceCheckDimensionErrors(); // 3. 차원 에러 체크(느림, 조건부)
     }
   }
+
+  let isPasting = false;
 </script>
 
 <!-- ///////////////////////////////////////////////////////////////////////// -->

@@ -155,108 +155,120 @@ export function getNextBlockId(existingBlocks = []) {
 export function restoreBlocksFromServer(data) {
   // 새로운 통합 형식 지원 (blocks 배열)
   if (data.blocks && Array.isArray(data.blocks)) {
-    return data.blocks.map((b) => ({
+    return data.blocks.map((b) => {
+      const xRaw = data.metadata?.block_pos?.find(
+        (p) =>
+          (typeof p.id === "number" ? p.id : parseInt(p.id, 10)) ===
+          (typeof b.id === "number" ? b.id : parseInt(b.id, 10))
+      )?.pos?.[0];
+      const yRaw = data.metadata?.block_pos?.find(
+        (p) =>
+          (typeof p.id === "number" ? p.id : parseInt(p.id, 10)) ===
+          (typeof b.id === "number" ? b.id : parseInt(b.id, 10))
+      )?.pos?.[1];
+      const x = isNaN(Number(xRaw)) ? 0 : Number(xRaw);
+      const y = isNaN(Number(yRaw)) ? 0 : Number(yRaw);
+      return {
+        id: typeof b.id === "number" ? b.id : parseInt(b.id, 10),
+        type: b.type ?? "unknown",
+        title: b.title ?? b.type ?? "unknown",
+        category: b.category ?? "layer", // category 필드 복원
+        x,
+        y,
+        apiData: b.apiData ?? { type: b.type ?? "unknown", options: [] }, // apiData 구조 복원
+        parameterChild: b.parameterChild ?? null,
+        isSelected: false,
+        isDragging: false,
+        color: b.color ?? "#f3f6fa",
+        isSettingsOpen: false,
+        isRunning: false,
+        hotkey: null
+      };
+    });
+  }
+
+  // 기존 형식 지원 (inputs/layers 분리) - 하위 호환성
+  const inputBlocks = (data.inputs || []).map((b) => {
+    const xRaw = data.metadata?.block_pos?.find(
+      (p) =>
+        (typeof p.id === "number" ? p.id : parseInt(p.id, 10)) ===
+        (typeof b.id === "number" ? b.id : parseInt(b.id, 10))
+    )?.pos?.[0];
+    const yRaw = data.metadata?.block_pos?.find(
+      (p) =>
+        (typeof p.id === "number" ? p.id : parseInt(p.id, 10)) ===
+        (typeof b.id === "number" ? b.id : parseInt(b.id, 10))
+    )?.pos?.[1];
+    const x = isNaN(Number(xRaw)) ? 0 : Number(xRaw);
+    const y = isNaN(Number(yRaw)) ? 0 : Number(yRaw);
+    return {
       id: typeof b.id === "number" ? b.id : parseInt(b.id, 10),
       type: b.type ?? "unknown",
       title: b.title ?? b.type ?? "unknown",
-      category: b.category ?? "layer", // category 필드 복원
-      x:
-        data.metadata?.block_pos?.find(
-          (p) =>
-            (typeof p.id === "number" ? p.id : parseInt(p.id, 10)) ===
-            (typeof b.id === "number" ? b.id : parseInt(b.id, 10))
-        )?.pos[0] ?? 0,
-      y:
-        data.metadata?.block_pos?.find(
-          (p) =>
-            (typeof p.id === "number" ? p.id : parseInt(p.id, 10)) ===
-            (typeof b.id === "number" ? b.id : parseInt(b.id, 10))
-        )?.pos[1] ?? 0,
-      apiData: b.apiData ?? { type: b.type ?? "unknown", options: [] }, // apiData 구조 복원
-      parameterChild: b.parameterChild ?? null,
+      x,
+      y,
+      category: "input",
+      apiData: {
+        type: b.type ?? "unknown",
+        options: b.options
+          ? Object.entries(b.options).map(([key, value]) => ({
+              key,
+              value,
+              type: typeof value,
+              label: key
+            }))
+          : []
+      },
+      parameterChild: null,
       isSelected: false,
       isDragging: false,
       color: b.color ?? "#f3f6fa",
       isSettingsOpen: false,
       isRunning: false,
       hotkey: null
-    }));
-  }
+    };
+  });
 
-  // 기존 형식 지원 (inputs/layers 분리) - 하위 호환성
-  const inputBlocks = (data.inputs || []).map((b) => ({
-    id: typeof b.id === "number" ? b.id : parseInt(b.id, 10),
-    type: b.type ?? "unknown",
-    title: b.title ?? b.type ?? "unknown",
-    x:
-      data.metadata?.block_pos?.find(
-        (p) =>
-          (typeof p.id === "number" ? p.id : parseInt(p.id, 10)) ===
-          (typeof b.id === "number" ? b.id : parseInt(b.id, 10))
-      )?.pos[0] ?? 0,
-    y:
-      data.metadata?.block_pos?.find(
-        (p) =>
-          (typeof p.id === "number" ? p.id : parseInt(p.id, 10)) ===
-          (typeof b.id === "number" ? b.id : parseInt(b.id, 10))
-      )?.pos[1] ?? 0,
-    category: "input",
-    apiData: {
+  const layerBlocks = (data.layers || []).map((b) => {
+    const xRaw = data.metadata?.block_pos?.find(
+      (p) =>
+        (typeof p.id === "number" ? p.id : parseInt(p.id, 10)) ===
+        (typeof b.id === "number" ? b.id : parseInt(b.id, 10))
+    )?.pos?.[0];
+    const yRaw = data.metadata?.block_pos?.find(
+      (p) =>
+        (typeof p.id === "number" ? p.id : parseInt(p.id, 10)) ===
+        (typeof b.id === "number" ? b.id : parseInt(b.id, 10))
+    )?.pos?.[1];
+    const x = isNaN(Number(xRaw)) ? 0 : Number(xRaw);
+    const y = isNaN(Number(yRaw)) ? 0 : Number(yRaw);
+    return {
+      id: typeof b.id === "number" ? b.id : parseInt(b.id, 10),
       type: b.type ?? "unknown",
-      options: b.options
-        ? Object.entries(b.options).map(([key, value]) => ({
-            key,
-            value,
-            type: typeof value,
-            label: key
-          }))
-        : []
-    },
-    parameterChild: null,
-    isSelected: false,
-    isDragging: false,
-    color: b.color ?? "#f3f6fa",
-    isSettingsOpen: false,
-    isRunning: false,
-    hotkey: null
-  }));
-
-  const layerBlocks = (data.layers || []).map((b) => ({
-    id: typeof b.id === "number" ? b.id : parseInt(b.id, 10),
-    type: b.type ?? "unknown",
-    title: b.title ?? b.type ?? "unknown",
-    x:
-      data.metadata?.block_pos?.find(
-        (p) =>
-          (typeof p.id === "number" ? p.id : parseInt(p.id, 10)) ===
-          (typeof b.id === "number" ? b.id : parseInt(b.id, 10))
-      )?.pos[0] ?? 0,
-    y:
-      data.metadata?.block_pos?.find(
-        (p) =>
-          (typeof p.id === "number" ? p.id : parseInt(p.id, 10)) ===
-          (typeof b.id === "number" ? b.id : parseInt(b.id, 10))
-      )?.pos[1] ?? 0,
-    category: "layer",
-    apiData: {
-      type: b.type ?? "unknown",
-      options: b.options
-        ? Object.entries(b.options).map(([key, value]) => ({
-            key,
-            value,
-            type: typeof value,
-            label: key
-          }))
-        : []
-    },
-    parameterChild: null,
-    isSelected: false,
-    isDragging: false,
-    color: b.color ?? "#f3f6fa",
-    isSettingsOpen: false,
-    isRunning: false,
-    hotkey: null
-  }));
+      title: b.title ?? b.type ?? "unknown",
+      x,
+      y,
+      category: "layer",
+      apiData: {
+        type: b.type ?? "unknown",
+        options: b.options
+          ? Object.entries(b.options).map(([key, value]) => ({
+              key,
+              value,
+              type: typeof value,
+              label: key
+            }))
+          : []
+      },
+      parameterChild: null,
+      isSelected: false,
+      isDragging: false,
+      color: b.color ?? "#f3f6fa",
+      isSettingsOpen: false,
+      isRunning: false,
+      hotkey: null
+    };
+  });
 
   return [...inputBlocks, ...layerBlocks];
 }
