@@ -291,20 +291,21 @@
       // 붙여넣기 (마우스 위치 기준)
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v") {
         if (copiedBlocks.length > 0) {
-          console.log(`붙여넣기 시작: ${copiedBlocks.length}개 블록`);
-          console.log(
-            "복사된 블록 ID들:",
-            copiedBlocks.map((b) => b.id)
-          );
-
           // 붙여넣기 전 상태 저장
           saveCanvasState("paste");
 
-          // 복사된 블럭들의 중심 좌표 계산
+          // === 좌표계 보정 ===
+          // 현재 캔버스 뷰(zoom, pan) 상태
+          const scale = $canvasView.zoom;
+          const viewX = $canvasView.x;
+          const viewY = $canvasView.y;
+
+          // 복사된 블럭들의 중심 좌표 계산 (월드 좌표 기준)
           const avgX = copiedBlocks.reduce((sum, b) => sum + b.x, 0) / copiedBlocks.length;
           const avgY = copiedBlocks.reduce((sum, b) => sum + b.y, 0) / copiedBlocks.length;
 
-          // 마우스 위치와 복사본 중심의 차이만큼 이동
+          // 마우스 위치는 이미 월드 좌표임 (handleCanvasMouseMoveForPaste에서 계산)
+          // dx/dy는 월드 좌표 기준이어야 함
           const dx = mouseCanvasX - avgX;
           const dy = mouseCanvasY - avgY;
 
@@ -314,16 +315,16 @@
           const maxExistingId =
             currentBlocks.length > 0 ? Math.max(...currentBlocks.map((b) => b.id)) : 0;
 
-          // 각 복사된 블록에 대해 순차적인 ID 할당
           copiedBlocks.forEach((b, index) => {
             oldToNewId[Number(b.id)] = maxExistingId + 1 + index;
           });
 
+          // === 실제 붙여넣기 ===
           const pasted = copiedBlocks.map((b) => {
             return {
               ...b,
               id: oldToNewId[Number(b.id)],
-              x: b.x + dx,
+              x: b.x + dx, // 반드시 월드 좌표 기준
               y: b.y + dy
             };
           });
