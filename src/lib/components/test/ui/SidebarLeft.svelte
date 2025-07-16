@@ -1,7 +1,7 @@
 <script>
   // @ts-nocheck
   import BlockDetailModal from "./BlockDetailModal.svelte";
-  import { Database, CircuitBoard, Cpu, Layers, Network, Shuffle, Upload } from "@lucide/svelte";
+  import { Database, CircuitBoard, Cpu, Layers, Network, Shuffle, Upload, X } from "@lucide/svelte";
   import NameInputModal from "./NameInputModal.svelte";
   import UploadProgressModal from "./UploadProgressModal.svelte";
   import { uploadCustomDataset } from "$lib/api/dataset";
@@ -1317,7 +1317,7 @@
               <button
                 class="delete-block-btn"
                 title="삭제"
-                on:click={() => deleteUploadedBlock(blockInfo.title)}>×</button
+                on:click={() => deleteUploadedBlock(blockInfo.title)}><X /></button
               >
             {:else}
               <button class="help-button" on:click={(e) => openDetailModal(e, blockInfo)}>
@@ -1538,8 +1538,8 @@
     color: #495057;
   }
   .delete-block-btn {
-    width: 24px;
-    height: 24px;
+    width: 20px;
+    height: 20px;
     border-radius: 50%;
     border: 1px solid #e57373;
     background-color: #fff0f0;
