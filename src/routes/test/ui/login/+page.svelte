@@ -196,10 +196,7 @@
       // 로그인 성공 이벤트 발생 - 메인 페이지로 이동
       dispatch("loginSuccess", { user: currentUser });
 
-      // 짧은 지연 후 메인 페이지로 리다이렉트
-      setTimeout(() => {
-        window.location.href = "/test/ui";
-      }, 1000);
+      window.location.href = "/test/ui";
     } catch (error) {
       console.error("로그인 오류:", error);
       message = error.message || "로그인 중 오류가 발생했습니다.";
@@ -262,7 +259,7 @@
           username: "",
           password: ""
         };
-      }, 2000);
+      }, 400);
     } catch (error) {
       console.error("회원가입 오류:", error);
       message = error.message || "회원가입 중 오류가 발생했습니다.";

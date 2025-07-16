@@ -1,7 +1,11 @@
 <script>
   // @ts-nocheck
+  import { onMount } from "svelte";
   import BlockDetailModal from "./BlockDetailModal.svelte";
-  import { Database, CircuitBoard, Cpu, Layers, Network, Shuffle } from "@lucide/svelte";
+  import { Database, CircuitBoard, Cpu, Layers, Network, Shuffle, Upload, X } from "@lucide/svelte";
+  import NameInputModal from "./NameInputModal.svelte";
+  import UploadProgressModal from "./UploadProgressModal.svelte";
+  import { uploadCustomDataset, deleteCustomDataset, getCustomDatasets } from "$lib/api/dataset";
 
   // 모달 상태를 관리하는 객체
   let detailModalState = {
@@ -14,6 +18,59 @@
   let searchTerm = "";
   let isPanelOpen = false;
   let selectedMainCategory = null;
+
+  // 파일 업로드 관련 변수
+  let uploadedFiles = [];
+  let fileInput;
+  let nameInputModalOpen = false;
+  let nameInputDefault = "";
+  let pendingUploadFile = null;
+  let uploadModalOpen = false;
+  let uploadProgress = { current: 0, size: 0 };
+  let uploadError = "";
+
+  export let isLoggedIn = true;
+
+  // 페이지 로드 시 사용자의 업로드된 데이터셋들을 불러오기
+  onMount(async () => {
+    if (isLoggedIn) {
+      try {
+        const datasets = await getCustomDatasets();
+        const uploadedBlocks = datasets
+          .filter((dataset) => dataset.is_uploaded)
+          .map((dataset) => ({
+            title: dataset.name,
+            type: "custom_dataset",
+            apiDataTemplate: {
+              type: "custom_dataset",
+              options: [
+                {
+                  key: "fileInfo",
+                  label: "Uploaded File",
+                  type: "file",
+                  value: {
+                    name: dataset.name,
+                    size: 0, // 서버에서 제공하지 않는 정보
+                    content: null
+                  }
+                }
+              ]
+            },
+            details: {
+              description: `업로드된 파일: ${dataset.name}`,
+              usage: "모델의 가장 처음에 위치하여 데이터를 제공합니다.",
+              parameters: [{ name: "파일명", explanation: dataset.name }]
+            },
+            category: "dataset",
+            isUploadedFile: true,
+            datasetId: dataset.name // 서버에서 ID 대신 name을 사용하는 것으로 보임
+          }));
+        uploadedFiles = uploadedBlocks;
+      } catch (err) {
+        console.error("Failed to load uploaded datasets:", err);
+      }
+    }
+  });
 
   $: if (searchTerm.trim() !== "") {
     isPanelOpen = true;
@@ -72,7 +129,6 @@
     CIFAR100: "데이터셋",
     Fashion_MNIST: "데이터셋",
     California_Housing_Price: "데이터셋",
-    Custom: "데이터셋",
 
     // 기반
     Dense: "기반",
@@ -129,21 +185,6 @@
   // [핵심] 서버 문서 기반 전체 블록 목록
   const availableBlocks = [
     // --- 데이터셋 ---
-    {
-      title: "Custom",
-      type: "custom_dataset",
-      apiDataTemplate: {
-        type: "custom_dataset",
-        options: [{ key: "fileInfo", label: "Uploaded File", type: "file", value: null }]
-      },
-      details: {
-        description: "사용자가 직접 CSV, JSON 등의 파일을 업로드하여 데이터셋으로 사용합니다.",
-        usage: "모델의 가장 처음에 위치하여 데이터를 제공합니다.",
-        parameters: [
-          { name: "파일 업로드", explanation: "블록 내부의 버튼을 눌러 파일을 업로드하세요." }
-        ]
-      }
-    },
     {
       title: "MNIST",
       type: "dataset",
@@ -1060,6 +1101,10 @@
     }
   });
 
+  // 업로드된 파일 블록과 기본 블록을 합쳐서 표시
+  $: allBlocks =
+    selectedMainCategory === "데이터셋" ? [...filteredBlocks, ...uploadedFiles] : filteredBlocks;
+
   function handleDragStart(e, blockInfo) {
     const dragData = {
       title: blockInfo.title,
@@ -1074,16 +1119,182 @@
     event.preventDefault();
     event.stopPropagation();
     const rect = event.currentTarget.getBoundingClientRect();
+
+    // 모달 크기 (고정값)
+    const modalWidth = 350;
+    const modalHeight = 350; // 높이를 더 크게 설정
+
+    // 화면 크기
+    const screenWidth = window.innerWidth;
+    const screenHeight = window.innerHeight;
+
+    // 기본 위치 (버튼 오른쪽)
+    let x = rect.right + 10;
+    let y = rect.top;
+
+    // 오른쪽으로 넘어가는 경우 왼쪽에 표시
+    if (x + modalWidth > screenWidth - 20) {
+      x = rect.left - modalWidth - 10;
+    }
+
+    // 아래로 넘어가는 경우 위에 표시 (더 큰 여백 확보)
+    if (y + modalHeight > screenHeight - 150) {
+      // 하단 여백 150px 확보
+      y = rect.bottom - modalHeight;
+    }
+
+    // 위로도 넘어가는 경우 최소값으로 조정
+    if (y < 20) {
+      y = 20;
+    }
+
+    // 왼쪽으로도 넘어가는 경우 최소값으로 조정
+    if (x < 20) {
+      x = 20;
+    }
+
+    // 사이드바가 열려있을 때 사이드바 영역을 피해서 표시
+    if (isPanelOpen && x < 400) {
+      x = 420; // 사이드바 너비 + 여백
+    }
+
+    // 최종적으로 화면 밖으로 나가지 않도록 한 번 더 체크
+    if (y + modalHeight > screenHeight - 50) {
+      y = screenHeight - modalHeight - 50;
+    }
+
+    // 블록이 화면 하단에 가까우면 모달을 위쪽에 표시
+    if (rect.bottom > screenHeight * 0.7) {
+      y = rect.top - modalHeight - 10;
+    }
+
     detailModalState = {
       show: true,
       blockInfo: blockInfo,
-      x: rect.right + 10,
-      y: rect.top
+      x: x,
+      y: y
     };
   }
 
   function closeDetailModal() {
     detailModalState = { ...detailModalState, show: false };
+  }
+
+  // 파일명 중복 처리 함수
+  // function getUniqueFileName(fileName) {
+  //   const baseName = fileName.replace(/\.zip$/i, "");
+  //   let counter = 0;
+  //   let uniqueName = fileName;
+
+  //   while (uploadedFiles.some((file) => file.title === uniqueName)) {
+  //     counter++;
+  //     uniqueName = `${baseName}(${counter}).zip`;
+  //   }
+
+  //   return uniqueName;
+  // }
+
+  // 파일 업로드 처리 함수
+  function handleFileUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    // zip 파일만 허용
+    if (!file.name.toLowerCase().endsWith(".zip")) {
+      alert("ZIP 파일만 업로드 가능합니다.");
+      return;
+    }
+
+    // 모달로 이름 입력 받기 준비
+    nameInputDefault = file.name.replace(/\.zip$/i, "");
+    pendingUploadFile = file;
+    nameInputModalOpen = true;
+    if (fileInput) fileInput.value = "";
+  }
+
+  async function startFileUploadWithModal(name, file) {
+    uploadModalOpen = true;
+    uploadProgress = { current: 0, size: 0 };
+    uploadError = "";
+    try {
+      const datasetId = await uploadCustomDataset(name, file, (current, size) => {
+        uploadProgress = { current, size };
+      });
+      // 업로드 성공 시 블록 추가 (이미 추가된 경우 중복 방지)
+      if (!uploadedFiles.some((f) => f.title === name)) {
+        const newFileBlock = {
+          title: name,
+          type: "custom_dataset",
+          apiDataTemplate: {
+            type: "custom_dataset",
+            options: [
+              {
+                key: "fileInfo",
+                label: "Uploaded File",
+                type: "file",
+                value: {
+                  name: file.name,
+                  size: file.size,
+                  content: null
+                }
+              }
+            ]
+          },
+          details: {
+            description: `업로드된 파일: ${file.name}`,
+            usage: "모델의 가장 처음에 위치하여 데이터를 제공합니다.",
+            parameters: [{ name: "파일명", explanation: file.name }]
+          },
+          category: "dataset",
+          isUploadedFile: true,
+          datasetId: datasetId
+        };
+        uploadedFiles = [...uploadedFiles, newFileBlock];
+      }
+      uploadModalOpen = false;
+    } catch (err) {
+      uploadError = err?.message || "업로드 실패";
+    }
+  }
+
+  function handleNameInputConfirm(event) {
+    const customName = event.detail.name;
+    if (!customName || !customName.trim() || !pendingUploadFile) {
+      nameInputModalOpen = false;
+      pendingUploadFile = null;
+      return;
+    }
+    const file = pendingUploadFile;
+    nameInputModalOpen = false;
+    pendingUploadFile = null;
+    startFileUploadWithModal(customName.trim(), file);
+  }
+  function handleNameInputCancel() {
+    nameInputModalOpen = false;
+    pendingUploadFile = null;
+  }
+
+  // 파일 업로드 버튼 클릭 처리
+  function triggerFileUpload() {
+    if (fileInput) {
+      fileInput.click();
+    }
+  }
+
+  async function deleteUploadedBlock(title) {
+    const fileToDelete = uploadedFiles.find((f) => f.title === title);
+    if (fileToDelete && fileToDelete.datasetId) {
+      try {
+        await deleteCustomDataset(fileToDelete.datasetId);
+        uploadedFiles = uploadedFiles.filter((f) => f.title !== title);
+      } catch (err) {
+        console.error("Failed to delete dataset from server:", err);
+        alert("서버에서 데이터셋 삭제에 실패했습니다.");
+      }
+    } else {
+      // datasetId가 없는 경우 로컬에서만 삭제
+      uploadedFiles = uploadedFiles.filter((f) => f.title !== title);
+    }
   }
 </script>
 
@@ -1117,22 +1328,57 @@
         <input type="text" placeholder="블록 검색" bind:value={searchTerm} class="search-input" />
       </div>
 
+      {#if selectedMainCategory === "데이터셋"}
+        <div class="upload-container">
+          <button
+            class="upload-button"
+            on:click={isLoggedIn ? triggerFileUpload : null}
+            disabled={!isLoggedIn}
+            style:background-color={!isLoggedIn ? "#ccc" : undefined}
+            style:cursor={!isLoggedIn ? "not-allowed" : undefined}
+          >
+            <Upload size={16} />
+            <span>파일 업로드</span>
+          </button>
+          {#if isLoggedIn}
+            <input
+              bind:this={fileInput}
+              type="file"
+              accept="application/zip"
+              on:change={handleFileUpload}
+              style="display: none;"
+            />
+          {/if}
+        </div>
+      {/if}
+
       <div class="block-list-container">
-        {#each filteredBlocks as blockInfo (blockInfo.title)}
+        {#each allBlocks as blockInfo (blockInfo.title)}
           <div
             role="presentation"
             class="block-item"
             draggable="true"
             on:dragstart={(e) => handleDragStart(e, blockInfo)}
             style="--block-color: {mainCategories.find(
-              (c) => c.name === categoryMap[blockInfo.title]
+              (c) =>
+                c.name === categoryMap[blockInfo.title] ||
+                (blockInfo.isUploadedFile && c.name === '데이터셋')
             )?.color || '#7f8c8d'}"
           >
             <div class="block-item-title-wrapper">
               <div class="block-title">{blockInfo.title}</div>
             </div>
-
-            <button class="help-button" on:click={(e) => openDetailModal(e, blockInfo)}> ? </button>
+            {#if blockInfo.isUploadedFile}
+              <button
+                class="delete-block-btn"
+                title="삭제"
+                on:click={() => deleteUploadedBlock(blockInfo.title)}><X /></button
+              >
+            {:else}
+              <button class="help-button" on:click={(e) => openDetailModal(e, blockInfo)}>
+                ?
+              </button>
+            {/if}
           </div>
         {/each}
       </div>
@@ -1148,6 +1394,23 @@
     on:close={closeDetailModal}
   />
 {/if}
+
+<NameInputModal
+  open={nameInputModalOpen}
+  defaultValue={nameInputDefault}
+  on:confirm={handleNameInputConfirm}
+  on:cancel={handleNameInputCancel}
+/>
+
+<UploadProgressModal
+  open={uploadModalOpen}
+  progress={uploadProgress}
+  error={uploadError}
+  on:close={() => {
+    uploadModalOpen = false;
+    uploadError = "";
+  }}
+/>
 
 <style>
   .sidebar {
@@ -1241,6 +1504,37 @@
     border-color: #3498db;
     box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.15);
   }
+
+  .upload-container {
+    flex-shrink: 0;
+    margin-bottom: 8px;
+  }
+
+  .upload-button {
+    width: 100%;
+    padding: 10px 16px;
+    background-color: #3498db;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s;
+  }
+
+  .upload-button:hover {
+    background-color: #2980b9;
+    transform: translateY(-1px);
+  }
+
+  .upload-button:active {
+    transform: translateY(0);
+  }
   .block-list-container {
     flex-grow: 1;
     overflow-y: auto;
@@ -1297,5 +1591,27 @@
     background-color: #e9ecef;
     border-color: #adb5bd;
     color: #495057;
+  }
+  .delete-block-btn {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1px solid #e57373;
+    background-color: #fff0f0;
+    color: #e74c3c;
+    font-weight: bold;
+    font-size: 1.1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    flex-shrink: 0;
+    margin-left: 8px;
+  }
+  .delete-block-btn:hover {
+    background-color: #ffeaea;
+    border-color: #e74c3c;
+    color: #c0392b;
   }
 </style>

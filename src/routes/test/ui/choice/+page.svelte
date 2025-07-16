@@ -8,7 +8,8 @@
     Settings,
     MessageSquare,
     Folder,
-    X
+    X,
+    Info
   } from "@lucide/svelte";
   import NewProjectModal from "$lib/components/NEWProjectModal.svelte";
   import Header from "$lib/components/Header.svelte";
@@ -16,11 +17,15 @@
     projectList,
     fetchProjectList,
     createProject,
-    deleteProject
+    deleteProject,
+    updateProject
   } from "$lib/stores/projectStore.js";
   import { goto } from "$app/navigation";
+  import ProjectInfoModal from "$lib/components/ProjectInfoModal.svelte";
 
   let showCreateModal = false;
+  let infoModalOpen = false;
+  let infoProject = null;
 
   // SvelteKit의 load 함수에서 내려주는 data 사용 (메인페이지와 동일하게)
   export let data;
@@ -77,6 +82,20 @@
       // 삭제 후 목록 자동 갱신됨
     }
   }
+
+  // 프로젝트 정보 수정
+  async function handleProjectUpdate(event) {
+    const { name, description } = event.detail;
+
+    try {
+      await updateProject(infoProject.id, { name, description });
+      infoModalOpen = false;
+      infoProject = null;
+    } catch (error) {
+      console.error("프로젝트 수정 오류:", error);
+      alert("프로젝트 수정 중 오류가 발생했습니다. 다시 시도해주세요.");
+    }
+  }
 </script>
 
 <div class="page-container">
@@ -126,12 +145,16 @@
 
       <div class="project-grid">
         <!-- 새 프로젝트 만들기 카드 -->
-        <button class="project-card new-project-card" on:click={() => (showCreateModal = true)}>
+        <div
+          class="project-card new-project-card"
+          role="presentation"
+          on:click={() => (showCreateModal = true)}
+        >
           <div class="icon-wrapper">
             <FolderPlus size={80} />
           </div>
           <span>새 프로젝트 만들기</span>
-        </button>
+        </div>
 
         <!-- 서버에서 불러온 프로젝트 목록 -->
         {#each $projectList as project (project.id)}
@@ -143,12 +166,22 @@
             >
               <X size={16} />
             </button>
-            <button class="project-card" on:click={() => openProject(project.id)}>
+            <div class="project-card" role="presentation" on:click={() => openProject(project.id)}>
               <div class="icon-wrapper">
                 <Folder size={80} />
               </div>
               <span class="project-name">{project.name}</span>
-            </button>
+              <button
+                class="info-btn"
+                title="프로젝트 정보"
+                on:click|stopPropagation={() => {
+                  infoProject = project;
+                  infoModalOpen = true;
+                }}
+              >
+                <Info size={20} />
+              </button>
+            </div>
           </div>
         {/each}
       </div>
@@ -158,6 +191,17 @@
 
 {#if showCreateModal}
   <NewProjectModal on:close={() => (showCreateModal = false)} on:create={handleProjectCreate} />
+{/if}
+
+{#if infoModalOpen}
+  <ProjectInfoModal
+    project={infoProject}
+    on:cancel={() => {
+      infoModalOpen = false;
+      infoProject = null;
+    }}
+    on:save={handleProjectUpdate}
+  />
 {/if}
 
 <style>
@@ -185,6 +229,7 @@
     display: flex;
     flex-grow: 1;
     overflow: hidden;
+    margin-top: 60px; /* Header 높이만큼 여백 추가 */
   }
   .sidebar {
     width: 220px;
@@ -192,6 +237,8 @@
     border-right: 1px solid var(--border-color);
     padding: 20px 0;
     flex-shrink: 0;
+    height: calc(100vh - 60px); /* Header 높이를 제외한 높이 */
+    overflow-y: auto;
   }
   .sidebar nav ul {
     list-style: none;
@@ -212,12 +259,14 @@
   .nav-item:hover {
     background-color: #eef0f6;
   }
+
   .nav-item.active {
     background-color: #e8eefc;
     border-left-color: var(--accent-color);
     color: var(--accent-color);
     font-weight: 600;
   }
+
   .content-area {
     flex-grow: 1;
     padding: 30px 40px;
@@ -257,6 +306,7 @@
     text-align: center;
     width: 100%;
     height: 100%;
+    position: relative;
   }
   .project-card:hover {
     border-color: var(--accent-color);
@@ -302,5 +352,21 @@
     background-color: #e74c3c;
     color: white;
     border-color: #c0392b;
+  }
+  .info-btn {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    color: var(--accent-color, #4a67b2);
+    z-index: 5;
+    opacity: 0.85;
+    transition: opacity 0.2s;
+  }
+  .info-btn:hover {
+    opacity: 1;
   }
 </style>

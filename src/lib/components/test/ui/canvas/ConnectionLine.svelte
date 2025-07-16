@@ -14,6 +14,15 @@
       const fromBlock = allBlocks.find((b) => b.id === conn.from);
       const toBlock = allBlocks.find((b) => b.id === conn.to);
 
+      // 연결 차단: toBlock이 dataset/custom_dataset이면 연결선 그리지 않음
+      if (
+        toBlock &&
+        (toBlock.apiData?.type === "dataset" || toBlock.apiData?.type === "custom_dataset")
+      ) {
+        pathData = "";
+        return;
+      }
+
       if (fromBlock && toBlock) {
         const fromEl = document.querySelector(`div[data-block-id='${conn.from}'] .layer-block`);
         const toEl = document.querySelector(`div[data-block-id='${conn.to}'] .layer-block`);

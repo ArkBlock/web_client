@@ -1,7 +1,7 @@
 <script>
   // @ts-nocheck
   /* eslint-disable */
-  import Header from "$lib/components/Header.svelte";
+  // import Header from "$lib/components/Header.svelte";
   import { onMount, onDestroy } from "svelte";
   import { browser } from "$app/environment";
   import { get } from "svelte/store";
@@ -28,25 +28,25 @@
     CodeXml,
     Plus,
     Minus,
-    FileDown,
     X,
     RefreshCw,
     Copy,
     Download,
-    Cog,
-    User,
-    PanelsTopLeft,
-    UserCog,
-    Book
+    Cog
+    //User,
+    //PanelsTopLeft,
+    //UserCog,
+    //Book,
+    //FileDown
   } from "@lucide/svelte";
 
-  import { useFormControl } from "formsnap";
-  import { set } from "zod";
+  // import { useFormControl } from "formsnap";
+  // import { set } from "zod";
 
   import {
-    projectList,
-    currentProject,
-    fetchProjectList,
+    //projectList,
+    //currentProject,
+    //fetchProjectList,
     fetchProjectDetail,
     createProject,
     updateProject,
@@ -60,13 +60,8 @@
     getNextBlockId
   } from "$lib/utils/projectFormat.js";
 
-  import Highlight, { LineNumbers } from "svelte-highlight";
-  import python from "svelte-highlight/languages/python";
-
-  import "svelte-highlight/styles/github.css";
-
-  let blockIdCounter = 0;
-  let connectionIdCounter = 0;
+  //let blockIdCounter = 0;
+  //let connectionIdCounter = 0;
   let isCodeView = false;
   let generatedCode = "";
   let connecting = null;
@@ -102,8 +97,6 @@
   let copiedBlocks = [];
   // 오류가 있는 블록 ID들 저장용
   let errorBlockIds = new Set();
-  // 에러 라인 관련 변수 추가
-  let codeErrorLines = new Set();
   // 오류 말풍선 표시 여부
   let showErrorblocks = false;
 
@@ -190,7 +183,7 @@
   $: gridPositionX = $canvasView.x % gridSize;
   $: gridPositionY = $canvasView.y % gridSize;
 
-  //블럭이 바뀔때마다 콘솛에찍어서 테스트할라고
+  //블럭이 바뀔때마다 콘솔솔에찍어서 테스트할라고
   $: {
     blocks.subscribe((v) => {
       console.log("blocks 배열 상태:", v);
@@ -667,9 +660,9 @@
     debounceCodeUpdate();
   }
 
-  function clearErrors() {
-    errorMessages = [];
-  }
+  // function clearErrors() {
+  //   errorMessages = [];
+  // }
   function handleDragOver(e) {
     e.preventDefault();
   }
@@ -1034,55 +1027,12 @@
     }
   }
 
-  // 코드 에러 라인 정보 파싱하는 함수
-  function parseCodeErrorLines(errors) {
-    const errorLines = new Set();
-
-    if (!errors || !Array.isArray(errors)) return errorLines;
-
-    errors.forEach((error) => {
-      if (typeof error === "string") {
-        // 문자열에서 라인 번호 추출 (다양한 패턴 지원)
-        const patterns = [
-          /Line (\d+):/i,
-          /line (\d+)/i,
-          /at line (\d+)/i,
-          /라인 (\d+)/i,
-          /줄 (\d+)/i
-        ];
-
-        for (const pattern of patterns) {
-          const match = error.match(pattern);
-          if (match) {
-            errorLines.add(parseInt(match[1], 10));
-            break;
-          }
-        }
-      } else if (typeof error === "object" && error !== null) {
-        // 객체에서 라인 번호 추출
-        if (error.line_number && typeof error.line_number === "number") {
-          errorLines.add(error.line_number);
-        }
-        if (error.line && typeof error.line === "number") {
-          errorLines.add(error.line);
-        }
-        // 추가 필드들도 체크
-        if (error.error_line && typeof error.error_line === "number") {
-          errorLines.add(error.error_line);
-        }
-      }
-    });
-
-    return errorLines;
-  }
-
   // 에러 체크 후 코드 생성하는 부분을 수정
 
   async function generateCodeFromAPI() {
     if (isLoadingCode) return;
     isLoadingCode = true;
     codeErrors = [];
-    codeErrorLines = new Set(); // 에러 라인 초기화
 
     try {
       // 데이터셋 블록 연결 확인
@@ -1145,24 +1095,30 @@
         // 코드 생성 후 에러 체크하여 에러 라인 표시
         const errors = await checkProjectErrors();
         if (errors.length > 0) {
+          // codeErrors를 객체 배열로 저장 (line, message 등)
           codeErrors = errors.map((err) => {
-            if (typeof err === "string") return err;
+            if (typeof err === "string") return { message: err };
             if (typeof err === "object" && err !== null) {
               const errType = (err.type || "").toLowerCase();
               const blockId = err.block_id !== undefined ? err.block_id : "Unknown";
+              let msg = "";
               if (errType === "dimensionerror" && err.data) {
-                return `블록 #${blockId} 블럭아이디 오류: 출력 블럭 [${err.data.output_tensor}] => 입력 블럭 [${err.data.input_tensor}] 불일치`;
+                msg = `블록 #${blockId} 블럭아이디 오류: 출력 블럭 [${err.data.output_tensor}] => 입력 블럭 [${err.data.input_tensor}] 불일치`;
+              } else if (err.message) {
+                msg = `블록 #${blockId} 오류: ${err.message.replace(/\n/g, " ").trim()}`;
+              } else if (err.type) {
+                msg = `블록 #${blockId} 오류: ${err.type}`;
+              } else {
+                msg = `블록 #${blockId} 오류: ${JSON.stringify(err)}`;
               }
-              if (err.message)
-                return `블록 #${blockId} 오류: ${err.message.replace(/\n/g, " ").trim()}`;
-              if (err.type) return `블록 #${blockId} 오류: ${err.type}`;
-              return `블록 #${blockId} 오류: ${JSON.stringify(err)}`;
+              return {
+                ...err,
+                message: msg,
+                line: err.line // 1-based
+              };
             }
-            return String(err);
+            return { message: String(err) };
           });
-
-          // 에러 라인 정보 추출하여 하이라이트 표시
-          codeErrorLines = parseCodeErrorLines(errors);
         }
       } else {
         throw new Error(
@@ -1179,7 +1135,6 @@
 
   async function refreshCode() {
     lastBlocksHash = "";
-    codeErrorLines = new Set();
     await generateCodeFromAPI();
   }
 
@@ -1296,9 +1251,9 @@
         }
 
         // 블록 이동 시작 시 에러 표시 초기화
-        if (errorBlockIds.size > 0) {
-          clearErrorHighlights();
-        }
+        // if (errorBlockIds.size > 0) {
+        //   clearErrorHighlights();
+        // }
 
         window.addEventListener("mousemove", handleMoveSelectedBlocks);
         window.addEventListener("mouseup", handleMoveSelectedBlocksEnd);
@@ -1347,11 +1302,6 @@
         return block;
       })
     );
-
-    // 블록 이동 중에도 에러 표시 초기화 (디바운스 적용)
-    if (errorBlockIds.size > 0) {
-      clearErrorHighlights();
-    }
   }
 
   function handleMoveSelectedBlocksEnd() {
@@ -1438,9 +1388,18 @@
   }
 
   function handleZoomInput(event) {
-    const value = parseFloat(event.target.value);
-    if (!isNaN(value)) {
-      setZoom(value / 100);
+    // 숫자만 입력 가능하도록 필터링
+    const value = event.target.value.replace(/[^0-9]/g, "");
+    event.target.value = value;
+
+    const numValue = parseFloat(value);
+    if (!isNaN(numValue)) {
+      // 0~300 범위로 제한
+      const clampedValue = Math.max(0, Math.min(300, numValue));
+      if (clampedValue !== numValue) {
+        event.target.value = clampedValue.toString();
+      }
+      setZoom(clampedValue / 100);
     }
   }
 
@@ -1604,10 +1563,6 @@
     showConfirmClearModal = false; // 모달닫음.
   }
 
-  function loadCanvas() {
-    alert("파일 불러오기가 필요한가?");
-  }
-
   async function showCode() {
     isCodeView = true;
     await generateCodeFromAPI();
@@ -1653,7 +1608,7 @@
   // 블록 설정 변경 디바운스를 위한 타이머
   let optionChangeTimeout = null;
   // 복사/붙여넣기 디바운스를 위한 타이머
-  let copyPasteTimeout = null;
+  //let copyPasteTimeout = null;
 
   // 스플리터 위치 변경 시 툴바 레이아웃 조정
   $: if (isCodeView && splitterPosition) {
@@ -1715,8 +1670,6 @@
   function clearErrorHighlights() {
     errorBlockIds = new Set();
     errorConfiguration = null;
-    // 코드 에러 라인도 초기화
-    codeErrorLines = new Set();
   }
 
   // 블록 구성 변경을 감지하고 오류 표시를 해제하는 함수
@@ -1755,8 +1708,9 @@
           timeStamp: Date.now()
         };
       } else {
-        // 에러가 없으면 오류 표시 초기화
-        clearErrorHighlights();
+        if (errorBlockIds.size > 0) {
+          clearErrorHighlights();
+        }
       }
     } catch (error) {
       console.error("차원 에러 체크 실패:", error);
@@ -1804,7 +1758,7 @@
     optionChangeTimeout = setTimeout(() => {
       saveCanvasState("change_block_option");
       checkAndClearErrorsOnConfigChange();
-    }, 500); // 0.5초 후 저장
+    }, 100); // 0.1초 후 저장
     checkInputOutputCount();
   }
 
@@ -1969,12 +1923,12 @@
     if (inputBlocks.length > 1) {
       hasError = true;
       inputBlocks.forEach((b) => errorBlockSet.add(b.id));
-      errorMsg += `입력(연결 시작) 블록은 반드시 1개여야 합니다. 현재: ${inputBlocks.length}개.\n`;
+      errorMsg += `[입력블록]은 반드시 1개여야 합니다. 현재: ${inputBlocks.length}개.\n`;
     }
     if (outputBlocks.length > 1) {
       hasError = true;
       outputBlocks.forEach((b) => errorBlockSet.add(b.id));
-      errorMsg += `출력(연결 끝) 블록은 반드시 1개여야 합니다. 현재: ${outputBlocks.length}개.`;
+      errorMsg += `[출력블록]은 반드시 1개여야 합니다. 현재: ${outputBlocks.length}개.`;
     }
 
     if (hasError) {
@@ -1991,6 +1945,15 @@
         errorMessages = [];
         errorConfiguration = null;
       }
+    }
+  }
+
+  // === 실시간 에러 체크: blocks/connections 변경 시 차원 에러 체크 ===
+  $: {
+    // blocks, connections이 바뀔 때마다 차원 에러 체크
+    // (단, 최초 마운트 시에는 불필요한 호출 방지)
+    if ($blocks && $connections) {
+      checkDimensionErrorsOnConnection();
     }
   }
 </script>
@@ -2096,6 +2059,7 @@
               hasError={errorBlockIds.has(block.id)}
               on:startConnection={handleStartConnection}
               on:optionChange={handleBlockOptionChange}
+              isLoggedIn={!!authUser}
             />
           {/each}
         </div>
@@ -2113,9 +2077,6 @@
         {#if authUser}
           <button class="toolbar-button" on:click={handleSaveClick} title="저장하기">
             <Save size={30} />
-          </button>
-          <button class="toolbar-button" on:click={loadCanvas} title="불러오기">
-            <FileDown size={30} />
           </button>
         {/if}
 
@@ -2264,13 +2225,23 @@
           <!-- 라인별 에러 표시 적용 -->
           <div class="code-content">
             <div class="code-container">
-              <Highlight language={python} code={generatedCode} let:highlighted>
-                <LineNumbers
-                  {highlighted}
-                  highlightedLines={[...Array(10).keys()].filter((i) => codeErrorLines.has(i + 1))}
-                  --highlighted-background="#EA5B6F"
-                />
-              </Highlight>
+              {#each generatedCode.split("\n") as line, index}
+                {@const errorObj = codeErrors && codeErrors.find((e) => e.line === index + 1)}
+                {#if errorObj}
+                  <div class="code-line error-line">
+                    <span class="line-number">{index + 1}</span>
+                    <span class="line-content">{line}</span>
+                    <span class="error-inline-message" title={errorObj.message}
+                      >⚠️ {errorObj.message}</span
+                    >
+                  </div>
+                {:else}
+                  <div class="code-line">
+                    <span class="line-number">{index + 1}</span>
+                    <span class="line-content">{line}</span>
+                  </div>
+                {/if}
+              {/each}
             </div>
           </div>
         </div>
@@ -2597,6 +2568,64 @@
     color: #333;
   }
 
+  .code-content {
+    flex: 1;
+    overflow: auto;
+    padding: 20px;
+  }
+
+  /* 파이썬 코드보기 기능 에러 라인 디자인 */
+  .code-content {
+    flex: 1;
+    overflow: auto;
+    padding: 0;
+    background-color: #f8f9fa;
+  }
+
+  .code-container {
+    font-size: 15px;
+    line-height: 1.5;
+    background-color: #f8f9fa;
+    border: 1px solid #d3d3d3;
+    margin: 20px;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .code-line {
+    display: flex;
+    align-items: center;
+    min-height: 21px;
+    padding: 0;
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #f0f0f0;
+    transition: background-color 0.2s;
+  }
+
+  .code-line:hover {
+    background-color: #f8f9fa;
+  }
+
+  .line-number {
+    display: inline-block;
+    width: 50px;
+    text-align: right;
+    padding: 2px 12px;
+    color: #6c757d;
+    background-color: #f8f9fa;
+    border-right: 1px solid #e0e0e0;
+    user-select: none;
+    font-size: 12px;
+  }
+
+  .line-content {
+    flex: 1;
+    padding: 2px 16px;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    color: #333;
+  }
+
   .training-button:hover {
     transform: translateY(-2px);
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
@@ -2738,5 +2767,23 @@
       opacity: 1;
       transform: translateY(0);
     }
+  }
+
+  .code-line.error-line {
+    background-color: #ffeaea;
+    border-left: 4px solid #e74c3c;
+    position: relative;
+  }
+  .error-inline-message {
+    color: #e74c3c;
+    font-size: 13px;
+    margin-left: 12px;
+    white-space: pre-line;
+    vertical-align: middle;
+    font-weight: 500;
+    cursor: help;
+    display: inline-block;
+    max-width: 350px;
+    overflow-wrap: break-word;
   }
 </style>

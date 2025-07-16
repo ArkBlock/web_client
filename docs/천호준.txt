@@ -8,7 +8,7 @@ bun run vite dev
 = bun run dev인데 안됨 ㅋㅋ
 
 킹줄요약
-bun run svelte-kit sync && bun run vite dev
+bun run svelte-kit sync && bun run vite 
 
 커밋하기 전 할 일
 bun run prettier --write . && bun run svelte-check --tsconfig ./tsconfig.json && bun run prettier --check . && bun run eslint . 

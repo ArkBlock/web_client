@@ -59,38 +59,21 @@
       <p>이 블록에 대한 상세 설명이 아직 준비되지 않았습니다.</p>
     {/if}
   </div>
-  <!-- 말풍선 꼬리 -->
-  <div class="popup-arrow"></div>
 </div>
 
 <style>
-  /* [핵심 수정] 스타일 전체를 팝업/말풍선 형태로 변경 */
   .modal-popup {
-    position: fixed; /* 화면 전체를 기준으로 위치를 잡습니다. */
+    position: fixed;
     width: 350px;
     max-width: 400px;
     background: white;
     border-radius: 12px;
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
     border: 1px solid #e0e6ed;
-    z-index: 1000; /* 다른 요소들 위에 오도록 설정 */
+    z-index: 9999;
     display: flex;
     flex-direction: column;
-    max-height: 80vh;
-  }
-
-  /* 말풍선 꼬리를 만들기 위한 가상 요소 */
-  .popup-arrow {
-    position: absolute;
-    top: 15px;
-    left: -10px;
-    width: 20px;
-    height: 20px;
-    background: white;
-    border-left: 1px solid #e0e6ed;
-    border-bottom: 1px solid #e0e6ed;
-    transform: rotate(45deg);
-    z-index: -1;
+    max-height: 60vh;
   }
 
   .modal-header {

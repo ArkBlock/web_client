@@ -110,8 +110,21 @@ export async function updateProject(id, { name, description, data }) {
       body: JSON.stringify({ name, description, data })
     });
     if (!res.ok) throw new Error("프로젝트 수정 실패");
-    const updated = await res.json();
-    await fetchProjectList();
+
+    // 서버가 빈 응답(204 No Content 등)을 반환할 수 있으므로, 안전하게 처리
+    let updated = null;
+    const text = await res.text();
+    if (text && text.trim().length > 0) {
+      updated = JSON.parse(text);
+    }
+
+    // 프로젝트 목록에서 해당 프로젝트를 실시간으로 업데이트
+    projectList.update((list) =>
+      list.map((project) =>
+        project.id === id ? { ...project, name, description, ...(data && { data }) } : project
+      )
+    );
+
     return updated;
   } catch (e) {
     projectError.set(e.message);

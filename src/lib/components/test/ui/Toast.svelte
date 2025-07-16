@@ -5,7 +5,7 @@
 
   export let message = "";
   export let type = "success"; // 'success', 'error', 'info'
-  export let duration = 3000; // 3초
+  export let duration = 2500; // 2.5초
   export let show = false;
 
   const dispatch = createEventDispatcher();

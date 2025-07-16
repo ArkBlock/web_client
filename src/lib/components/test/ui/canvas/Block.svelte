@@ -6,19 +6,23 @@
   import { selectedBlocks } from "$lib/stores/test/ui/selectedBlocks.js";
   import { connections } from "$lib/stores/test/ui/connections.js";
   import DeleteButton from "./DeleteButton.svelte";
-  import { Settings, FileUp, FileText, PackagePlus } from "@lucide/svelte";
+  import { Settings, FileUp, FileText } from "@lucide/svelte";
 
   export let block;
   export let selected = false;
   // 블록 오류 표시
   export let hasError = false;
+  export let isLoggedIn = true;
   const dispatch = createEventDispatcher();
   let isSettingsOpen = false;
   let blockWrapperElement;
 
   $: uploadedFile = block.apiData.options.find((opt) => opt.key === "fileInfo")?.value;
   $: isSettingsDisabled =
-    !block.apiData || !block.apiData.options || block.apiData.options.length === 0;
+    !block.apiData ||
+    !block.apiData.options ||
+    block.apiData.options.length === 0 ||
+    (block.apiData.type === "custom_dataset" && block.title !== "Custom");
 
   onMount(() => {
     if (!blockWrapperElement) return;
@@ -132,6 +136,7 @@
   }
 
   function handleCustomFileUpload(event) {
+    if (!isLoggedIn) return; // 로그인 안했으면 업로드 동작 자체를 막음
     const file = event.target.files[0];
     if (!file) return;
 
@@ -195,7 +200,7 @@
         aria-disabled={isSettingsDisabled}
       >
         {#if block.apiData.type === "custom_dataset"}
-          <PackagePlus size={21} color="black" />
+          <Settings size={21} color="black" />
         {:else}
           <Settings size={18} />
         {/if}
@@ -210,7 +215,7 @@
     {/if}
 
     {#if isSettingsOpen}
-      {#if block.apiData.type === "custom_dataset"}
+      {#if block.apiData.type === "custom_dataset" && block.title === "Custom"}
         <div class="custom-dataset-panel">
           {#if uploadedFile}
             <div class="file-info-display">
@@ -220,15 +225,20 @@
                 >×</button
               >
             </div>
-          {:else}
+          {:else if isLoggedIn}
             <label class="upload-label">
               <FileUp size={20} />
               <span>파일 업로드</span>
               <input type="file" accept=".csv,.json" on:change={handleCustomFileUpload} hidden />
             </label>
+          {:else}
+            <div class="upload-label upload-label-disabled">
+              <FileUp size={20} />
+              <span>파일 업로드</span>
+            </div>
           {/if}
         </div>
-      {:else if block.apiData && block.apiData.options.length > 0}
+      {:else if block.apiData && block.apiData.options.length > 0 && block.title !== "Custom"}
         <div class="settings-panel">
           {#each block.apiData.options as option (option.key)}
             <div class="option-row">
@@ -265,7 +275,7 @@
       {/if}
     {/if}
 
-    {#if block.apiData.type !== "dataset" && block.apiData.type !== "custom_dataset"}
+    {#if block.apiData && block.apiData.type !== "dataset" && block.apiData.type !== "custom_dataset"}
       <div class="handle input-handle" data-block-id={block.id}></div>
     {/if}
 
@@ -489,6 +499,14 @@
   .upload-label:hover {
     background-color: #eaf5ff;
     border-color: #2980b9;
+  }
+  .upload-label-disabled {
+    background-color: #f0f0f0 !important;
+    border-color: #ccc !important;
+    color: #aaa !important;
+    cursor: not-allowed !important;
+    pointer-events: none !important;
+    opacity: 0.7;
   }
   .file-info-display {
     display: flex;
