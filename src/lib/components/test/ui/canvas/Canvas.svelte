@@ -547,13 +547,12 @@
     // 1. inputs 배열 생성 (새로운 형식)
     const datasetBlock = sortedBlocks[0];
     const datasetNewId = oldIdToNewIdMap.get(datasetBlock.id);
+    const isCustomInput = datasetBlock.apiData.type === "custom_dataset";
     const inputs = [
       {
         id: datasetNewId,
-        type:
-          datasetBlock.apiData.type === "custom_dataset"
-            ? "custom"
-            : datasetBlock.title.toLowerCase(),
+        type: isCustomInput ? "custom" : datasetBlock.title.toLowerCase(),
+        options: isCustomInput ? { custom_id: datasetBlock.apiData.custom_id } : {},
         next_ids: newIdToNextIdsMap.get(datasetNewId) || []
       }
     ];
