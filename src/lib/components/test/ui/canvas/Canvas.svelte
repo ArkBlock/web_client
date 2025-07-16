@@ -60,6 +60,11 @@
     getNextBlockId
   } from "$lib/utils/projectFormat.js";
 
+  import Highlight, { LineNumbers } from "svelte-highlight";
+  import python from "svelte-highlight/languages/python";
+
+  import "svelte-highlight/styles/github.css";
+
   let blockIdCounter = 0;
   let connectionIdCounter = 0;
   let isCodeView = false;
@@ -2208,7 +2213,8 @@
       <div class="right-panel" style="width: {100 - splitterPosition}%;">
         <div class="code-panel">
           <div class="code-header">
-            <h3>Generated Python Code</h3>
+            <h3>파이썬 코드</h3>
+
             <div class="code-header-actions">
               <div class="action-buttons-container">
                 {#if isLoadingCode}
@@ -2258,12 +2264,13 @@
           <!-- 라인별 에러 표시 적용 -->
           <div class="code-content">
             <div class="code-container">
-              {#each generatedCode.split("\n") as line, index}
-                <div class="code-line" class:error-line={codeErrorLines.has(index + 1)}>
-                  <span class="line-number">{index + 1}</span>
-                  <span class="line-content">{line}</span>
-                </div>
-              {/each}
+              <Highlight language={python} code={generatedCode} let:highlighted>
+                <LineNumbers
+                  {highlighted}
+                  highlightedLines={[...Array(10).keys()].filter((i) => codeErrorLines.has(i + 1))}
+                  --highlighted-background="#EA5B6F"
+                />
+              </Highlight>
             </div>
           </div>
         </div>
@@ -2587,80 +2594,6 @@
 
   .close-button:hover {
     background-color: #e0e0e0;
-    color: #333;
-  }
-
-  .code-content {
-    flex: 1;
-    overflow: auto;
-    padding: 20px;
-  }
-
-  /* 파이썬 코드보기 기능 에러 라인 디자인 */
-  .code-content {
-    flex: 1;
-    overflow: auto;
-    padding: 0;
-    background-color: #f8f9fa;
-  }
-
-  .code-container {
-    font-size: 15px;
-    line-height: 1.5;
-    background-color: #f8f9fa;
-    border: 1px solid #d3d3d3;
-    margin: 20px;
-    border-radius: 8px;
-    overflow: hidden;
-  }
-
-  .code-line {
-    display: flex;
-    align-items: center;
-    min-height: 21px;
-    padding: 0;
-    background-color: #f8f9fa;
-    border-bottom: 1px solid #f0f0f0;
-    transition: background-color 0.2s;
-  }
-
-  .code-line:hover {
-    background-color: #f8f9fa;
-  }
-
-  .code-line.error-line {
-    background-color: #fff5f5;
-    border-bottom: 2px solid #dc3545;
-    box-shadow: inset 0 -2px 0 #dc3545;
-  }
-
-  .code-line.error-line .line-content {
-    color: #dc3545;
-    font-weight: 500;
-  }
-
-  .line-number {
-    display: inline-block;
-    width: 50px;
-    text-align: right;
-    padding: 2px 12px;
-    color: #6c757d;
-    background-color: #f8f9fa;
-    border-right: 1px solid #e0e0e0;
-    user-select: none;
-    font-size: 12px;
-  }
-
-  .error-line .line-number {
-    background-color: #f8d7da;
-    color: #721c24;
-  }
-
-  .line-content {
-    flex: 1;
-    padding: 2px 16px;
-    white-space: pre-wrap;
-    word-wrap: break-word;
     color: #333;
   }
 
