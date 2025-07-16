@@ -134,6 +134,7 @@
     // 기반
     Dense: "기반",
     EinsumDense: "기반",
+    Activation: "기반",
     Embedding: "기반",
     Masking: "기반",
     Identity: "기반",
@@ -182,6 +183,10 @@
     ZeroPadding2D: "변환",
     ZeroPadding3D: "변환"
   };
+
+  const paddingChoices = ["valid", "same"];
+  const dataFormatChoices = ["channels_last", "channels_first"];
+  const isUseBiasChoices = [true, false];
 
   // [핵심] 서버 문서 기반 전체 블록 목록
   const availableBlocks = [
@@ -291,6 +296,28 @@
       }
     },
     {
+      title: "Activation",
+      type: "activation",
+      apiDataTemplate: {
+        type: "activation",
+        options: [
+          {
+            key: "activation",
+            label: "Activation",
+            type: "select",
+            value: "relu",
+            choices: activationFunctionChoices
+          }
+        ]
+      },
+      details: {
+        description:
+          "계산 결과를 명확하게 결정하도록 변환시켜줍니다.\n또한, 활성화는 레이어, 인수를 통해 사용할 수 있습니다.",
+        usage: "각 은닉층, 출력층에서 최종 결과 형태를 결정할 때 사용됩니다.",
+        parameters: [{ name: "activation", explanation: "활성화 함수." }]
+      }
+    },
+    {
       title: "Embedding",
       type: "embedding",
       apiDataTemplate: {
@@ -342,12 +369,46 @@
         options: [
           { key: "filters", label: "Filters", type: "number", value: 32 },
           { key: "kernel_size", label: "Kernel Size", type: "number", value: 3 },
+          { key: "strides", label: "Strides", type: "number", value: 1 },
+          {
+            key: "padding",
+            label: "Padding",
+            type: "select",
+            value: "valid",
+            choices: paddingChoices.concat("causal")
+          },
+          {
+            key: "data_format",
+            label: "Data Format",
+            type: "select",
+            value: "channels_last",
+            choices: dataFormatChoices
+          },
+          {
+            key: "dilation_rate",
+            label: "Dilation Rate",
+            type: "text",
+            value: "1"
+          },
+          {
+            key: "groups",
+            label: "Groups",
+            type: "number",
+            value: 1
+          },
           {
             key: "activation",
             label: "Activation",
             type: "select",
             value: "relu",
             choices: activationFunctionChoices
+          },
+          {
+            key: "use_bias",
+            label: "Use Bias",
+            type: "select",
+            value: true,
+            choices: isUseBiasChoices
           }
         ]
       },
@@ -369,11 +430,50 @@
           { key: "filters", label: "Filters", type: "number", value: 32 },
           { key: "kernel_size", label: "Kernel Size", type: "text", value: "3,3" },
           {
+            key: "strides",
+            label: "Strides",
+            type: "text",
+            value: "1,1"
+          },
+          {
+            key: "padding",
+            label: "Padding",
+            type: "select",
+            value: "valid",
+            choices: paddingChoices
+          },
+          {
+            key: "data_format",
+            label: "Data Format",
+            type: "select",
+            value: "channels_last",
+            choices: dataFormatChoices
+          },
+          {
+            key: "dilation_rate",
+            label: "Dilation Rate",
+            type: "text",
+            value: "1,1"
+          },
+          {
+            key: "groups",
+            label: "Groups",
+            type: "number",
+            value: 1
+          },
+          {
             key: "activation",
             label: "Activation",
             type: "select",
             value: "relu",
             choices: activationFunctionChoices
+          },
+          {
+            key: "use_bias",
+            label: "Use Bias",
+            type: "select",
+            value: true,
+            choices: isUseBiasChoices
           }
         ]
       },
@@ -395,11 +495,50 @@
           { key: "filters", label: "Filters", type: "number", value: 32 },
           { key: "kernel_size", label: "Kernel Size", type: "text", value: "3,3,3" },
           {
+            key: "strides",
+            label: "Strides",
+            type: "text",
+            value: "1,1,1"
+          },
+          {
+            key: "padding",
+            label: "Padding",
+            type: "select",
+            value: "valid",
+            choices: paddingChoices
+          },
+          {
+            key: "data_format",
+            label: "Data Format",
+            type: "select",
+            value: "channels_last",
+            choices: dataFormatChoices
+          },
+          {
+            key: "dilation_rate",
+            label: "Dilation Rate",
+            type: "text",
+            value: "1,1,1"
+          },
+          {
+            key: "groups",
+            label: "Groups",
+            type: "number",
+            value: 1
+          },
+          {
             key: "activation",
             label: "Activation",
             type: "select",
             value: "relu",
             choices: activationFunctionChoices
+          },
+          {
+            key: "use_bias",
+            label: "Use Bias",
+            type: "select",
+            value: true,
+            choices: isUseBiasChoices
           }
         ]
       },
@@ -420,6 +559,32 @@
         options: [
           { key: "filters", label: "Filters", type: "number", value: 32 },
           { key: "kernel_size", label: "Kernel Size", type: "number", value: 3 },
+          {
+            key: "strides",
+            label: "Strides",
+            type: "text",
+            value: "1,1"
+          },
+          {
+            key: "padding",
+            label: "Padding",
+            type: "select",
+            value: "valid",
+            choices: paddingChoices
+          },
+          {
+            key: "data_format",
+            label: "Data Format",
+            type: "select",
+            value: "channels_last",
+            choices: dataFormatChoices
+          },
+          {
+            key: "dilation_rate",
+            label: "Dilation Rate",
+            type: "text",
+            value: "1"
+          },
           { key: "depth_multiplier", label: "Depth Multiplier", type: "number", value: 1 },
           {
             key: "activation",
@@ -427,6 +592,13 @@
             type: "select",
             value: "relu",
             choices: activationFunctionChoices
+          },
+          {
+            key: "use_bias",
+            label: "Use Bias",
+            type: "select",
+            value: true,
+            choices: isUseBiasChoices
           }
         ]
       },
@@ -447,6 +619,32 @@
         options: [
           { key: "filters", label: "Filters", type: "number", value: 32 },
           { key: "kernel_size", label: "Kernel Size", type: "text", value: "3,3" },
+          {
+            key: "strides",
+            label: "Strides",
+            type: "text",
+            value: "1,1"
+          },
+          {
+            key: "padding",
+            label: "Padding",
+            type: "select",
+            value: "valid",
+            choices: paddingChoices
+          },
+          {
+            key: "data_format",
+            label: "Data Format",
+            type: "select",
+            value: "channels_last",
+            choices: dataFormatChoices
+          },
+          {
+            key: "dilation_rate",
+            label: "Dilation Rate",
+            type: "text",
+            value: "1,1"
+          },
           { key: "depth_multiplier", label: "Depth Multiplier", type: "number", value: 1 },
           {
             key: "activation",
@@ -454,6 +652,13 @@
             type: "select",
             value: "relu",
             choices: activationFunctionChoices
+          },
+          {
+            key: "use_bias",
+            label: "Use Bias",
+            type: "select",
+            value: true,
+            choices: isUseBiasChoices
           }
         ]
       },
@@ -474,13 +679,40 @@
         options: [
           { key: "kernel_size", label: "Kernel Size", type: "text", value: "3" },
           { key: "strides", label: "Strides", type: "text", value: "1,1" },
+          {
+            key: "padding",
+            label: "Padding",
+            type: "select",
+            value: "valid",
+            choices: paddingChoices
+          },
           { key: "depth_multiplier", label: "Depth Multiplier", type: "number", value: 1 },
+          {
+            key: "data_format",
+            label: "Data Format",
+            type: "select",
+            value: "channels_last",
+            choices: dataFormatChoices
+          },
+          {
+            key: "dilation_rate",
+            label: "Dilation Rate",
+            type: "text",
+            value: "1"
+          },
           {
             key: "activation",
             label: "Activation",
             type: "select",
             value: "relu",
             choices: activationFunctionChoices
+          },
+          {
+            key: "use_bias",
+            label: "Use Bias",
+            type: "select",
+            value: true,
+            choices: isUseBiasChoices
           }
         ]
       },
@@ -501,13 +733,40 @@
         options: [
           { key: "kernel_size", label: "Kernel Size", type: "text", value: "3,3" },
           { key: "strides", label: "Strides", type: "text", value: "1,1" },
+          {
+            key: "padding",
+            label: "Padding",
+            type: "select",
+            value: "valid",
+            choices: paddingChoices
+          },
           { key: "depth_multiplier", label: "Depth Multiplier", type: "number", value: 1 },
+          {
+            key: "data_format",
+            label: "Data Format",
+            type: "select",
+            value: "channels_last",
+            choices: dataFormatChoices
+          },
+          {
+            key: "dilation_rate",
+            label: "Dilation Rate",
+            type: "text",
+            value: "1,1"
+          },
           {
             key: "activation",
             label: "Activation",
             type: "select",
             value: "relu",
             choices: activationFunctionChoices
+          },
+          {
+            key: "use_bias",
+            label: "Use Bias",
+            type: "select",
+            value: true,
+            choices: isUseBiasChoices
           }
         ]
       },
@@ -529,11 +788,44 @@
           { key: "filters", label: "Filters", type: "number", value: 32 },
           { key: "kernel_size", label: "Kernel Size", type: "number", value: 3 },
           {
+            key: "strides",
+            label: "Strides",
+            type: "text",
+            value: "1"
+          },
+          {
+            key: "padding",
+            label: "Padding",
+            type: "select",
+            value: "valid",
+            choices: paddingChoices
+          },
+          {
+            key: "data_format",
+            label: "Data Format",
+            type: "select",
+            value: "channels_last",
+            choices: dataFormatChoices
+          },
+          {
+            key: "dilation_rate",
+            label: "Dilation Rate",
+            type: "text",
+            value: "1"
+          },
+          {
             key: "activation",
             label: "Activation",
             type: "select",
             value: "relu",
             choices: activationFunctionChoices
+          },
+          {
+            key: "use_bias",
+            label: "Use Bias",
+            type: "select",
+            value: true,
+            choices: isUseBiasChoices
           }
         ]
       },
@@ -555,11 +847,44 @@
           { key: "filters", label: "Filters", type: "number", value: 32 },
           { key: "kernel_size", label: "Kernel Size", type: "text", value: "3,3" },
           {
+            key: "strides",
+            label: "Strides",
+            type: "text",
+            value: "1,1"
+          },
+          {
+            key: "padding",
+            label: "Padding",
+            type: "select",
+            value: "valid",
+            choices: paddingChoices
+          },
+          {
+            key: "data_format",
+            label: "Data Format",
+            type: "select",
+            value: "channels_last",
+            choices: dataFormatChoices
+          },
+          {
+            key: "dilation_rate",
+            label: "Dilation Rate",
+            type: "text",
+            value: "1,1"
+          },
+          {
             key: "activation",
             label: "Activation",
             type: "select",
             value: "relu",
             choices: activationFunctionChoices
+          },
+          {
+            key: "use_bias",
+            label: "Use Bias",
+            type: "select",
+            value: true,
+            choices: isUseBiasChoices
           }
         ]
       },
@@ -581,11 +906,44 @@
           { key: "filters", label: "Filters", type: "number", value: 32 },
           { key: "kernel_size", label: "Kernel Size", type: "text", value: "3,3,3" },
           {
+            key: "strides",
+            label: "Strides",
+            type: "text",
+            value: "1,1,1"
+          },
+          {
+            key: "padding",
+            label: "Padding",
+            type: "select",
+            value: "valid",
+            choices: paddingChoices
+          },
+          {
+            key: "data_format",
+            label: "Data Format",
+            type: "select",
+            value: "channels_last",
+            choices: dataFormatChoices
+          },
+          {
+            key: "dilation_rate",
+            label: "Dilation Rate",
+            type: "text",
+            value: "1,1,1"
+          },
+          {
             key: "activation",
             label: "Activation",
             type: "select",
             value: "relu",
             choices: activationFunctionChoices
+          },
+          {
+            key: "use_bias",
+            label: "Use Bias",
+            type: "select",
+            value: true,
+            choices: isUseBiasChoices
           }
         ]
       },
@@ -607,7 +965,21 @@
         type: "max_pooling_1d",
         options: [
           { key: "pool_size", label: "Pool Size", type: "number", value: 2 },
-          { key: "strides", label: "Strides", type: "text", value: "none" }
+          { key: "strides", label: "Strides", type: "text", value: "none" },
+          {
+            key: "padding",
+            label: "Padding",
+            type: "select",
+            value: "valid",
+            choices: paddingChoices
+          },
+          {
+            key: "data_format",
+            label: "Data Format",
+            type: "select",
+            value: "channels_last",
+            choices: dataFormatChoices
+          }
         ]
       },
       details: {
@@ -615,7 +987,12 @@
         usage: "Conv1D 레이어 다음에 사용하여 특징맵 크기를 줄일 때 사용합니다.",
         parameters: [
           { name: "pool_size", explanation: "최댓값을 추출할 영역의 크기." },
-          { name: "strides", explanation: "이동 거리. 'none'이면 pool_size와 동일." }
+          { name: "strides", explanation: "이동 거리. 'none'이면 pool_size와 동일." },
+          { name: "padding", explanation: "패딩 방법. 'valid' 또는 'same'." },
+          {
+            name: "data_format",
+            explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
+          }
         ]
       }
     },
@@ -626,7 +1003,21 @@
         type: "max_pooling_2d",
         options: [
           { key: "pool_size", label: "Pool Size", type: "text", value: "2,2" },
-          { key: "strides", label: "Strides", type: "text", value: "none" }
+          { key: "strides", label: "Strides", type: "text", value: "none" },
+          {
+            key: "padding",
+            label: "Padding",
+            type: "select",
+            value: "valid",
+            choices: paddingChoices
+          },
+          {
+            key: "data_format",
+            label: "Data Format",
+            type: "select",
+            value: "channels_last",
+            choices: dataFormatChoices
+          }
         ]
       },
       details: {
@@ -634,7 +1025,12 @@
         usage: "Conv2D 레이어 다음에 사용하여 특징맵 크기를 줄일 때 사용합니다.",
         parameters: [
           { name: "pool_size", explanation: "최댓값을 추출할 영역의 크기." },
-          { name: "strides", explanation: "이동 거리. 'none'이면 pool_size와 동일." }
+          { name: "strides", explanation: "이동 거리. 'none'이면 pool_size와 동일." },
+          { name: "padding", explanation: "패딩 방법. 'valid' 또는 'same'." },
+          {
+            name: "data_format",
+            explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
+          }
         ]
       }
     },
@@ -645,7 +1041,21 @@
         type: "max_pooling_3d",
         options: [
           { key: "pool_size", label: "Pool Size", type: "text", value: "2,2,2" },
-          { key: "strides", label: "Strides", type: "text", value: "none" }
+          { key: "strides", label: "Strides", type: "text", value: "none" },
+          {
+            key: "padding",
+            label: "Padding",
+            type: "select",
+            value: "valid",
+            choices: paddingChoices
+          },
+          {
+            key: "data_format",
+            label: "Data Format",
+            type: "select",
+            value: "channels_last",
+            choices: dataFormatChoices
+          }
         ]
       },
       details: {
@@ -653,7 +1063,12 @@
         usage: "Conv3D 레이어 다음에 사용하여 특징맵 크기를 줄일 때 사용합니다.",
         parameters: [
           { name: "pool_size", explanation: "최댓값을 추출할 영역의 크기." },
-          { name: "strides", explanation: "이동 거리. 'none'이면 pool_size와 동일." }
+          { name: "strides", explanation: "이동 거리. 'none'이면 pool_size와 동일." },
+          { name: "padding", explanation: "패딩 방법. 'valid' 또는 'same'." },
+          {
+            name: "data_format",
+            explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
+          }
         ]
       }
     },
@@ -664,7 +1079,21 @@
         type: "average_pooling_1d",
         options: [
           { key: "pool_size", label: "Pool Size", type: "text", value: "2" },
-          { key: "strides", label: "Strides", type: "text", value: "none" }
+          { key: "strides", label: "Strides", type: "text", value: "none" },
+          {
+            key: "padding",
+            label: "Padding",
+            type: "select",
+            value: "valid",
+            choices: paddingChoices
+          },
+          {
+            key: "data_format",
+            label: "Data Format",
+            type: "select",
+            value: "channels_last",
+            choices: dataFormatChoices
+          }
         ]
       },
       details: {
@@ -672,7 +1101,12 @@
         usage: "Conv1D 레이어 다음에 사용하며, MaxPooling보다 덜 공격적입니다.",
         parameters: [
           { name: "pool_size", explanation: "평균을 계산할 영역의 크기." },
-          { name: "strides", explanation: "이동 거리. 'none'이면 pool_size와 동일." }
+          { name: "strides", explanation: "이동 거리. 'none'이면 pool_size와 동일." },
+          { name: "padding", explanation: "패딩 방법. 'valid' 또는 'same'." },
+          {
+            name: "data_format",
+            explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
+          }
         ]
       }
     },
@@ -683,7 +1117,21 @@
         type: "average_pooling_2d",
         options: [
           { key: "pool_size", label: "Pool Size", type: "text", value: "2,2" },
-          { key: "strides", label: "Strides", type: "text", value: "none" }
+          { key: "strides", label: "Strides", type: "text", value: "none" },
+          {
+            key: "padding",
+            label: "Padding",
+            type: "select",
+            value: "valid",
+            choices: paddingChoices
+          },
+          {
+            key: "data_format",
+            label: "Data Format",
+            type: "select",
+            value: "channels_last",
+            choices: dataFormatChoices
+          }
         ]
       },
       details: {
@@ -691,7 +1139,12 @@
         usage: "Conv2D 레이어 다음에 사용하며, MaxPooling보다 덜 공격적입니다.",
         parameters: [
           { name: "pool_size", explanation: "평균을 계산할 영역의 크기." },
-          { name: "strides", explanation: "이동 거리. 'none'이면 pool_size와 동일." }
+          { name: "strides", explanation: "이동 거리. 'none'이면 pool_size와 동일." },
+          { name: "padding", explanation: "패딩 방법. 'valid' 또는 'same'." },
+          {
+            name: "data_format",
+            explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
+          }
         ]
       }
     },
@@ -702,7 +1155,21 @@
         type: "average_pooling_3d",
         options: [
           { key: "pool_size", label: "Pool Size", type: "text", value: "2,2,2" },
-          { key: "strides", label: "Strides", type: "text", value: "none" }
+          { key: "strides", label: "Strides", type: "text", value: "none" },
+          {
+            key: "padding",
+            label: "Padding",
+            type: "select",
+            value: "valid",
+            choices: paddingChoices
+          },
+          {
+            key: "data_format",
+            label: "Data Format",
+            type: "select",
+            value: "channels_last",
+            choices: dataFormatChoices
+          }
         ]
       },
       details: {
@@ -710,7 +1177,12 @@
         usage: "Conv3D 레이어 다음에 사용하며, MaxPooling보다 덜 공격적입니다.",
         parameters: [
           { name: "pool_size", explanation: "평균을 계산할 영역의 크기." },
-          { name: "strides", explanation: "이동 거리. 'none'이면 pool_size와 동일." }
+          { name: "strides", explanation: "이동 거리. 'none'이면 pool_size와 동일." },
+          { name: "padding", explanation: "패딩 방법. 'valid' 또는 'same'." },
+          {
+            name: "data_format",
+            explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
+          }
         ]
       }
     },
@@ -721,26 +1193,12 @@
         type: "global_max_pooling_1d",
         options: [
           {
-            key: "keepdims",
-            label: "Keep Dims",
+            key: "data_format",
+            label: "Data Format",
             type: "select",
-            value: false,
-            choices: [true, false]
-          }
-        ]
-      },
-      details: {
-        description: "각 특징 채널 전체에서 가장 큰 값을 추출하여 하나의 값으로 만듭니다.",
-        usage: "Flatten 대신 사용되어 파라미터 수를 줄이고 과적합을 방지합니다.",
-        parameters: [{ name: "keepdims", explanation: "True일 경우, 공간 차원을 크기 1로 유지." }]
-      }
-    },
-    {
-      title: "GlobalMaxPooling2D",
-      type: "global_max_pooling_2d",
-      apiDataTemplate: {
-        type: "global_max_pooling_2d",
-        options: [
+            value: "channels_last",
+            choices: dataFormatChoices
+          },
           {
             key: "keepdims",
             label: "Keep Dims",
@@ -753,7 +1211,47 @@
       details: {
         description: "각 특징 채널 전체에서 가장 큰 값을 추출하여 하나의 값으로 만듭니다.",
         usage: "Flatten 대신 사용되어 파라미터 수를 줄이고 과적합을 방지합니다.",
-        parameters: [{ name: "keepdims", explanation: "True일 경우, 공간 차원을 크기 1로 유지." }]
+        parameters: [
+          {
+            name: "data_foramt",
+            explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
+          },
+          { name: "keepdims", explanation: "True일 경우, 공간 차원을 크기 1로 유지." }
+        ]
+      }
+    },
+    {
+      title: "GlobalMaxPooling2D",
+      type: "global_max_pooling_2d",
+      apiDataTemplate: {
+        type: "global_max_pooling_2d",
+        options: [
+          {
+            key: "data_format",
+            label: "Data Format",
+            type: "select",
+            value: "channels_last",
+            choices: dataFormatChoices
+          },
+          {
+            key: "keepdims",
+            label: "Keep Dims",
+            type: "select",
+            value: false,
+            choices: [true, false]
+          }
+        ]
+      },
+      details: {
+        description: "각 특징 채널 전체에서 가장 큰 값을 추출하여 하나의 값으로 만듭니다.",
+        usage: "Flatten 대신 사용되어 파라미터 수를 줄이고 과적합을 방지합니다.",
+        parameters: [
+          {
+            name: "data_foramt",
+            explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
+          },
+          { name: "keepdims", explanation: "True일 경우, 공간 차원을 크기 1로 유지." }
+        ]
       }
     },
 
@@ -764,6 +1262,13 @@
         type: "global_max_pooling_3d",
         options: [
           {
+            key: "data_format",
+            label: "Data Format",
+            type: "select",
+            value: "channels_last",
+            choices: dataFormatChoices
+          },
+          {
             key: "keepdims",
             label: "Keep Dims",
             type: "select",
@@ -775,7 +1280,13 @@
       details: {
         description: "각 특징 채널 전체에서 가장 큰 값을 추출하여 하나의 값으로 만듭니다.",
         usage: "Flatten 대신 사용되어 파라미터 수를 줄이고 과적합을 방지합니다.",
-        parameters: [{ name: "keepdims", explanation: "True일 경우, 공간 차원을 크기 1로 유지." }]
+        parameters: [
+          {
+            name: "data_foramt",
+            explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
+          },
+          { name: "keepdims", explanation: "True일 경우, 공간 차원을 크기 1로 유지." }
+        ]
       }
     },
     {
@@ -785,6 +1296,13 @@
         type: "global_average_pooling_1d",
         options: [
           {
+            key: "data_format",
+            label: "Data Format",
+            type: "select",
+            value: "channels_last",
+            choices: dataFormatChoices
+          },
+          {
             key: "keepdims",
             label: "Keep Dims",
             type: "select",
@@ -796,7 +1314,13 @@
       details: {
         description: "각 특징 채널 전체의 평균 값을 추출하여 하나의 값으로 만듭니다.",
         usage: "Flatten 대신 사용되어 파라미터 수를 줄이고 과적합을 방지합니다.",
-        parameters: [{ name: "keepdims", explanation: "True일 경우, 공간 차원을 크기 1로 유지." }]
+        parameters: [
+          {
+            name: "data_foramt",
+            explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
+          },
+          { name: "keepdims", explanation: "True일 경우, 공간 차원을 크기 1로 유지." }
+        ]
       }
     },
     {
@@ -806,26 +1330,12 @@
         type: "global_average_pooling_2d",
         options: [
           {
-            key: "keepdims",
-            label: "Keep Dims",
+            key: "data_format",
+            label: "Data Format",
             type: "select",
-            value: false,
-            choices: [true, false]
-          }
-        ]
-      },
-      details: {
-        description: "각 특징 채널 전체의 평균 값을 추출하여 하나의 값으로 만듭니다.",
-        usage: "Flatten 대신 사용되어 파라미터 수를 줄이고 과적합을 방지합니다.",
-        parameters: [{ name: "keepdims", explanation: "True일 경우, 공간 차원을 크기 1로 유지." }]
-      }
-    },
-    {
-      title: "GlobalAveragePooling3D",
-      type: "global_average_pooling_3d",
-      apiDataTemplate: {
-        type: "global_average_pooling_3d",
-        options: [
+            value: "channels_last",
+            choices: dataFormatChoices
+          },
           {
             key: "keepdims",
             label: "Keep Dims",
@@ -838,7 +1348,47 @@
       details: {
         description: "각 특징 채널 전체의 평균 값을 추출하여 하나의 값으로 만듭니다.",
         usage: "Flatten 대신 사용되어 파라미터 수를 줄이고 과적합을 방지합니다.",
-        parameters: [{ name: "keepdims", explanation: "True일 경우, 공간 차원을 크기 1로 유지." }]
+        parameters: [
+          {
+            name: "data_format",
+            explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
+          },
+          { name: "keepdims", explanation: "True일 경우, 공간 차원을 크기 1로 유지." }
+        ]
+      }
+    },
+    {
+      title: "GlobalAveragePooling3D",
+      type: "global_average_pooling_3d",
+      apiDataTemplate: {
+        type: "global_average_pooling_3d",
+        options: [
+          {
+            key: "data_format",
+            label: "Data Format",
+            type: "select",
+            value: "channels_last",
+            choices: dataFormatChoices
+          },
+          {
+            key: "keepdims",
+            label: "Keep Dims",
+            type: "select",
+            value: false,
+            choices: [true, false]
+          }
+        ]
+      },
+      details: {
+        description: "각 특징 채널 전체의 평균 값을 추출하여 하나의 값으로 만듭니다.",
+        usage: "Flatten 대신 사용되어 파라미터 수를 줄이고 과적합을 방지합니다.",
+        parameters: [
+          {
+            name: "data_format",
+            explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
+          },
+          { name: "keepdims", explanation: "True일 경우, 공간 차원을 크기 1로 유지." }
+        ]
       }
     },
 
@@ -933,13 +1483,26 @@
       type: "cropping_2d",
       apiDataTemplate: {
         type: "cropping_2d",
-        options: [{ key: "cropping", label: "Cropping", type: "text", value: "1,1" }]
+        options: [
+          { key: "cropping", label: "Cropping", type: "text", value: "1,1" },
+          {
+            key: "data_format",
+            label: "Data Format",
+            type: "select",
+            value: "channels_last",
+            choices: dataFormatChoices
+          }
+        ]
       },
       details: {
         description: "2D 입력(이미지)의 가장자리를 잘라냅니다.",
         usage: "특징 맵의 크기를 조절할 때 사용됩니다.",
         parameters: [
-          { name: "cropping", explanation: "잘라낼 크기. ((top, bottom), (left, right))" }
+          { name: "cropping", explanation: "잘라낼 크기. ((top, bottom), (left, right))" },
+          {
+            name: "data_format",
+            explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
+          }
         ]
       }
     },
@@ -948,7 +1511,16 @@
       type: "cropping_3d",
       apiDataTemplate: {
         type: "cropping_3d",
-        options: [{ key: "cropping", label: "Cropping", type: "text", value: "1,1,1" }]
+        options: [
+          { key: "cropping", label: "Cropping", type: "text", value: "1,1,1" },
+          {
+            key: "data_format",
+            label: "Data Format",
+            type: "select",
+            value: "channels_last",
+            choices: dataFormatChoices
+          }
+        ]
       },
       details: {
         description: "3D 입력(비디오)의 가장자리를 잘라냅니다.",
@@ -957,6 +1529,10 @@
           {
             name: "cropping",
             explanation: "잘라낼 크기. ((top, bottom), (left, right), (front, back))"
+          },
+          {
+            name: "data_format",
+            explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
           }
         ]
       }
@@ -966,24 +1542,12 @@
       type: "up_sampling_1d",
       apiDataTemplate: {
         type: "up_sampling_1d",
-        options: [
-          { key: "size", label: "Size", type: "text", value: "2" },
-          {
-            key: "interpolation",
-            label: "Interpolation",
-            type: "select",
-            value: "nearest",
-            choices: ["nearest", "bilinear"]
-          }
-        ]
+        options: [{ key: "size", label: "Size", type: "text", value: "2" }]
       },
       details: {
         description: "1D 입력의 시퀀스를 반복하여 업샘플링합니다.",
         usage: "생성 모델이나 시퀀스 데이터에서 해상도를 높일 때 사용됩니다.",
-        parameters: [
-          { name: "size", explanation: "업샘플링 비율." },
-          { name: "interpolation", explanation: "보간 방법." }
-        ]
+        parameters: [{ name: "size", explanation: "업샘플링 비율." }]
       }
     },
     {
@@ -994,11 +1558,18 @@
         options: [
           { key: "size", label: "Size", type: "text", value: "2,2" },
           {
+            key: "data_format",
+            label: "Data Format",
+            type: "select",
+            value: "channels_last",
+            choices: dataFormatChoices
+          },
+          {
             key: "interpolation",
             label: "Interpolation",
             type: "select",
             value: "nearest",
-            choices: ["nearest", "bilinear"]
+            choices: ["nearest", "bicubic", "bilinear", "lanczos3", "lanczos5"]
           }
         ]
       },
@@ -1007,6 +1578,10 @@
         usage: "생성 모델이나 이미지 분할에서 해상도를 높일 때 사용됩니다.",
         parameters: [
           { name: "size", explanation: "업샘플링 비율." },
+          {
+            name: "data_format",
+            explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
+          },
           { name: "interpolation", explanation: "보간 방법." }
         ]
       }
@@ -1019,11 +1594,11 @@
         options: [
           { key: "size", label: "Size", type: "text", value: "2,2,2" },
           {
-            key: "interpolation",
-            label: "Interpolation",
+            key: "data_format",
+            label: "Data Format",
             type: "select",
-            value: "nearest",
-            choices: ["nearest", "bilinear"]
+            value: "channels_last",
+            choices: dataFormatChoices
           }
         ]
       },
@@ -1032,7 +1607,10 @@
         usage: "생성 모델이나 비디오 데이터에서 해상도를 높일 때 사용됩니다.",
         parameters: [
           { name: "size", explanation: "업샘플링 비율." },
-          { name: "interpolation", explanation: "보간 방법." }
+          {
+            name: "data_format",
+            explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
+          }
         ]
       }
     },
@@ -1041,12 +1619,27 @@
       type: "zero_padding_1d",
       apiDataTemplate: {
         type: "zero_padding_1d",
-        options: [{ key: "padding", label: "Padding", type: "text", value: "1" }]
+        options: [
+          { key: "padding", label: "Padding", type: "text", value: "1" },
+          {
+            key: "data_format",
+            label: "Data Format",
+            type: "select",
+            value: "channels_last",
+            choices: dataFormatChoices
+          }
+        ]
       },
       details: {
         description: "1D 입력의 가장자리에 0으로 채워진 패딩을 추가합니다.",
         usage: "합성곱 연산 후에도 특징 맵의 크기를 유지하고 싶을 때 사용됩니다.",
-        parameters: [{ name: "padding", explanation: "패딩 크기. (left, right)" }]
+        parameters: [
+          { name: "padding", explanation: "패딩 크기. (left, right)" },
+          {
+            name: "data_format",
+            explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
+          }
+        ]
       }
     },
     {
@@ -1054,12 +1647,27 @@
       type: "zero_padding_2d",
       apiDataTemplate: {
         type: "zero_padding_2d",
-        options: [{ key: "padding", label: "Padding", type: "text", value: "1,1" }]
+        options: [
+          { key: "padding", label: "Padding", type: "text", value: "1,1" },
+          {
+            key: "data_format",
+            label: "Data Format",
+            type: "select",
+            value: "channels_last",
+            choices: dataFormatChoices
+          }
+        ]
       },
       details: {
         description: "2D 입력의 가장자리에 0으로 채워진 패딩을 추가합니다.",
         usage: "합성곱 연산 후에도 특징 맵의 크기를 유지하고 싶을 때 사용됩니다.",
-        parameters: [{ name: "padding", explanation: "패딩 크기. ((top, bottom), (left, right))" }]
+        parameters: [
+          { name: "padding", explanation: "패딩 크기. ((top, bottom), (left, right))" },
+          {
+            name: "data_format",
+            explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
+          }
+        ]
       }
     },
     {
@@ -1067,12 +1675,27 @@
       type: "zero_padding_3d",
       apiDataTemplate: {
         type: "zero_padding_3d",
-        options: [{ key: "padding", label: "Padding", type: "text", value: "1,1,1" }]
+        options: [
+          { key: "padding", label: "Padding", type: "text", value: "1,1,1" },
+          {
+            key: "data_format",
+            label: "Data Format",
+            type: "select",
+            value: "channels_last",
+            choices: dataFormatChoices
+          }
+        ]
       },
       details: {
         description: "3D 입력의 가장자리에 0으로 채워진 패딩을 추가합니다.",
         usage: "합성곱 연산 후에도 특징 맵의 크기를 유지하고 싶을 때 사용됩니다.",
-        parameters: [{ name: "padding", explanation: "패딩 크기. (left, right, depth)" }]
+        parameters: [
+          { name: "padding", explanation: "패딩 크기. (left, right, depth)" },
+          {
+            name: "data_format",
+            explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
+          }
+        ]
       }
     }
   ].map((b) => {
