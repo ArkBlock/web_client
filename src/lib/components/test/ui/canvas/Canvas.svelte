@@ -1,7 +1,6 @@
 <script>
   // @ts-nocheck
   /* eslint-disable */
-
   // import Header from "$lib/components/Header.svelte";
   import { onMount, onDestroy } from "svelte";
   import { browser } from "$app/environment";

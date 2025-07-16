@@ -229,6 +229,7 @@
     display: flex;
     flex-grow: 1;
     overflow: hidden;
+    margin-top: 60px; /* Header 높이만큼 여백 추가 */
   }
   .sidebar {
     width: 220px;
@@ -236,6 +237,8 @@
     border-right: 1px solid var(--border-color);
     padding: 20px 0;
     flex-shrink: 0;
+    height: calc(100vh - 60px); /* Header 높이를 제외한 높이 */
+    overflow-y: auto;
   }
   .sidebar nav ul {
     list-style: none;
@@ -256,12 +259,14 @@
   .nav-item:hover {
     background-color: #eef0f6;
   }
+
   .nav-item.active {
     background-color: #e8eefc;
     border-left-color: var(--accent-color);
     color: var(--accent-color);
     font-weight: 600;
   }
+
   .content-area {
     flex-grow: 1;
     padding: 30px 40px;
