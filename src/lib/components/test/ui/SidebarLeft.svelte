@@ -43,6 +43,7 @@
             type: "custom_dataset",
             apiDataTemplate: {
               type: "custom_dataset",
+              custom_id: dataset.id,
               options: [
                 {
                   key: "fileInfo",
@@ -1850,6 +1851,7 @@
           type: "custom_dataset",
           apiDataTemplate: {
             type: "custom_dataset",
+            custom_id: datasetId,
             options: [
               {
                 key: "fileInfo",

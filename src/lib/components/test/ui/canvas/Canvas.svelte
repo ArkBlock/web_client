@@ -291,20 +291,21 @@
       // 붙여넣기 (마우스 위치 기준)
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v") {
         if (copiedBlocks.length > 0) {
-          console.log(`붙여넣기 시작: ${copiedBlocks.length}개 블록`);
-          console.log(
-            "복사된 블록 ID들:",
-            copiedBlocks.map((b) => b.id)
-          );
-
           // 붙여넣기 전 상태 저장
           saveCanvasState("paste");
 
-          // 복사된 블럭들의 중심 좌표 계산
+          // === 좌표계 보정 ===
+          // 현재 캔버스 뷰(zoom, pan) 상태
+          const scale = $canvasView.zoom;
+          const viewX = $canvasView.x;
+          const viewY = $canvasView.y;
+
+          // 복사된 블럭들의 중심 좌표 계산 (월드 좌표 기준)
           const avgX = copiedBlocks.reduce((sum, b) => sum + b.x, 0) / copiedBlocks.length;
           const avgY = copiedBlocks.reduce((sum, b) => sum + b.y, 0) / copiedBlocks.length;
 
-          // 마우스 위치와 복사본 중심의 차이만큼 이동
+          // 마우스 위치는 이미 월드 좌표임 (handleCanvasMouseMoveForPaste에서 계산)
+          // dx/dy는 월드 좌표 기준이어야 함
           const dx = mouseCanvasX - avgX;
           const dy = mouseCanvasY - avgY;
 
@@ -314,16 +315,16 @@
           const maxExistingId =
             currentBlocks.length > 0 ? Math.max(...currentBlocks.map((b) => b.id)) : 0;
 
-          // 각 복사된 블록에 대해 순차적인 ID 할당
           copiedBlocks.forEach((b, index) => {
             oldToNewId[Number(b.id)] = maxExistingId + 1 + index;
           });
 
+          // === 실제 붙여넣기 ===
           const pasted = copiedBlocks.map((b) => {
             return {
               ...b,
               id: oldToNewId[Number(b.id)],
-              x: b.x + dx,
+              x: b.x + dx, // 반드시 월드 좌표 기준
               y: b.y + dy
             };
           });
@@ -547,13 +548,12 @@
     // 1. inputs 배열 생성 (새로운 형식)
     const datasetBlock = sortedBlocks[0];
     const datasetNewId = oldIdToNewIdMap.get(datasetBlock.id);
+    const isCustomInput = datasetBlock.apiData.type === "custom_dataset";
     const inputs = [
       {
         id: datasetNewId,
-        type:
-          datasetBlock.apiData.type === "custom_dataset"
-            ? "custom"
-            : datasetBlock.title.toLowerCase(),
+        type: isCustomInput ? "custom" : datasetBlock.title.toLowerCase(),
+        options: isCustomInput ? { custom_id: datasetBlock.apiData.custom_id } : {},
         next_ids: newIdToNextIdsMap.get(datasetNewId) || []
       }
     ];
@@ -1771,16 +1771,31 @@
     connections.subscribe((v) => (connectionList = v))();
     canvasView.subscribe((v) => (canvas = v))();
 
-    console.log("저장할 블록 데이터:", blockList);
-    console.log("저장할 연결 데이터:", connectionList);
+    // compile/fit 정보 추출 (기본값 사용)
+    const compile = {
+      optimizer: "adam",
+      loss: "sparse_categorical_crossentropy",
+      metrics: ["accuracy"]
+    };
+    const fit = {
+      epochs: trainingEpochs,
+      batch_size: trainingBatchSize
+    };
 
-    const projectData = convertToServerFormat(blockList, connectionList, canvas, name, description);
-
-    console.log("서버로 전송할 데이터:", projectData);
+    // 새 포맷으로 변환
+    const projectData = convertToServerFormat(
+      blockList,
+      connectionList,
+      canvas,
+      name,
+      description,
+      compile,
+      fit
+    );
 
     if (!currentProjectId) {
       // 신규 프로젝트 생성
-      const created = await createProject({ name, description, data: projectData });
+      const created = await createProject(projectData);
       if (created && created.id) {
         currentProjectId = created.id;
         currentProjectName = name;
@@ -1788,7 +1803,7 @@
       }
     } else {
       // 기존 프로젝트 수정
-      await updateProject(currentProjectId, { name, description, data: projectData });
+      await updateProject(currentProjectId, projectData);
       currentProjectName = name;
       currentProjectDescription = description;
     }
@@ -1804,21 +1819,28 @@
     connections.subscribe((v) => (connectionList = v))();
     canvasView.subscribe((v) => (canvas = v))();
 
+    const compile = {
+      optimizer: "adam",
+      loss: "sparse_categorical_crossentropy",
+      metrics: ["accuracy"]
+    };
+    const fit = {
+      epochs: trainingEpochs,
+      batch_size: trainingBatchSize
+    };
+
     const projectData = convertToServerFormat(
       blockList,
       connectionList,
       canvas,
       currentProjectName,
-      currentProjectDescription
+      currentProjectDescription,
+      compile,
+      fit
     );
 
     try {
-      await updateProject(currentProjectId, {
-        name: currentProjectName,
-        description: currentProjectDescription,
-        data: projectData
-      });
-
+      await updateProject(currentProjectId, projectData);
       // 성공 토스트 표시
       showToastMessage(`${currentProjectName}이 수정되었습니다.`, "success");
     } catch (error) {
@@ -2196,7 +2218,8 @@
       <div class="right-panel" style="width: {100 - splitterPosition}%;">
         <div class="code-panel">
           <div class="code-header">
-            <h3>Generated Python Code</h3>
+            <h3>파이썬 코드</h3>
+
             <div class="code-header-actions">
               <div class="action-buttons-container">
                 {#if isLoadingCode}

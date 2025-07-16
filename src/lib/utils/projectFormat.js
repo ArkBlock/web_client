@@ -2,47 +2,129 @@
 /* eslint-disable */
 //@ts-nocheck
 
-export function convertToServerFormat(blocks, connections, canvas, name, description) {
-  const blockMap = {};
-  blocks.forEach((b) => {
-    blockMap[b.id] = b;
-  });
-
-  // 각 블록에서 연결된 다음 블록 ID 배열 생성
+export function convertToServerFormat(
+  blocks,
+  connections,
+  canvas,
+  name,
+  description,
+  compile = undefined,
+  fit = undefined
+) {
+  // 1. Build nextIdMap for block connections
   const nextIdMap = {};
   connections.forEach((conn) => {
     if (!nextIdMap[conn.from]) nextIdMap[conn.from] = [];
     nextIdMap[conn.from].push(conn.to);
   });
 
-  // 모든 블록을 통합하여 저장 (category 구분 없이)
-  const allBlocks = blocks.map((b) => ({
-    id: b.id,
-    type: b.type,
-    title: b.title,
-    category: b.category, // category 필드 추가
-    color: b.color,
-    apiData: b.apiData, // 전체 apiData 구조 저장
-    next_ids: nextIdMap[b.id] || []
-  }));
+  // 2. Topological sort to get order (reuse logic from Canvas.svelte if needed)
+  // For now, just use blocks order (assume first is input, rest are layers)
+  // In production, use a robust topological sort for correct order.
+  // Here, we mimic the logic from generateTrainingJSON in Canvas.svelte
+  // Find input block (dataset/custom_dataset)
+  const inputBlocks = blocks.filter(
+    (b) => b.apiData?.type === "dataset" || b.apiData?.type === "custom_dataset"
+  );
+  const layersBlocks = blocks.filter(
+    (b) => b.apiData?.type !== "dataset" && b.apiData?.type !== "custom_dataset"
+  );
 
-  // 각 블록의 위치 정보 (id와 [x, y] 좌표)
+  // Only one input block allowed
+  let inputs = [];
+  if (inputBlocks.length > 0) {
+    const b = inputBlocks[0];
+    let inputType = b.apiData.type === "custom_dataset" ? "custom" : (b.title || "").toLowerCase();
+    let options = {};
+    if (b.apiData.type === "custom_dataset" && b.apiData.options) {
+      // Find custom_id in options
+      const customIdOpt = b.apiData.options.find((opt) => opt.key === "custom_id");
+      if (customIdOpt) options.custom_id = customIdOpt.value;
+    }
+    inputs.push({
+      id: b.id,
+      type: inputType,
+      options,
+      next_ids: nextIdMap[b.id] || []
+    });
+  }
+
+  // 3. Layers
+  const layers = layersBlocks.map((b) => {
+    // Build options object from apiData.options
+    let options = {};
+    if (b.apiData && Array.isArray(b.apiData.options)) {
+      b.apiData.options.forEach((opt) => {
+        if (opt.key === "fileInfo") return;
+        let value = opt.value;
+        if (
+          [
+            "kernel_size",
+            "strides",
+            "pool_size",
+            "cropping",
+            "padding",
+            "dims",
+            "target_shape"
+          ].includes(opt.key)
+        ) {
+          let parsedValue = [];
+          if (typeof value === "number") parsedValue = [value];
+          else if (typeof value === "string") {
+            parsedValue = value
+              .split(",")
+              .map((s) => parseInt(s.trim(), 10))
+              .filter((n) => !isNaN(n));
+          }
+          if (parsedValue.length > 0)
+            options[opt.key] = parsedValue.length === 1 ? parsedValue[0] : parsedValue;
+        } else {
+          options[opt.key] = value;
+        }
+      });
+    }
+    return {
+      id: b.id,
+      type: b.apiData?.type || b.type,
+      options,
+      next_ids: nextIdMap[b.id] || []
+    };
+  });
+
+  // 4. block_pos for metadata
   const block_pos = blocks.map((b) => ({
     id: b.id,
     pos: [b.x, b.y]
   }));
 
-  // 최종 서버 저장용 객체 반환
+  // 5. Compose metadata
+  const metadata = {
+    name,
+    description,
+    camera_pos: [canvas.x, canvas.y],
+    camera_zoom: canvas.zoom,
+    block_pos
+  };
+
+  // 6. Compose compile/fit (use defaults if not provided)
+  const compileObj = compile || {
+    optimizer: "adam",
+    loss: "sparse_categorical_crossentropy",
+    metrics: ["accuracy"]
+  };
+  const fitObj = fit || {
+    epochs: 10,
+    batch_size: 128
+  };
+
+  // 7. Return new server format
   return {
     version: 1,
-    blocks: allBlocks, // 통합된 블록 배열
-    metadata: {
-      name,
-      description,
-      camera_pos: [canvas.x, canvas.y],
-      camera_zoom: canvas.zoom,
-      block_pos
-    }
+    inputs,
+    layers,
+    compile: compileObj,
+    fit: fitObj,
+    metadata
   };
 }
 

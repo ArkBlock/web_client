@@ -49,7 +49,7 @@ export async function fetchProjectDetail(id) {
 }
 
 // 프로젝트 생성
-export async function createProject({ name, description, data }) {
+export async function createProject(projectData) {
   projectLoading.set(true);
   projectError.set(null);
   try {
@@ -57,7 +57,7 @@ export async function createProject({ name, description, data }) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
-      body: JSON.stringify({ name, description, data })
+      body: JSON.stringify(projectData)
     });
 
     if (!res.ok) {
@@ -83,7 +83,7 @@ export async function createProject({ name, description, data }) {
     // Location 헤더에서 프로젝트 ID 추출
     if (location && !created) {
       const projectId = location.split("/").pop();
-      created = { id: projectId, name, description, data };
+      created = { id: projectId };
     }
 
     console.log("프로젝트 생성 성공:", created);
@@ -99,15 +99,25 @@ export async function createProject({ name, description, data }) {
 }
 
 // 프로젝트 수정
-export async function updateProject(id, { name, description, data }) {
+export async function updateProject(id, projectData) {
   projectLoading.set(true);
   projectError.set(null);
   try {
+    // 서버가 기대하는 필드만 추출
+    const patchPayload = {
+      name: projectData.metadata?.name,
+      description: projectData.metadata?.description,
+      data: {
+        inputs: projectData.inputs,
+        layers: projectData.layers,
+        metadata: projectData.metadata
+      }
+    };
     const res = await fetch(`/api/v1/projects/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
-      body: JSON.stringify({ name, description, data })
+      body: JSON.stringify(patchPayload)
     });
     if (!res.ok) throw new Error("프로젝트 수정 실패");
 
@@ -120,9 +130,7 @@ export async function updateProject(id, { name, description, data }) {
 
     // 프로젝트 목록에서 해당 프로젝트를 실시간으로 업데이트
     projectList.update((list) =>
-      list.map((project) =>
-        project.id === id ? { ...project, name, description, ...(data && { data }) } : project
-      )
+      list.map((project) => (project.id === id ? { ...project, ...patchPayload } : project))
     );
 
     return updated;

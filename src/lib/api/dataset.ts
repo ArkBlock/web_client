@@ -27,6 +27,7 @@ export interface DatasetUploadCompletePartRequest {
 }
 
 export interface DatasetInfo {
+  id: string;
   name: string;
   is_uploaded: boolean;
   created_at: string;
