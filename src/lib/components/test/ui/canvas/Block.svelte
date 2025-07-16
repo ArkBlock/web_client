@@ -290,7 +290,7 @@
 
 <style>
   .block-wrapper {
-    min-width: 220px;
+    min-width: 250px;
     border-radius: 8px;
     box-shadow: 0 2px 8px rgba(44, 62, 80, 0.15);
     transition: box-shadow 0.2s;
@@ -448,7 +448,7 @@
   }
   .option-row input,
   .option-row select {
-    width: 90px;
+    width: 120px;
     padding: 4px 6px;
     border: 1px solid #ccc;
     border-radius: 4px;
@@ -551,6 +551,7 @@
   }
   :global([data-type="dense"]),
   :global([data-type="einsum_dense"]),
+  :global([data-type="activation"]),
   :global([data-type="embedding"]),
   :global([data-type="masking"]),
   :global([data-type="identity"]) {
