@@ -1127,7 +1127,7 @@
       }
     } catch (error) {
       console.error("Code generation failed:", error);
-      generatedCode = `# 코드 생성에 실패했습니다: ${error.message}`;
+      generatedCode = `# 코드 생성에 실패했습니다!`;
       codeErrors = [error.message];
     }
     isLoadingCode = false;
@@ -1332,7 +1332,7 @@
     const mouseY = e.clientY - rect.top;
     const prevZoom = $canvasView.zoom;
     let newZoom = prevZoom * (e.deltaY > 0 ? 0.9 : 1.1);
-    newZoom = Math.max(0.2, Math.min(3, newZoom));
+    newZoom = Math.max(0.1, Math.min(3, newZoom));
     const wx = (mouseX - $canvasView.x) / prevZoom;
     const wy = (mouseY - $canvasView.y) / prevZoom;
     const newX = mouseX - wx * newZoom;
@@ -1647,13 +1647,15 @@
   function getCurrentConfigurationHash() {
     const allBlocks = get(blocks);
     const allConnections = get(connections);
-
-    // 블록 ID와 연결 정보만으로 구성 해시 생성
+    // 블록 ID, 개수, 연결 정보까지 포함
     const blockIds = allBlocks.map((b) => b.id).sort();
+    const blockCount = allBlocks.length;
     const connectionPairs = allConnections.map((c) => `${c.from}->${c.to}`).sort();
-
+    const connectionCount = allConnections.length;
     return JSON.stringify({
-      blocks: blockIds,
+      blockCount,
+      blockIds,
+      connectionCount,
       connections: connectionPairs
     });
   }
@@ -1949,11 +1951,31 @@
   }
 
   // === 실시간 에러 체크: blocks/connections 변경 시 차원 에러 체크 ===
-  $: {
-    // blocks, connections이 바뀔 때마다 차원 에러 체크
-    // (단, 최초 마운트 시에는 불필요한 호출 방지)
-    if ($blocks && $connections) {
+  let dimensionErrorCheckTimeout = null;
+  let configChangeCheckTimeout = null;
+
+  function debounceCheckConfigChange() {
+    if (configChangeCheckTimeout) clearTimeout(configChangeCheckTimeout);
+    configChangeCheckTimeout = setTimeout(() => {
+      checkAndClearErrorsOnConfigChange();
+    }, 100); // 빠른 반응
+  }
+
+  function debounceCheckDimensionErrors() {
+    if (dimensionErrorCheckTimeout) clearTimeout(dimensionErrorCheckTimeout);
+    dimensionErrorCheckTimeout = setTimeout(() => {
+      // 입출력 개수 에러가 있으면 차원 에러 체크 스킵
+      if (errorConfiguration?.type === "input_output_count") return;
       checkDimensionErrorsOnConnection();
+    }, 400); // 느린 반응
+  }
+
+  $: {
+    // blocks, connections이 바뀔 때마다 입출력 개수 체크 → 구성 변경 체크 → 차원 에러 체크 순서로 실행
+    if ($blocks && $connections) {
+      checkInputOutputCount(); // 1. 입출력 개수 체크
+      debounceCheckConfigChange(); // 2. 구성 변경 체크(빠름)
+      debounceCheckDimensionErrors(); // 3. 차원 에러 체크(느림, 조건부)
     }
   }
 </script>
