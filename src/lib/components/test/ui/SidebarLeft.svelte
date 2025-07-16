@@ -1,10 +1,11 @@
 <script>
   // @ts-nocheck
+  import { onMount } from "svelte";
   import BlockDetailModal from "./BlockDetailModal.svelte";
   import { Database, CircuitBoard, Cpu, Layers, Network, Shuffle, Upload, X } from "@lucide/svelte";
   import NameInputModal from "./NameInputModal.svelte";
   import UploadProgressModal from "./UploadProgressModal.svelte";
-  import { uploadCustomDataset, deleteCustomDataset } from "$lib/api/dataset";
+  import { uploadCustomDataset, deleteCustomDataset, getCustomDatasets } from "$lib/api/dataset";
 
   // 모달 상태를 관리하는 객체
   let detailModalState = {
@@ -29,6 +30,47 @@
   let uploadError = "";
 
   export let isLoggedIn = true;
+
+  // 페이지 로드 시 사용자의 업로드된 데이터셋들을 불러오기
+  onMount(async () => {
+    if (isLoggedIn) {
+      try {
+        const datasets = await getCustomDatasets();
+        const uploadedBlocks = datasets
+          .filter((dataset) => dataset.is_uploaded)
+          .map((dataset) => ({
+            title: dataset.name,
+            type: "custom_dataset",
+            apiDataTemplate: {
+              type: "custom_dataset",
+              options: [
+                {
+                  key: "fileInfo",
+                  label: "Uploaded File",
+                  type: "file",
+                  value: {
+                    name: dataset.name,
+                    size: 0, // 서버에서 제공하지 않는 정보
+                    content: null
+                  }
+                }
+              ]
+            },
+            details: {
+              description: `업로드된 파일: ${dataset.name}`,
+              usage: "모델의 가장 처음에 위치하여 데이터를 제공합니다.",
+              parameters: [{ name: "파일명", explanation: dataset.name }]
+            },
+            category: "dataset",
+            isUploadedFile: true,
+            datasetId: dataset.name // 서버에서 ID 대신 name을 사용하는 것으로 보임
+          }));
+        uploadedFiles = uploadedBlocks;
+      } catch (err) {
+        console.error("Failed to load uploaded datasets:", err);
+      }
+    }
+  });
 
   $: if (searchTerm.trim() !== "") {
     isPanelOpen = true;

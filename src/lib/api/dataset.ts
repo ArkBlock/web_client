@@ -26,6 +26,13 @@ export interface DatasetUploadCompletePartRequest {
   e_tag: string;
 }
 
+export interface DatasetInfo {
+  name: string;
+  is_uploaded: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 export const uploadCustomDataset = async (
   name: string,
   file: File,
@@ -170,6 +177,24 @@ export const deleteCustomDataset = async (id: string) => {
     }
   } catch (err: unknown) {
     console.error("Cannot delete the custom dataset.", err);
+    throw err;
+  }
+};
+
+export const getCustomDatasets = async (): Promise<DatasetInfo[]> => {
+  try {
+    const res = await fetch(`/api/v1/datasets`, {
+      method: "GET",
+      credentials: "include"
+    });
+
+    if (!res.ok) {
+      throw new Error(`The get datasets response status code is ${res.status}.`);
+    }
+
+    return await res.json();
+  } catch (err: unknown) {
+    console.error("Cannot get custom datasets.", err);
     throw err;
   }
 };
