@@ -22,6 +22,7 @@
   } from "$lib/stores/projectStore.js";
   import { goto } from "$app/navigation";
   import ProjectInfoModal from "$lib/components/ProjectInfoModal.svelte";
+  import { convertToServerFormat } from "$lib/utils/projectFormat.js";
 
   let showCreateModal = false;
   let infoModalOpen = false;
@@ -39,26 +40,33 @@
   async function handleProjectCreate(event) {
     const { name, description } = event.detail;
 
+    // 빈 프로젝트용 기본값
+    const blocks = [];
+    const connections = [];
+    const canvas = { x: 0, y: 0, zoom: 1 };
+    const compile = {
+      optimizer: "adam",
+      loss: "sparse_categorical_crossentropy",
+      metrics: ["accuracy"]
+    };
+    const fit = {
+      epochs: 10,
+      batch_size: 128
+    };
+    const projectData = convertToServerFormat(
+      blocks,
+      connections,
+      canvas,
+      name,
+      description,
+      compile,
+      fit
+    );
+
     try {
-      // 실제 저장할 데이터 구조는 요구사항에 맞게 수정
-      const created = await createProject({
-        name,
-        description,
-        data: {
-          inputs: [],
-          layers: [],
-          metadata: {
-            camera_pos: [0, 0],
-            camera_zoom: 1,
-            block_pos: []
-          }
-        } // 최초 생성 시 기본 데이터 구조 제공
-      });
-
+      const created = await createProject(projectData);
       showCreateModal = false;
-
       if (created && created.id) {
-        // 프로젝트 생성 성공 시 메인 UI 페이지로 이동
         goto(`/test/ui?project=${created.id}`);
       } else {
         alert("프로젝트 생성에 실패했습니다. 다시 시도해주세요.");

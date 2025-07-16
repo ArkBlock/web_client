@@ -1771,16 +1771,31 @@
     connections.subscribe((v) => (connectionList = v))();
     canvasView.subscribe((v) => (canvas = v))();
 
-    console.log("저장할 블록 데이터:", blockList);
-    console.log("저장할 연결 데이터:", connectionList);
+    // compile/fit 정보 추출 (기본값 사용)
+    const compile = {
+      optimizer: "adam",
+      loss: "sparse_categorical_crossentropy",
+      metrics: ["accuracy"]
+    };
+    const fit = {
+      epochs: trainingEpochs,
+      batch_size: trainingBatchSize
+    };
 
-    const projectData = convertToServerFormat(blockList, connectionList, canvas, name, description);
-
-    console.log("서버로 전송할 데이터:", projectData);
+    // 새 포맷으로 변환
+    const projectData = convertToServerFormat(
+      blockList,
+      connectionList,
+      canvas,
+      name,
+      description,
+      compile,
+      fit
+    );
 
     if (!currentProjectId) {
       // 신규 프로젝트 생성
-      const created = await createProject({ name, description, data: projectData });
+      const created = await createProject(projectData);
       if (created && created.id) {
         currentProjectId = created.id;
         currentProjectName = name;
@@ -1788,7 +1803,7 @@
       }
     } else {
       // 기존 프로젝트 수정
-      await updateProject(currentProjectId, { name, description, data: projectData });
+      await updateProject(currentProjectId, projectData);
       currentProjectName = name;
       currentProjectDescription = description;
     }
@@ -1804,21 +1819,28 @@
     connections.subscribe((v) => (connectionList = v))();
     canvasView.subscribe((v) => (canvas = v))();
 
+    const compile = {
+      optimizer: "adam",
+      loss: "sparse_categorical_crossentropy",
+      metrics: ["accuracy"]
+    };
+    const fit = {
+      epochs: trainingEpochs,
+      batch_size: trainingBatchSize
+    };
+
     const projectData = convertToServerFormat(
       blockList,
       connectionList,
       canvas,
       currentProjectName,
-      currentProjectDescription
+      currentProjectDescription,
+      compile,
+      fit
     );
 
     try {
-      await updateProject(currentProjectId, {
-        name: currentProjectName,
-        description: currentProjectDescription,
-        data: projectData
-      });
-
+      await updateProject(currentProjectId, projectData);
       // 성공 토스트 표시
       showToastMessage(`${currentProjectName}이 수정되었습니다.`, "success");
     } catch (error) {
