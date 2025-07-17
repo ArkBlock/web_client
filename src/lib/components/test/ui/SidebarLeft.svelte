@@ -395,8 +395,8 @@
           {
             key: "dilation_rate",
             label: "Dilation Rate",
-            type: "text",
-            value: "1"
+            type: "number",
+            value: 1
           },
           {
             key: "groups",
@@ -460,8 +460,8 @@
           {
             key: "dilation_rate",
             label: "Dilation Rate",
-            type: "text",
-            value: "1,1"
+            type: "number[]",
+            value: [1, 1]
           },
           {
             key: "groups",
@@ -525,8 +525,8 @@
           {
             key: "dilation_rate",
             label: "Dilation Rate",
-            type: "text",
-            value: "1,1,1"
+            type: "number[]",
+            value: [1, 1, 1]
           },
           {
             key: "groups",
@@ -590,8 +590,8 @@
           {
             key: "dilation_rate",
             label: "Dilation Rate",
-            type: "text",
-            value: "1"
+            type: "number",
+            value: 1
           },
           { key: "depth_multiplier", label: "Depth Multiplier", type: "number", value: 1 },
           {
@@ -650,8 +650,8 @@
           {
             key: "dilation_rate",
             label: "Dilation Rate",
-            type: "text",
-            value: "1,1"
+            type: "number[]",
+            value: [1, 1]
           },
           { key: "depth_multiplier", label: "Depth Multiplier", type: "number", value: 1 },
           {
@@ -705,8 +705,8 @@
           {
             key: "dilation_rate",
             label: "Dilation Rate",
-            type: "text",
-            value: "1"
+            type: "number",
+            value: 1
           },
           {
             key: "activation",
@@ -759,8 +759,8 @@
           {
             key: "dilation_rate",
             label: "Dilation Rate",
-            type: "text",
-            value: "1,1"
+            type: "number[]",
+            value: [1, 1]
           },
           {
             key: "activation",
@@ -818,8 +818,8 @@
           {
             key: "dilation_rate",
             label: "Dilation Rate",
-            type: "text",
-            value: "1"
+            type: "number",
+            value: 1
           },
           {
             key: "activation",
@@ -877,8 +877,8 @@
           {
             key: "dilation_rate",
             label: "Dilation Rate",
-            type: "text",
-            value: "1,1"
+            type: "number[]",
+            value: [1, 1]
           },
           {
             key: "activation",
@@ -936,8 +936,8 @@
           {
             key: "dilation_rate",
             label: "Dilation Rate",
-            type: "text",
-            value: "1,1,1"
+            type: "number[]",
+            value: [1, 1, 1]
           },
           {
             key: "activation",
@@ -1408,7 +1408,7 @@
         type: "dropout",
         options: [
           { key: "rate", label: "Rate", type: "number", value: 0.5 },
-          { key: "seed", label: "Seed", type: "text", value: "null" }
+          { key: "seed", label: "Seed", type: "number", value: 0 }
         ]
       },
       details: {
