@@ -249,26 +249,42 @@
 
     // 붙여넣기 (마우스 위치 기준)
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v") {
-      if (isPasting) return;
       if (copiedBlocks.length > 0) {
-        isPasting = true;
         saveCanvasState("paste");
-        // x, y 보정 및 디버깅
+        // 붙여넣기 시점의 마우스 위치를 캔버스 좌표계로 변환
+        let pasteX = 0,
+          pasteY = 0;
+        const canvas = document.getElementById("canvas-container");
+        if (canvas && typeof e.clientX === "number" && typeof e.clientY === "number") {
+          const rect = canvas.getBoundingClientRect();
+          const scale = $canvasView.zoom;
+          pasteX = (e.clientX - rect.left - $canvasView.x) / scale;
+          pasteY = (e.clientY - rect.top - $canvasView.y) / scale;
+        } else {
+          pasteX = mouseCanvasX;
+          pasteY = mouseCanvasY;
+        }
         const safeCopiedBlocks = copiedBlocks.map((b) => ({
           ...b,
           x: isNaN(b.x) || b.x === undefined ? 0 : b.x,
           y: isNaN(b.y) || b.y === undefined ? 0 : b.y
         }));
-        const avgX = safeCopiedBlocks.reduce((sum, b) => sum + b.x, 0) / safeCopiedBlocks.length;
-        const avgY = safeCopiedBlocks.reduce((sum, b) => sum + b.y, 0) / safeCopiedBlocks.length;
-        const dx = mouseCanvasX - avgX;
-        const dy = mouseCanvasY - avgY;
+        let dx = 0,
+          dy = 0;
+        if (safeCopiedBlocks.length === 1) {
+          dx = pasteX - safeCopiedBlocks[0].x;
+          dy = pasteY - safeCopiedBlocks[0].y;
+        } else {
+          const avgX = safeCopiedBlocks.reduce((sum, b) => sum + b.x, 0) / safeCopiedBlocks.length;
+          const avgY = safeCopiedBlocks.reduce((sum, b) => sum + b.y, 0) / safeCopiedBlocks.length;
+          dx = pasteX - avgX;
+          dy = pasteY - avgY;
+        }
         const oldToNewId = {};
         const currentBlocks = get(blocks);
-        const maxExistingId =
-          currentBlocks.length > 0 ? Math.max(...currentBlocks.map((b) => b.id)) : 0;
-        safeCopiedBlocks.forEach((b, index) => {
-          oldToNewId[Number(b.id)] = maxExistingId + 1 + index;
+        let nextId = currentBlocks.length > 0 ? Math.max(...currentBlocks.map((b) => b.id)) + 1 : 1;
+        safeCopiedBlocks.forEach((b) => {
+          oldToNewId[Number(b.id)] = nextId++;
         });
         const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
         const pasted = safeCopiedBlocks.map((b) => ({
@@ -293,9 +309,7 @@
         selectedBlocks.set(new Set(pasted.map((b) => b.id)));
         getNextBlockId([...get(blocks), ...pasted]);
         checkAndClearErrorsOnConfigChange();
-        setTimeout(() => {
-          isPasting = false;
-        }, 150); // 붙여넣기 쿨타임
+        // 붙여넣기 후 copiedBlocks를 비우지 않는다.
       }
       e.preventDefault();
     }

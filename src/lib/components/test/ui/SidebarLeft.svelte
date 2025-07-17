@@ -2051,7 +2051,8 @@
     z-index: 100;
   }
   .sidebar.open {
-    width: 400px;
+    width: auto;
+    min-width: 400px;
   }
   .category-nav {
     width: 90px;
@@ -2100,7 +2101,8 @@
     padding: 16px;
     gap: 16px;
     overflow: hidden;
-    width: calc(420px - 80px);
+    width: auto;
+    min-width: 320px;
     flex-shrink: 0;
   }
   .main-header {
