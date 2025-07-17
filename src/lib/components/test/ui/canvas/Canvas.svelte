@@ -723,100 +723,120 @@
     e.preventDefault();
   }
 
+  let isTraining = false;
   async function startTraining() {
-    checkInputOutputCount();
-    if (errorConfiguration?.type === "input_output_count") {
-      // 에러가 있으면 학습 진행하지 않음
-      return;
-    }
-    errorMessages = [];
-    // clearErrorHighlights(); // 오류 표시와 구성 정보 모두 초기화 (제거)
+    if (isTraining) return; // 중복 클릭 방지
+    isTraining = true;
+    try {
+      checkInputOutputCount();
+      if (errorConfiguration?.type === "input_output_count") {
+        isTraining = false;
+        // 에러가 있으면 학습 진행하지 않음
+        return;
+      }
+      errorMessages = [];
+      // clearErrorHighlights(); // 오류 표시와 구성 정보 모두 초기화 (제거)
 
-    // 1. 전체 데이터(metadata 포함)를 생성합니다.
-    const fullProjectData = generateTrainingJSON();
-    if (!fullProjectData) {
-      showResultModal = false;
-      return;
-    }
+      // 1. 전체 데이터(metadata 포함)를 생성합니다.
+      const fullProjectData = generateTrainingJSON();
+      if (!fullProjectData) {
+        showResultModal = false;
+        isTraining = false;
+        return;
+      }
 
-    // 1.5. 서버에 요청 전, 차원 등 오류를 미리 체크
-    const errors = await checkProjectErrors();
-    if (errors && errors.length > 0) {
-      errorMessages = errors.map((err) => {
-        if (typeof err === "string") return err;
-        if (typeof err === "object" && err !== null) {
-          const errType = (err.type || "").toLowerCase();
-          const blockId = err.block_id !== undefined ? err.block_id : "Unknown";
-          if (errType === "dimensionerror" && err.data) {
-            return `블록 #${blockId} 블럭아이디 오류: 출력 블럭 [${err.data.output_tensor}] => 입력 블럭 [${err.data.input_tensor}] 불일치`;
+      // 1.5. 서버에 요청 전, 차원 등 오류를 미리 체크
+      const errors = await checkProjectErrors();
+      if (errors && errors.length > 0) {
+        errorMessages = errors.map((err) => {
+          if (typeof err === "string") return err;
+          if (typeof err === "object" && err !== null) {
+            const errType = (err.type || "").toLowerCase();
+            const blockId = err.block_id !== undefined ? err.block_id : "Unknown";
+            if (errType === "dimensionerror" && err.data) {
+              return `블록 #${blockId} 블럭아이디 오류: 출력 블럭 [${err.data.output_tensor}] => 입력 블럭 [${err.data.input_tensor}] 불일치`;
+            }
+            if (err.message)
+              return `블록 #${blockId} 오류: ${err.message.replace(/\n/g, " ").trim()}`;
+            if (err.type) return `블록 #${blockId} 오류: ${err.type}`;
+            return `블록 #${blockId} 오류: ${JSON.stringify(err)}`;
           }
-          if (err.message)
-            return `블록 #${blockId} 오류: ${err.message.replace(/\n/g, " ").trim()}`;
-          if (err.type) return `블록 #${blockId} 오류: ${err.type}`;
-          return `블록 #${blockId} 오류: ${JSON.stringify(err)}`;
-        }
-        return String(err);
-      });
-      // 에러가 있는 블록 ID들을 반드시 세팅 (새로운 ID를 원래 블록 ID로 변환)
-      const orderResult = getTopologicalOrder();
-      errorBlockIds = new Set();
+          return String(err);
+        });
+        // 에러가 있는 블록 ID들을 반드시 세팅 (새로운 ID를 원래 블록 ID로 변환)
+        const orderResult = getTopologicalOrder();
+        errorBlockIds = new Set();
 
-      errors
-        .filter((err) => typeof err === "object" && err !== null && err.block_id)
-        .forEach((err) => {
-          // 새로운 ID를 원래 블록 ID로 역변환
-          if (orderResult.oldIdToNewIdMap) {
-            for (const [oldId, newId] of orderResult.oldIdToNewIdMap.entries()) {
-              if (newId === err.block_id) {
-                errorBlockIds.add(oldId);
-                break;
+        errors
+          .filter((err) => typeof err === "object" && err !== null && err.block_id)
+          .forEach((err) => {
+            // 새로운 ID를 원래 블록 ID로 역변환
+            if (orderResult.oldIdToNewIdMap) {
+              for (const [oldId, newId] of orderResult.oldIdToNewIdMap.entries()) {
+                if (newId === err.block_id) {
+                  errorBlockIds.add(oldId);
+                  break;
+                }
               }
             }
-          }
-        });
-      showResultModal = false;
-      return;
-    }
-
-    //블럭 다시깔면 에러아이콘 지워야하니까 블럭 그리기 전에 지워줌
-    clearErrorHighlights();
-
-    // ✅ 정상 블록 구성 + 서버 오류 없음 => 모달을 바로 띄운다
-    showResultModal = true;
-
-    // 2. 학습에 불필요한 metadata는 제외하고 복사본을 만듭니다.
-    const trainingData = { ...fullProjectData };
-    delete trainingData.metadata;
-
-    // 3. 웹소켓으로 trainingData를 전송합니다.
-    liveTrainingData = {
-      status: "connecting",
-      message: "서버에 연결 중입니다...",
-      epochs: [],
-      loss: [],
-      acc: [],
-      val_loss: [],
-      val_acc: [],
-      epoch_time: [],
-      total_time: null,
-      isComplete: false,
-      total_epochs: trainingEpochs
-    };
-
-    try {
-      await connectWebSocket();
-    } catch (error) {
-      console.log("WebSocket 연결 실패:", error);
-    }
-
-    if (socket && socket.readyState === WebSocket.OPEN) {
-      try {
-        const initPacket = { id: "Init", code_lang: "keras", project: trainingData };
-        socket.send(JSON.stringify(initPacket));
-        apiResponse = "블록 데이터 전송됨 - 학습 시작 요청 전송";
-      } catch (error) {
-        console.log("블록 데이터 전송 실패:", error);
+          });
+        showResultModal = false;
+        isTraining = false;
+        return;
       }
+
+      //블럭 다시깔면 에러아이콘 지워야하니까 블럭 그리기 전에 지워줌
+      clearErrorHighlights();
+
+      // ✅ 정상 블록 구성 + 서버 오류 없음 => 모달을 바로 띄운다
+      showResultModal = true;
+
+      // 2. 학습에 불필요한 metadata는 제외하고 복사본을 만듭니다.
+      const trainingData = { ...fullProjectData };
+      delete trainingData.metadata;
+
+      // 3. 웹소켓으로 trainingData를 전송합니다.
+      liveTrainingData = {
+        status: "connecting",
+        message: "서버에 연결 중입니다...",
+        epochs: [],
+        loss: [],
+        acc: [],
+        val_loss: [],
+        val_acc: [],
+        epoch_time: [],
+        total_time: null,
+        isComplete: false,
+        total_epochs: trainingEpochs
+      };
+
+      try {
+        if (
+          socket &&
+          (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)
+        ) {
+          // 이미 연결 중이면 재연결하지 않음
+          isTraining = false;
+          return;
+        }
+        await connectWebSocket();
+      } catch (error) {
+        console.log("WebSocket 연결 실패:", error);
+        isTraining = false;
+      }
+
+      if (socket && socket.readyState === WebSocket.OPEN) {
+        try {
+          const initPacket = { id: "Init", code_lang: "keras", project: trainingData };
+          socket.send(JSON.stringify(initPacket));
+          apiResponse = "블록 데이터 전송됨 - 학습 시작 요청 전송";
+        } catch (error) {
+          console.log("블록 데이터 전송 실패:", error);
+        }
+      }
+    } finally {
+      // 학습이 끝나면(모달 닫힘 등) isTraining을 false로 돌려야 함
+      // 이 처리는 handleWebSocketMessage의 EndAck, RuntimeErrorAck 등에서 해줘야 함
     }
   }
 
@@ -925,8 +945,10 @@
           ...cleanedData
         };
         apiResponse = isComplete ? "🎉 학습 완료!" : `📊 에포크 ${cleanedData.epochs.length} 완료.`;
-        if (isComplete && socket?.readyState === WebSocket.OPEN)
+        if (isComplete && socket?.readyState === WebSocket.OPEN) {
           socket.close(1000, "Training completed");
+          isTraining = false;
+        }
         break;
       }
       case "RuntimeErrorAck":
@@ -936,8 +958,8 @@
           liveTrainingData = { ...liveTrainingData, status: "error", message: msg };
         errorMessages = [...errorMessages, data.message];
         showResultModal = false;
+        isTraining = false;
         break;
-
       case "BlockErrorAck": {
         if (data.errors && Array.isArray(data.errors)) {
           // 오류가 있는 블록 ID들을 수집
@@ -984,6 +1006,7 @@
         }
         apiResponse = "❌ 블록 구성 오류 발생!";
         showResultModal = false;
+        isTraining = false;
         if (socket?.readyState === WebSocket.OPEN) socket.close(4000, "Block error");
         break;
       }
@@ -995,6 +1018,7 @@
   function handleModalClose() {
     showResultModal = false;
     liveTrainingData = null;
+    isTraining = false;
     if (
       socket &&
       (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)
@@ -2276,7 +2300,9 @@
             {/if}
           </div>
         {/if}
-        <button class="training-button" on:click={startTraining}> 학습하기 </button>
+        <button class="training-button" on:click={startTraining} disabled={isTraining}>
+          학습하기
+        </button>
       </div>
     </div>
 
