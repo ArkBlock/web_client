@@ -29,7 +29,7 @@
   let searchTerm = "";
   export let isPanelOpen = browser ? !!localStorage.getItem("editor.sidebar_open") : false;
   export let selectedMainCategory = browser
-    ? (localStorage.getItem("editor.sidebar_open") ?? mainCategories[0].name)
+    ? (localStorage.getItem("editor.sidebar_open") ?? null)
     : null;
 
   // 파일 업로드 관련 변수
