@@ -31,6 +31,13 @@
     }
   }
 
+  // 숫자 이외의 문자 입력 방지
+  function onlyNumber(e) {
+    if (e.key === "e" || e.key === "E" || e.key === "." || e.key === "-" || e.key === "+") {
+      e.preventDefault();
+    }
+  }
+
   onMount(() => {
     // 컴포넌트가 마운트될 때 이벤트 리스너 추가
     window.addEventListener("keydown", handleKeydown);
@@ -58,6 +65,7 @@
           min="1"
           step="1"
           class="form-control"
+          on:keydown={onlyNumber}
         />
         <p class="description">전체 데이터셋을 몇 번 반복하여 학습할지 설정합니다.</p>
       </div>
@@ -70,6 +78,7 @@
           min="1"
           step="1"
           class="form-control"
+          on:keydown={onlyNumber}
         />
         <p class="description">한 번의 학습 단계(iteration)에서 사용할 데이터의 개수입니다.</p>
       </div>
