@@ -11,8 +11,10 @@ const projects = [
       inputs: [],
       layers: [],
       metadata: {
-        camera_pos: [0, 0],
-        camera_zoom: 1,
+        camera: {
+          pos: [0, 0],
+          zoom: 1
+        },
         block_pos: []
       }
     }
@@ -49,8 +51,10 @@ export const POST: RequestHandler = async ({ request }) => {
         inputs: [],
         layers: [],
         metadata: {
-          camera_pos: [0, 0],
-          camera_zoom: 1,
+          camera: {
+            pos: [0, 0],
+            zoom: 1
+          },
           block_pos: []
         }
       }

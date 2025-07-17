@@ -365,9 +365,9 @@
           blocks.set(restoredBlocks);
           connections.set(restoredConnections);
           canvasView.set({
-            x: project.data.metadata?.camera_pos?.[0] ?? 0,
-            y: project.data.metadata?.camera_pos?.[1] ?? 0,
-            zoom: project.data.metadata?.camera_zoom ?? 1
+            x: project.data.metadata?.camera?.pos?.[0] ?? 0,
+            y: project.data.metadata?.camera?.pos?.[1] ?? 0,
+            zoom: project.data.metadata?.camera?.zoom ?? 1
           });
 
           // getNextBlockId 동기화 - 로드된 블록들로 업데이트
@@ -612,8 +612,10 @@
     // 3. metadata 필드 생성 (새로운 형식)
     const metadata = {
       name: projectId, // URL에서 가져온 프로젝트 ID 사용
-      camera_pos: [get(canvasView).x, get(canvasView).y],
-      camera_zoom: get(canvasView).zoom,
+      camera: {
+        pos: [get(canvasView).x, get(canvasView).y],
+        zoom: get(canvasView).zoom
+      },
       block_pos: get(blocks).map((block) => ({
         id: oldIdToNewIdMap.get(block.id),
         pos: [block.x, block.y]
@@ -1871,9 +1873,9 @@
       blocks.set(restoredBlocks);
       connections.set(restoredConnections);
       canvasView.set({
-        x: project.data.metadata?.camera_pos?.[0] ?? 0,
-        y: project.data.metadata?.camera_pos?.[1] ?? 0,
-        zoom: project.data.metadata?.camera_zoom ?? 1
+        x: project.data.metadata?.camera?.pos?.[0] ?? 0,
+        y: project.data.metadata?.camera?.pos?.[1] ?? 0,
+        zoom: project.data.metadata?.camera?.zoom ?? 1
       });
 
       // getNextBlockId 동기화 - 로드된 블록들로 업데이트

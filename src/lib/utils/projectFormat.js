@@ -99,10 +99,12 @@ export function convertToServerFormat(
 
   // 5. Compose metadata with name and description
   const metadata = {
-    name: name || "프로젝트",
-    description: description || "설명 없음",
-    camera_pos: [canvas.x, canvas.y],
-    camera_zoom: canvas.zoom,
+    name,
+    description,
+    camera: {
+      pos: [canvas.x, canvas.y],
+      zoom: canvas.zoom
+    },
     block_pos
   };
 

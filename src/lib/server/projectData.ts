@@ -8,8 +8,10 @@ const projects: Array<{
     inputs: any[];
     layers: any[];
     metadata: {
-      camera_pos: [number, number];
-      camera_zoom: number;
+      camera: {
+        pos: [number, number];
+        zoom: number;
+      };
       block_pos: any[];
     };
   };
@@ -22,8 +24,10 @@ const projects: Array<{
       inputs: [],
       layers: [],
       metadata: {
-        camera_pos: [0, 0],
-        camera_zoom: 1,
+        camera: {
+          pos: [0, 0],
+          zoom: 1
+        },
         block_pos: []
       }
     }
@@ -37,8 +41,10 @@ interface ProjectData {
     inputs: any[];
     layers: any[];
     metadata: {
-      camera_pos: [number, number];
-      camera_zoom: number;
+      camera: {
+        pos: [number, number];
+        zoom: number;
+      };
       block_pos: any[];
     };
   };
@@ -67,8 +73,10 @@ export function createProject(projectData: ProjectData) {
       inputs: [],
       layers: [],
       metadata: {
-        camera_pos: [0, 0],
-        camera_zoom: 1,
+        camera: {
+          pos: [0, 0],
+          zoom: 1
+        },
         block_pos: []
       }
     }
