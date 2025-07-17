@@ -2727,6 +2727,7 @@
     border-right: 1px solid #e0e0e0;
     user-select: none;
     font-size: 12px;
+    flex-shrink: 0;
   }
 
   .line-content {
@@ -2735,6 +2736,7 @@
     white-space: pre-wrap;
     word-wrap: break-word;
     color: #333;
+    min-width: 0;
   }
 
   .training-button:hover {
@@ -2884,6 +2886,11 @@
     background-color: #ffeaea;
     border-left: 4px solid #e74c3c;
     position: relative;
+  }
+
+  .code-line.error-line .line-number {
+    background-color: #ffeaea;
+    border-right: 1px solid #e0e0e0;
   }
   .error-inline-message {
     color: #e74c3c;
