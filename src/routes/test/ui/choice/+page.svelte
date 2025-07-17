@@ -236,7 +236,7 @@
   .main-layout {
     display: flex;
     flex-grow: 1;
-    overflow: hidden;
+    overflow: visible;
     margin-top: 60px; /* Header 높이만큼 여백 추가 */
   }
   .sidebar {

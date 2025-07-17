@@ -31,6 +31,11 @@
 
   export let isLoggedIn = true;
 
+  // 언더바를 띄어쓰기로 변환하는 함수
+  function formatBlockTitle(title) {
+    return title.replace(/_/g, " ");
+  }
+
   // 페이지 로드 시 사용자의 업로드된 데이터셋들을 불러오기
   onMount(async () => {
     if (isLoggedIn) {
@@ -39,7 +44,7 @@
         const uploadedBlocks = datasets
           .filter((dataset) => dataset.is_uploaded)
           .map((dataset) => ({
-            title: dataset.name,
+            title: formatBlockTitle(dataset.name),
             type: "custom_dataset",
             apiDataTemplate: {
               type: "custom_dataset",
@@ -1991,7 +1996,7 @@
             )?.color || '#7f8c8d'}"
           >
             <div class="block-item-title-wrapper">
-              <div class="block-title">{blockInfo.title}</div>
+              <div class="block-title">{formatBlockTitle(blockInfo.title)}</div>
             </div>
             {#if blockInfo.isUploadedFile}
               <button

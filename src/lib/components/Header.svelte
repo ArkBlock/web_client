@@ -124,6 +124,7 @@
     display: flex;
     align-items: center;
     position: relative;
+    overflow: visible;
   }
   .user-profile {
     display: flex;
@@ -179,8 +180,10 @@
     border-radius: 12px;
     box-shadow: 0 6px 32px 0 rgba(44, 62, 80, 0.18);
     padding: 18px 0 10px 0;
-    z-index: 3000;
+    z-index: 9999;
     animation: fadeIn 0.15s;
+    margin: 0;
+    transform: translateZ(0);
   }
   @keyframes fadeIn {
     from {
@@ -229,7 +232,9 @@
     margin: 7px 0 8px 0;
   }
   .dropdown-item {
+    display: block;
     width: 100%;
+    box-sizing: border-box;
     background: none;
     border: none;
     text-align: left;
