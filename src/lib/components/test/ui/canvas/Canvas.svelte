@@ -1540,7 +1540,7 @@
       const distance = Math.sqrt(
         Math.pow(mouseUpPos.x - handleX, 2) + Math.pow(mouseUpPos.y - handleY, 2)
       );
-      if (distance < minDistance) {
+      if (distance < minDistance && block.type !== "dataset") {
         minDistance = distance;
         bestTarget = block;
       }
