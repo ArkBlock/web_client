@@ -300,6 +300,7 @@
         selectedBlocks.set(new Set(pasted.map((b) => b.id)));
         getNextBlockId([...get(blocks), ...pasted]);
         checkAndClearErrorsOnConfigChange();
+        copiedBlocks = []; // 붙여넣기 후 복사 버퍼 초기화
       }
       e.preventDefault();
     }
@@ -1802,7 +1803,11 @@
       }
     } else {
       // 기존 프로젝트 수정
-      await updateProject(currentProjectId, projectData);
+      await updateProject(currentProjectId, {
+        ...projectData,
+        name: name,
+        description: description
+      });
       currentProjectName = name;
       currentProjectDescription = description;
     }
@@ -1839,7 +1844,11 @@
     );
 
     try {
-      await updateProject(currentProjectId, projectData);
+      await updateProject(currentProjectId, {
+        ...projectData,
+        name: currentProjectName,
+        description: currentProjectDescription
+      });
       // 성공 토스트 표시
       showToastMessage(`${currentProjectName}이 수정되었습니다.`, "success");
     } catch (error) {

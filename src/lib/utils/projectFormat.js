@@ -97,10 +97,10 @@ export function convertToServerFormat(
     pos: [b.x, b.y]
   }));
 
-  // 5. Compose metadata
+  // 5. Compose metadata with name and description
   const metadata = {
-    name,
-    description,
+    name: name || "프로젝트",
+    description: description || "설명 없음",
     camera_pos: [canvas.x, canvas.y],
     camera_zoom: canvas.zoom,
     block_pos
@@ -201,10 +201,15 @@ export function restoreBlocksFromServer(data) {
     )?.pos?.[1];
     const x = isNaN(Number(xRaw)) ? 0 : Number(xRaw);
     const y = isNaN(Number(yRaw)) ? 0 : Number(yRaw);
+
+    // 입력 블록의 title과 color 복원
+    let title = (b.title || b.type) ?? "unknown";
+    let color = b.color ?? "#848284"; // 데이터셋 기본 색상
+
     return {
       id: typeof b.id === "number" ? b.id : parseInt(b.id, 10),
       type: b.type ?? "unknown",
-      title: b.title ?? b.type ?? "unknown",
+      title: title,
       x,
       y,
       category: "input",
@@ -222,7 +227,7 @@ export function restoreBlocksFromServer(data) {
       parameterChild: null,
       isSelected: false,
       isDragging: false,
-      color: b.color ?? "#f3f6fa",
+      color: color,
       isSettingsOpen: false,
       isRunning: false,
       hotkey: null
@@ -242,10 +247,64 @@ export function restoreBlocksFromServer(data) {
     )?.pos?.[1];
     const x = isNaN(Number(xRaw)) ? 0 : Number(xRaw);
     const y = isNaN(Number(yRaw)) ? 0 : Number(yRaw);
+
+    // 레이어 블록의 title과 color 복원
+    let title = b.title ?? b.type ?? "unknown";
+    let color = b.color ?? "#f3f6fa"; // 기본 색상
+
+    // 블록 타입에 따른 색상 매핑
+    const colorMap = {
+      dense: "#16a085",
+      conv_2d: "#2980b9",
+      max_pooling_2d: "#8e44ad",
+      flatten: "#f39c12",
+      dropout: "#e74c3c",
+      activation: "#16a085",
+      embedding: "#16a085",
+      masking: "#16a085",
+      identity: "#16a085",
+      conv_1d: "#2980b9",
+      conv_3d: "#2980b9",
+      separable_conv_1d: "#2980b9",
+      separable_conv_2d: "#2980b9",
+      depthwise_conv_1d: "#2980b9",
+      depthwise_conv_2d: "#2980b9",
+      conv_1d_transpose: "#2980b9",
+      conv_2d_transpose: "#2980b9",
+      conv_3d_transpose: "#2980b9",
+      max_pooling_1d: "#8e44ad",
+      max_pooling_3d: "#8e44ad",
+      average_pooling_1d: "#8e44ad",
+      average_pooling_2d: "#8e44ad",
+      average_pooling_3d: "#8e44ad",
+      global_max_pooling_1d: "#8e44ad",
+      global_max_pooling_2d: "#8e44ad",
+      global_max_pooling_3d: "#8e44ad",
+      global_average_pooling_1d: "#8e44ad",
+      global_average_pooling_2d: "#8e44ad",
+      global_average_pooling_3d: "#8e44ad",
+      reshape: "#f39c12",
+      repeat_vector: "#f39c12",
+      permute: "#f39c12",
+      cropping_1d: "#f39c12",
+      cropping_2d: "#f39c12",
+      cropping_3d: "#f39c12",
+      up_sampling_1d: "#f39c12",
+      up_sampling_2d: "#f39c12",
+      up_sampling_3d: "#f39c12",
+      zero_padding_1d: "#f39c12",
+      zero_padding_2d: "#f39c12",
+      zero_padding_3d: "#f39c12"
+    };
+
+    if (colorMap[b.type]) {
+      color = colorMap[b.type];
+    }
+
     return {
       id: typeof b.id === "number" ? b.id : parseInt(b.id, 10),
       type: b.type ?? "unknown",
-      title: b.title ?? b.type ?? "unknown",
+      title: title,
       x,
       y,
       category: "layer",
@@ -263,7 +322,7 @@ export function restoreBlocksFromServer(data) {
       parameterChild: null,
       isSelected: false,
       isDragging: false,
-      color: b.color ?? "#f3f6fa",
+      color: color,
       isSettingsOpen: false,
       isRunning: false,
       hotkey: null
