@@ -10,7 +10,6 @@
   import Block from "./Block.svelte";
   import ConnectionLine from "./ConnectionLine.svelte";
   import HelpModal from "./HelpModal.svelte";
-
   import { blocks } from "$lib/stores/test/ui/blocks.js";
   import { canvasView } from "$lib/stores/test/ui/canvasView.js";
   import { connections } from "$lib/stores/test/ui/connections.js";
@@ -33,35 +32,25 @@
     Copy,
     Download,
     Cog
-    //User,
-    //PanelsTopLeft,
-    //UserCog,
-    //Book,
-    //FileDown
   } from "@lucide/svelte";
-
-  // import { useFormControl } from "formsnap";
-  // import { set } from "zod";
-
   import {
-    //projectList,
-    //currentProject,
-    //fetchProjectList,
     fetchProjectDetail,
     createProject,
     updateProject,
     deleteProject
   } from "$lib/stores/projectStore.js";
-
   import {
     convertToServerFormat,
     restoreBlocksFromServer,
     restoreConnectionsFromServer,
     getNextBlockId
   } from "$lib/utils/projectFormat.js";
+  import { Highlight, LineNumbers } from "svelte-highlight";
+  import python from "svelte-highlight/languages/python";
+  import CodeLineNumbers from "$lib/components/external/CodeLineNumbers.svelte";
 
-  //let blockIdCounter = 0;
-  //let connectionIdCounter = 0;
+  import "svelte-highlight/styles/github.css";
+
   let isCodeView = false;
   let generatedCode = "";
   let connecting = null;
@@ -2162,7 +2151,7 @@
   />
 
   <!-- splitter-container를 {:else} 블록 안으로 이동 -->
-  <div class="splitter-container">
+  <div class="flex size-full flex-row">
     <div class="left-panel" style="width: {isCodeView ? splitterPosition : 100}%;">
       <div
         role="button"
@@ -2335,6 +2324,7 @@
     <!-- 코드 패널 -->
     {#if isCodeView}
       <div role="presentation" class="splitter" on:mousedown={handleSplitterMouseDown}></div>
+
       <div class="right-panel" style="width: {100 - splitterPosition}%;">
         <div class="code-panel">
           <div class="code-header">
@@ -2389,23 +2379,14 @@
           <!-- 라인별 에러 표시 적용 -->
           <div class="code-content">
             <div class="code-container">
-              {#each generatedCode.split("\n") as line, index}
-                {@const errorObj = codeErrors && codeErrors.find((e) => e.line === index + 1)}
-                {#if errorObj}
-                  <div class="code-line error-line">
-                    <span class="line-number">{index + 1}</span>
-                    <span class="line-content">{line}</span>
-                    <span class="error-inline-message" title={errorObj.message}
-                      >⚠️ {errorObj.message}</span
-                    >
-                  </div>
-                {:else}
-                  <div class="code-line">
-                    <span class="line-number">{index + 1}</span>
-                    <span class="line-content">{line}</span>
-                  </div>
-                {/if}
-              {/each}
+              <Highlight language={python} code={generatedCode} let:highlighted>
+                <CodeLineNumbers
+                  {highlighted}
+                  highlightedLines={codeErrors.map((e) => e.line - 1)}
+                  --highlighted-background="#EA5B6FAA"
+                  errors={codeErrors}
+                />
+              </Highlight>
             </div>
           </div>
         </div>
@@ -2413,8 +2394,6 @@
     {/if}
   </div>
 </div>
-
-<!-- ///////////////////////////////////////////////////////////////////////// -->
 
 <style>
   .canvas-wrapper {
@@ -2592,12 +2571,6 @@
   }
 
   /* 스플리터 관련 CSS 스타일 */
-  .splitter-container {
-    display: flex;
-    width: 100%;
-    height: 100%;
-  }
-
   .left-panel {
     position: relative;
     height: 100%;
@@ -2756,42 +2729,6 @@
     overflow: hidden;
   }
 
-  .code-line {
-    display: flex;
-    align-items: center;
-    min-height: 21px;
-    padding: 0;
-    background-color: #f8f9fa;
-    border-bottom: 1px solid #f0f0f0;
-    transition: background-color 0.2s;
-  }
-
-  .code-line:hover {
-    background-color: #f8f9fa;
-  }
-
-  .line-number {
-    display: inline-block;
-    width: 50px;
-    text-align: right;
-    padding: 2px 12px;
-    color: #6c757d;
-    background-color: #f8f9fa;
-    border-right: 1px solid #e0e0e0;
-    user-select: none;
-    font-size: 12px;
-    flex-shrink: 0;
-  }
-
-  .line-content {
-    flex: 1;
-    padding: 2px 16px;
-    white-space: pre-wrap;
-    word-wrap: break-word;
-    color: #333;
-    min-width: 0;
-  }
-
   .training-button:hover {
     transform: translateY(-2px);
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
@@ -2933,28 +2870,5 @@
       opacity: 1;
       transform: translateY(0);
     }
-  }
-
-  .code-line.error-line {
-    background-color: #ffeaea;
-    border-left: 4px solid #e74c3c;
-    position: relative;
-  }
-
-  .code-line.error-line .line-number {
-    background-color: #ffeaea;
-    border-right: 1px solid #e0e0e0;
-  }
-  .error-inline-message {
-    color: #e74c3c;
-    font-size: 13px;
-    margin-left: 12px;
-    white-space: pre-line;
-    vertical-align: middle;
-    font-weight: 500;
-    cursor: help;
-    display: inline-block;
-    max-width: 350px;
-    overflow-wrap: break-word;
   }
 </style>
