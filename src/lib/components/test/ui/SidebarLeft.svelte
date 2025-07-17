@@ -2051,8 +2051,8 @@
     z-index: 100;
   }
   .sidebar.open {
-    width: auto;
-    min-width: 400px;
+    width: 400px;
+    min-width: unset;
   }
   .category-nav {
     width: 90px;

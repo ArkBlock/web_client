@@ -184,16 +184,16 @@
   $: gridPositionY = $canvasView.y % gridSize;
 
   //블럭이 바뀔때마다 콘솔솔에찍어서 테스트할라고
-  $: {
-    blocks.subscribe((v) => {
-      console.log("blocks 배열 상태:", v);
-      if (Array.isArray(v)) {
-        v.forEach((b, i) => {
-          console.log(`[BLOCKS DEBUG] block[${i}] id=${b.id} x=${b.x} y=${b.y}`);
-        });
-      }
-    });
-  }
+  // $: {
+  //   blocks.subscribe((v) => {
+  //     console.log("blocks 배열 상태:", v);
+  //     if (Array.isArray(v)) {
+  //       v.forEach((b, i) => {
+  //         console.log(`[BLOCKS DEBUG] block[${i}] id=${b.id} x=${b.x} y=${b.y}`);
+  //       });
+  //     }
+  //   });
+  // }
 
   let splitterPosition = 60;
   let isDraggingSplitter = false;
@@ -241,8 +241,10 @@
             x: isNaN(b.x) || b.x === undefined ? 0 : b.x,
             y: isNaN(b.y) || b.y === undefined ? 0 : b.y
           }));
+        console.log("[복붙점검용] copiedBlocks:", copiedBlocks);
       } else {
         copiedBlocks = []; // 선택된 블록이 없으면 복사 배열 초기화
+        console.log("[복붙점검용] copiedBlocks: [] (복사된 배열 초기화)");
       }
       e.preventDefault();
     }
@@ -293,6 +295,12 @@
           x: clamp(b.x + dx, -2000, 2000),
           y: clamp(b.y + dy, -2000, 2000)
         }));
+        console.log(
+          "[복붙점검용] pasted.length:",
+          pasted.length,
+          "copiedBlocks.length:",
+          copiedBlocks.length
+        );
         const allConnections = get(connections);
         const copiedBlockIds = safeCopiedBlocks.map((b) => Number(b.id));
         const pastedConnections = allConnections
@@ -304,7 +312,11 @@
             from: oldToNewId[Number(c.from)],
             to: oldToNewId[Number(c.to)]
           }));
-        blocks.update((bs) => [...bs, ...pasted]);
+        blocks.update((bs) => {
+          const result = [...bs, ...pasted];
+          console.log("[복붙점검용] blocks.length after paste:", result.length);
+          return result;
+        });
         connections.update((cs) => [...cs, ...pastedConnections]);
         selectedBlocks.set(new Set(pasted.map((b) => b.id)));
         getNextBlockId([...get(blocks), ...pasted]);
@@ -358,6 +370,7 @@
   }
 
   let keydownRegistered = false;
+  let keydownHandler = null;
 
   onMount(async () => {
     const urlParams = new URLSearchParams(window.location.search);
@@ -462,14 +475,16 @@
 
     // --- 키다운 이벤트는 반드시 1번만 등록 ---
     if (!keydownRegistered) {
-      window.addEventListener("keydown", handleKeyDown);
+      keydownHandler = handleKeyDown;
+      window.addEventListener("keydown", keydownHandler);
       keydownRegistered = true;
     }
 
     return () => {
-      if (keydownRegistered) {
-        window.removeEventListener("keydown", handleKeyDown);
+      if (keydownRegistered && keydownHandler) {
+        window.removeEventListener("keydown", keydownHandler);
         keydownRegistered = false;
+        keydownHandler = null;
       }
     };
   });
@@ -1901,6 +1916,7 @@
       });
       currentProjectName = name;
       currentProjectDescription = description;
+      copiedBlocks = []; // 기존 프로젝트 저장 시 복사 버퍼 초기화
     }
 
     showToastMessage("저장되었습니다!", "success");
@@ -1942,6 +1958,7 @@
       });
       // 성공 토스트 표시
       showToastMessage(`${currentProjectName}이 수정되었습니다.`, "success");
+      copiedBlocks = [];
     } catch (error) {
       console.error("프로젝트 저장 실패:", error);
       showToastMessage("프로젝트 저장에 실패했습니다.", "error");
