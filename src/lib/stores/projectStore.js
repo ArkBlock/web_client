@@ -105,15 +105,15 @@ export async function updateProject(id, projectData) {
   try {
     // 서버가 기대하는 필드만 추출
     const patchPayload = {
-      name: projectData.data?.metadata?.name,
-      description: projectData.data?.metadata?.description,
+      name: projectData.metadata?.name,
+      description: projectData.metadata?.description,
       data: {
-        version: projectData.data?.version,
-        inputs: projectData.data?.inputs,
-        layers: projectData.data?.layers,
-        compile: projectData.data?.compile,
-        fit: projectData.data?.fit,
-        metadata: projectData.data?.metadata
+        version: projectData.version,
+        inputs: projectData.inputs,
+        layers: projectData.layers,
+        compile: projectData.compile,
+        fit: projectData.fit,
+        metadata: projectData.metadata
       }
     };
     const res = await fetch(`/api/v1/projects/${id}`, {
@@ -122,6 +122,7 @@ export async function updateProject(id, projectData) {
       credentials: "include",
       body: JSON.stringify(patchPayload)
     });
+
     if (!res.ok) throw new Error("프로젝트 수정 실패");
 
     // 서버가 빈 응답(204 No Content 등)을 반환할 수 있으므로, 안전하게 처리
