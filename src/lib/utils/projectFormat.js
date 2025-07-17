@@ -204,19 +204,28 @@ export function restoreBlocksFromServer(data) {
     const x = isNaN(Number(xRaw)) ? 0 : Number(xRaw);
     const y = isNaN(Number(yRaw)) ? 0 : Number(yRaw);
 
-    // 입력 블록의 title과 color 복원
-    let title = (b.title || b.type) ?? "unknown";
-    let color = b.color ?? "#848284"; // 데이터셋 기본 색상
+    // 입력 블록 복원 - 서버 명세에 맞게 처리
+    let blockType, title, color;
+
+    if (b.type === "custom") {
+      blockType = "custom_dataset";
+      title = "Custom";
+      color = "#848284";
+    } else {
+      blockType = "dataset";
+      title = b.type || "unknown";
+      color = "#848284";
+    }
 
     return {
       id: typeof b.id === "number" ? b.id : parseInt(b.id, 10),
-      type: b.type ?? "unknown",
+      type: blockType,
       title: title,
       x,
       y,
       category: "input",
       apiData: {
-        type: b.type ?? "unknown",
+        type: blockType,
         options: b.options
           ? Object.entries(b.options).map(([key, value]) => ({
               key,
@@ -250,9 +259,9 @@ export function restoreBlocksFromServer(data) {
     const x = isNaN(Number(xRaw)) ? 0 : Number(xRaw);
     const y = isNaN(Number(yRaw)) ? 0 : Number(yRaw);
 
-    // 레이어 블록의 title과 color 복원
-    let title = b.title ?? b.type ?? "unknown";
-    let color = b.color ?? "#f3f6fa"; // 기본 색상
+    // 레이어 블록의 title과 color 복원 - 블록 타입에 따른 적절한 값 설정
+    let title = b.type ?? "unknown";
+    let color = "#f3f6fa"; // 기본 색상
 
     // 블록 타입에 따른 색상 매핑
     const colorMap = {
