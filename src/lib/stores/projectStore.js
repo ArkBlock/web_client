@@ -105,11 +105,14 @@ export async function updateProject(id, projectData) {
   try {
     // 서버가 기대하는 필드만 추출
     const patchPayload = {
-      name: projectData.metadata?.name,
-      description: projectData.metadata?.description,
+      name: projectData.metadata?.name || projectData.name,
+      description: projectData.metadata?.description || projectData.description,
       data: {
+        version: projectData.version,
         inputs: projectData.inputs,
         layers: projectData.layers,
+        compile: projectData.compile,
+        fit: projectData.fit,
         metadata: projectData.metadata
       }
     };
@@ -130,7 +133,11 @@ export async function updateProject(id, projectData) {
 
     // 프로젝트 목록에서 해당 프로젝트를 실시간으로 업데이트
     projectList.update((list) =>
-      list.map((project) => (project.id === id ? { ...project, ...patchPayload } : project))
+      list.map((project) =>
+        project.id === id
+          ? { ...project, name: patchPayload.name, description: patchPayload.description }
+          : project
+      )
     );
 
     return updated;

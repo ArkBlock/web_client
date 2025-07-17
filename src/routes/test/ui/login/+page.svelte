@@ -196,7 +196,7 @@
       // 로그인 성공 이벤트 발생 - 메인 페이지로 이동
       dispatch("loginSuccess", { user: currentUser });
 
-      window.location.href = "/test/ui";
+      window.location.href = "/test/ui/choice";
     } catch (error) {
       console.error("로그인 오류:", error);
       message = error.message || "로그인 중 오류가 발생했습니다.";
@@ -288,7 +288,7 @@
    * 로그인 없이 메인 페이지 이동
    */
   function handleGuestAccess() {
-    window.location.href = "/test/ui";
+    window.location.href = "/test/ui/choice";
   }
 
   /**
