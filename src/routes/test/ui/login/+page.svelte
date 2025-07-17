@@ -220,8 +220,8 @@
         errors.password = "비밀번호가 올바르지 않습니다.";
         message = "비밀번호가 올바르지 않습니다. 다시 확인해주세요.";
       } else if (
-        error.message.includes("401") || 
-        error.message.includes("비밀번호") || 
+        error.message.includes("401") ||
+        error.message.includes("비밀번호") ||
         error.message.includes("올바르지 않습니다") ||
         error.message.includes("not found") ||
         error.message.includes("존재하지 않는")
