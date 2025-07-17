@@ -34,6 +34,8 @@
   let infoProject = null;
   // 전체 삭제 확인 모달 표시 여부
   let showConfirmDeleteModal = false;
+  // 단일 프로젝트 삭제 모달 상태
+  let projectToDelete = null;
 
   // 서버에서 받아온 데이터 (로그인 정보 등)
   export let data;
@@ -95,12 +97,21 @@
 
   // 개별 프로젝트 삭제 핸들러
   // 삭제 버튼 클릭 시 확인 후 삭제
-  async function handleDeleteProject(projectId, event) {
+  function handleDeleteProject(projectId, event) {
     event.stopPropagation(); // 카드 클릭 이벤트가 중첩되지 않도록 막음
-    if (confirm("프로젝트가 완전히 삭제됩니다. 정말 삭제하시겠습니까?")) {
-      await deleteProject(projectId);
+    projectToDelete = projectId;
+  }
+  // 단일 프로젝트 삭제 모달에서 '예' 클릭 시
+  async function confirmDeleteProject() {
+    if (projectToDelete) {
+      await deleteProject(projectToDelete);
+      projectToDelete = null;
       // 삭제 후 목록이 자동으로 갱신됨
     }
+  }
+  // 단일 프로젝트 삭제 모달에서 '아니오' 클릭 시
+  function cancelDeleteProject() {
+    projectToDelete = null;
   }
 
   // 프로젝트 정보 수정 핸들러
@@ -250,6 +261,15 @@
     message="모든 프로젝트가 영구적으로 삭제됩니다."
     on:confirm={confirmDeleteAllProjects}
     on:cancel={cancelDeleteAllProjects}
+  />
+{/if}
+
+{#if projectToDelete}
+  <ConfirmationModal
+    title="정말 삭제하시겠습니까?"
+    message="이 프로젝트가 영구적으로 삭제됩니다."
+    on:confirm={confirmDeleteProject}
+    on:cancel={cancelDeleteProject}
   />
 {/if}
 
