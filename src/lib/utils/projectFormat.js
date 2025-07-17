@@ -101,8 +101,10 @@ export function convertToServerFormat(
   const metadata = {
     name,
     description,
-    camera_pos: [canvas.x, canvas.y],
-    camera_zoom: canvas.zoom,
+    camera: {
+      pos: [canvas.x, canvas.y],
+      zoom: canvas.zoom
+    },
     block_pos
   };
 
