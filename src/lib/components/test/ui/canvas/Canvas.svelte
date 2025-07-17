@@ -2376,8 +2376,8 @@
           </div>
 
           <!-- 라인별 에러 표시 적용 -->
-          <div class="code-content">
-            <div class="code-container">
+          <div class="code-content relative">
+            <div class="code-container absolute top-0 left-0 w-9/10">
               <Highlight language={python} code={generatedCode} let:highlighted>
                 <CodeLineNumbers
                   {highlighted}
@@ -2704,16 +2704,9 @@
     color: #333;
   }
 
-  .code-content {
-    flex: 1;
-    overflow: auto;
-    padding: 20px;
-  }
-
   /* 파이썬 코드보기 기능 에러 라인 디자인 */
   .code-content {
     flex: 1;
-    overflow: auto;
     padding: 0;
     background-color: #f8f9fa;
   }
@@ -2725,7 +2718,6 @@
     border: 1px solid #d3d3d3;
     margin: 20px;
     border-radius: 8px;
-    overflow: hidden;
   }
 
   .training-button:hover {
