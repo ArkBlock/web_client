@@ -315,13 +315,6 @@
   }
 
   /**
-   * 로그인 없이 메인 페이지 이동
-   */
-  function handleGuestAccess() {
-    window.location.href = "/test/ui/choice";
-  }
-
-  /**
    * 폼 제출
    */
   function handleSubmit(e) {
@@ -460,14 +453,15 @@
 
           <!-- 로그인 없이 접속 -->
           <div class="guest-access">
-            <button
-              type="button"
+            <a
+              href="/test/ui"
               class="guest-button"
-              on:click={handleGuestAccess}
-              disabled={loading}
+              aria-disabled={loading}
+              tabindex={loading ? -1 : 0}
+              style={loading ? "pointer-events: none; opacity: 0.5;" : ""}
             >
               로그인 없이 체험하기
-            </button>
+            </a>
           </div>
 
           <!-- 모드 전환 -->

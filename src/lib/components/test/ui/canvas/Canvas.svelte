@@ -249,11 +249,9 @@
 
     // 붙여넣기 (마우스 위치 기준)
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v") {
-      if (copiedBlocks.length > 0 && !isPasting) {
+      if (isPasting) return;
+      if (copiedBlocks.length > 0) {
         isPasting = true;
-        setTimeout(() => {
-          isPasting = false;
-        }, 150); // 0 → 150ms로 늘림
         saveCanvasState("paste");
         // x, y 보정 및 디버깅
         const safeCopiedBlocks = copiedBlocks.map((b) => ({
@@ -279,11 +277,6 @@
           x: clamp(b.x + dx, -2000, 2000),
           y: clamp(b.y + dy, -2000, 2000)
         }));
-        console.log("[PASTE DEBUG] safeCopiedBlocks:", safeCopiedBlocks);
-        console.log("[PASTE DEBUG] mouseCanvasX, mouseCanvasY:", mouseCanvasX, mouseCanvasY);
-        console.log("[PASTE DEBUG] avgX, avgY:", avgX, avgY);
-        console.log("[PASTE DEBUG] dx, dy:", dx, dy);
-        console.log("[PASTE DEBUG] pasted:", pasted);
         const allConnections = get(connections);
         const copiedBlockIds = safeCopiedBlocks.map((b) => Number(b.id));
         const pastedConnections = allConnections
@@ -300,7 +293,9 @@
         selectedBlocks.set(new Set(pasted.map((b) => b.id)));
         getNextBlockId([...get(blocks), ...pasted]);
         checkAndClearErrorsOnConfigChange();
-        copiedBlocks = []; // 붙여넣기 후 복사 버퍼 초기화
+        setTimeout(() => {
+          isPasting = false;
+        }, 150); // 붙여넣기 쿨타임
       }
       e.preventDefault();
     }
