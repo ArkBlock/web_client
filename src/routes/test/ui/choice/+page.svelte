@@ -95,21 +95,8 @@
   async function handleProjectUpdate(event) {
     const { name, description } = event.detail;
 
-    // infoProject의 구조를 보존하면서 metadata만 갱신
-    const updatedProject = {
-      ...infoProject,
-      data: {
-        ...infoProject.data,
-        metadata: {
-          ...infoProject.data?.metadata,
-          name,
-          description
-        }
-      }
-    };
-
     try {
-      await updateProject(infoProject.id, updatedProject);
+      await updateProject(infoProject.id, { name, description });
       infoModalOpen = false;
       infoProject = null;
     } catch (error) {
