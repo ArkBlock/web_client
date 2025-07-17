@@ -2092,6 +2092,7 @@
     font-weight: 530;
     margin-top: 2px;
   }
+  /* 사이드바 사이즈 조정 */
   .main-content {
     flex-grow: 1;
     display: flex;
@@ -2099,7 +2100,7 @@
     padding: 16px;
     gap: 16px;
     overflow: hidden;
-    width: calc(400px - 80px);
+    width: calc(420px - 80px);
     flex-shrink: 0;
   }
   .main-header {

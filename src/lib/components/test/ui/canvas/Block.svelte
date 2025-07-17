@@ -205,7 +205,7 @@
           <Settings size={18} />
         {/if}
       </button>
-      <div class="block-title">{block.title}</div>
+      <div class="block-title">{block.title.replace(/_/g, " ")}</div>
       <DeleteButton on:delete={deleteBlock} />
     </div>
 

@@ -490,6 +490,7 @@
       const newBlock = {
         id: getNextBlockId(get(blocks)),
         ...blockInfo,
+        title: blockInfo.title.replace(/_/g, " "),
         x,
         y,
         apiData: blockInfo.apiDataTemplate

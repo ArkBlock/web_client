@@ -173,7 +173,7 @@ export function restoreBlocksFromServer(data) {
       return {
         id: typeof b.id === "number" ? b.id : parseInt(b.id, 10),
         type: b.type ?? "unknown",
-        title: b.title ?? b.type ?? "unknown",
+        title: (b.title ?? b.type ?? "unknown").replace(/_/g, " "),
         category: b.category ?? "layer", // category 필드 복원
         x,
         y,
@@ -220,7 +220,7 @@ export function restoreBlocksFromServer(data) {
     return {
       id: typeof b.id === "number" ? b.id : parseInt(b.id, 10),
       type: blockType,
-      title: title,
+      title: title.replace(/_/g, " "),
       x,
       y,
       category: "input",
@@ -315,7 +315,7 @@ export function restoreBlocksFromServer(data) {
     return {
       id: typeof b.id === "number" ? b.id : parseInt(b.id, 10),
       type: b.type ?? "unknown",
-      title: title,
+      title: title.replace(/_/g, " "),
       x,
       y,
       category: "layer",
