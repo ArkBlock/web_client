@@ -6,6 +6,17 @@
   import NameInputModal from "./NameInputModal.svelte";
   import UploadProgressModal from "./UploadProgressModal.svelte";
   import { uploadCustomDataset, deleteCustomDataset, getCustomDatasets } from "$lib/api/dataset";
+  import { browser } from "$app/environment";
+
+  // 카테고리 목록 정의
+  const mainCategories = [
+    { name: "데이터셋", icon: Database, color: "#848284" },
+    { name: "기반", icon: CircuitBoard, color: "#16a085" },
+    { name: "합성곱", icon: Cpu, color: "#2980b9" },
+    { name: "풀링", icon: Layers, color: "#8e44ad" },
+    { name: "정규화", icon: Network, color: "#e74c3c" },
+    { name: "변환", icon: Shuffle, color: "#f39c12" }
+  ];
 
   // 모달 상태를 관리하는 객체
   let detailModalState = {
@@ -16,8 +27,10 @@
   };
 
   let searchTerm = "";
-  let isPanelOpen = false;
-  let selectedMainCategory = null;
+  export let isPanelOpen = browser ? !!localStorage.getItem("editor.sidebar_open") : false;
+  export let selectedMainCategory = browser
+    ? (localStorage.getItem("editor.sidebar_open") ?? mainCategories[0].name)
+    : null;
 
   // 파일 업로드 관련 변수
   let uploadedFiles = [];
@@ -29,7 +42,7 @@
   let uploadProgress = { current: 0, size: 0 };
   let uploadError = "";
 
-  export let isLoggedIn = true;
+  export let isLoggedIn = false;
 
   // 언더바를 띄어쓰기로 변환하는 함수
   function formatBlockTitle(title) {
@@ -82,16 +95,6 @@
     isPanelOpen = true;
     selectedMainCategory = null;
   }
-
-  // 카테고리 목록 정의
-  const mainCategories = [
-    { name: "데이터셋", icon: Database, color: "#848284" },
-    { name: "기반", icon: CircuitBoard, color: "#16a085" },
-    { name: "합성곱", icon: Cpu, color: "#2980b9" },
-    { name: "풀링", icon: Layers, color: "#8e44ad" },
-    { name: "정규화", icon: Network, color: "#e74c3c" },
-    { name: "변환", icon: Shuffle, color: "#f39c12" }
-  ];
 
   // 활성화 함수 옵션 목록
   const activationFunctionChoices = [
@@ -1712,10 +1715,18 @@
     if (isPanelOpen && selectedMainCategory === categoryName) {
       isPanelOpen = false;
       selectedMainCategory = null;
+
+      if (browser) {
+        localStorage.removeItem("editor.sidebar_open");
+      }
     } else {
       selectedMainCategory = categoryName;
       isPanelOpen = true;
       searchTerm = "";
+
+      if (browser) {
+        localStorage.setItem("editor.sidebar_open", selectedMainCategory);
+      }
     }
   }
 
@@ -1808,20 +1819,6 @@
   function closeDetailModal() {
     detailModalState = { ...detailModalState, show: false };
   }
-
-  // 파일명 중복 처리 함수
-  // function getUniqueFileName(fileName) {
-  //   const baseName = fileName.replace(/\.zip$/i, "");
-  //   let counter = 0;
-  //   let uniqueName = fileName;
-
-  //   while (uploadedFiles.some((file) => file.title === uniqueName)) {
-  //     counter++;
-  //     uniqueName = `${baseName}(${counter}).zip`;
-  //   }
-
-  //   return uniqueName;
-  // }
 
   // 파일 업로드 처리 함수
   function handleFileUpload(event) {
