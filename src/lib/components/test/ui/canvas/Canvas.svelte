@@ -2365,7 +2365,7 @@
               <Highlight language={python} code={generatedCode} let:highlighted>
                 <CodeLineNumbers
                   {highlighted}
-                  highlightedLines={codeErrors.map((e) => e.line)}
+                  highlightedLines={codeErrors.map((e) => e.line - 1)}
                   --highlighted-background="#EA5B6FAA"
                   errors={codeErrors}
                 />

@@ -58,8 +58,8 @@
             <!-- eslint-disable svelte/no-at-html-tags -->
             <pre
               class:wrapLines
-              class="flex flex-row-reverse justify-end">{#if errors.some((e) => e.line === i)}{@const err =
-                  errors.find((e) => e.line === i)}<div
+              class="flex flex-row-reverse justify-end">{#if errors.some((e) => e.line === lineNumber)}{@const err =
+                  errors.find((e) => e.line === lineNumber)}<div
                   class="ml-8 text-red-600">❗ {err.message}</div>{/if}<code
                 >{@html line || "\n"}</code
               ></pre>
