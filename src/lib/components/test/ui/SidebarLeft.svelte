@@ -1409,6 +1409,7 @@
         options: [
           { key: "rate", label: "Rate", type: "number", value: 0.5 },
           { key: "seed", label: "Seed", type: "number", value: 0 }
+          //{ key: "noise_shape", label: "Noise Shape", type: "number[]", value: [1, 1, 1] }
         ]
       },
       details: {
@@ -1417,6 +1418,7 @@
         parameters: [
           { name: "rate", explanation: "비활성화할 뉴런의 비율 (0과 1 사이)." },
           { name: "seed", explanation: "재현성을 위한 난수 시드값." }
+          //{ name: "noise_shape", explanation: "노이즈 형태. (예: [1, 1, 1])" }
         ]
       }
     },
