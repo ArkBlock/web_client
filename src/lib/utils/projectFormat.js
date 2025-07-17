@@ -322,12 +322,30 @@ export function restoreBlocksFromServer(data) {
       apiData: {
         type: b.type ?? "unknown",
         options: b.options
-          ? Object.entries(b.options).map(([key, value]) => ({
-              key,
-              value,
-              type: typeof value,
-              label: key
-            }))
+          ? Object.entries(b.options).map(([key, value]) => {
+              // 배열이면 string으로 변환
+              let v = value;
+              if (
+                [
+                  "kernel_size",
+                  "strides",
+                  "pool_size",
+                  "cropping",
+                  "padding",
+                  "dims",
+                  "target_shape"
+                ].includes(key) &&
+                Array.isArray(value)
+              ) {
+                v = value.join(",");
+              }
+              return {
+                key,
+                value: v,
+                type: typeof v,
+                label: key
+              };
+            })
           : []
       },
       parameterChild: null,
