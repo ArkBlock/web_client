@@ -1,4 +1,4 @@
-// 서버 저장용 JSON 포맷으로 변환하는 함수
+// 서버에 저장할 JSON 포맷으로 변환하는 함수
 /* eslint-disable */
 //@ts-nocheck
 
@@ -11,18 +11,17 @@ export function convertToServerFormat(
   compile = undefined,
   fit = undefined
 ) {
-  // 1. Build nextIdMap for block connections
+  // 1. 블록 연결 정보를 위한 nextIdMap 생성
   const nextIdMap = {};
   connections.forEach((conn) => {
     if (!nextIdMap[conn.from]) nextIdMap[conn.from] = [];
     nextIdMap[conn.from].push(conn.to);
   });
 
-  // 2. Topological sort to get order (reuse logic from Canvas.svelte if needed)
-  // For now, just use blocks order (assume first is input, rest are layers)
-  // In production, use a robust topological sort for correct order.
-  // Here, we mimic the logic from generateTrainingJSON in Canvas.svelte
-  // Find input block (dataset/custom_dataset)
+  // 2. 블록 순서를 위한 위상 정렬(간단 버전, 실제 서비스에서는 더 견고한 정렬 필요)
+  // 현재는 blocks 배열 순서를 그대로 사용 (첫 번째가 입력, 나머지는 레이어)
+  // 실제 서비스에서는 Canvas.svelte의 generateTrainingJSON과 유사한 로직 필요
+  // 입력 블록(데이터셋/커스텀 데이터셋) 찾기
   const inputBlocks = blocks.filter(
     (b) => b.apiData?.type === "dataset" || b.apiData?.type === "custom_dataset"
   );
@@ -30,14 +29,14 @@ export function convertToServerFormat(
     (b) => b.apiData?.type !== "dataset" && b.apiData?.type !== "custom_dataset"
   );
 
-  // Only one input block allowed
+  // 입력 블록은 반드시 1개만 허용
   let inputs = [];
   if (inputBlocks.length > 0) {
     const b = inputBlocks[0];
     let inputType = b.apiData.type === "custom_dataset" ? "custom" : (b.title || "").toLowerCase();
     let options = {};
     if (b.apiData.type === "custom_dataset" && b.apiData.options) {
-      // Find custom_id in options
+      // 커스텀 데이터셋의 경우 custom_id 옵션 추출
       const customIdOpt = b.apiData.options.find((opt) => opt.key === "custom_id");
       if (customIdOpt) options.custom_id = customIdOpt.value;
     }
@@ -49,14 +48,15 @@ export function convertToServerFormat(
     });
   }
 
-  // 3. Layers
+  // 3. 레이어 블록 정보 생성
   const layers = layersBlocks.map((b) => {
-    // Build options object from apiData.options
+    // apiData.options에서 옵션 객체 생성
     let options = {};
     if (b.apiData && Array.isArray(b.apiData.options)) {
       b.apiData.options.forEach((opt) => {
         if (opt.key === "fileInfo") return;
         let value = opt.value;
+        // 커널, 스트라이드 등은 배열로 변환
         if (
           [
             "kernel_size",
@@ -91,13 +91,13 @@ export function convertToServerFormat(
     };
   });
 
-  // 4. block_pos for metadata
+  // 4. 블록 위치 정보(metadata용) 생성
   const block_pos = blocks.map((b) => ({
     id: b.id,
     pos: [b.x, b.y]
   }));
 
-  // 5. Compose metadata with name and description
+  // 5. 이름, 설명, 카메라 위치 등 메타데이터 조립
   const metadata = {
     name,
     description,
@@ -108,7 +108,7 @@ export function convertToServerFormat(
     block_pos
   };
 
-  // 6. Compose compile/fit (use defaults if not provided)
+  // 6. compile/fit 정보 조립 (없으면 기본값 사용)
   const compileObj = compile || {
     optimizer: "adam",
     loss: "sparse_categorical_crossentropy",
@@ -119,7 +119,7 @@ export function convertToServerFormat(
     batch_size: 128
   };
 
-  // 7. Return new server format
+  // 7. 최종 서버 저장용 포맷 반환
   return {
     version: 1,
     inputs,
@@ -130,7 +130,7 @@ export function convertToServerFormat(
   };
 }
 
-// 블록 id 생성 유틸리티 (항상 int)
+// 블록 id를 생성하는 유틸리티 함수 (항상 int 반환)
 let nextBlockId = 1;
 export function getNextBlockId(existingBlocks = []) {
   // 기존 블록들 중 최대 ID를 찾아서 nextBlockId를 업데이트
@@ -147,7 +147,7 @@ export function getNextBlockId(existingBlocks = []) {
     }
   }
 
-  // 현재 nextBlockId를 반환하고 증가
+  // 현재 nextBlockId를 반환하고 1 증가
   const currentId = nextBlockId;
   nextBlockId++;
   return currentId;
@@ -155,7 +155,7 @@ export function getNextBlockId(existingBlocks = []) {
 
 // 서버에서 받은 데이터를 Svelte store용 blocks 배열로 복원하는 함수
 export function restoreBlocksFromServer(data) {
-  // 새로운 통합 형식 지원 (blocks 배열)
+  // blocks 배열이 있으면(새 포맷) blocks 기준으로 복원
   if (data.blocks && Array.isArray(data.blocks)) {
     return data.blocks.map((b) => {
       const xRaw = data.metadata?.block_pos?.find(
@@ -189,7 +189,7 @@ export function restoreBlocksFromServer(data) {
     });
   }
 
-  // 기존 형식 지원 (inputs/layers 분리) - 하위 호환성
+  // 구버전 포맷 지원 (inputs/layers 분리) - 하위 호환성
   const inputBlocks = (data.inputs || []).map((b) => {
     const xRaw = data.metadata?.block_pos?.find(
       (p) =>
@@ -347,7 +347,7 @@ export function restoreBlocksFromServer(data) {
 export function restoreConnectionsFromServer(data) {
   const cons = [];
 
-  // 새로운 통합 형식 지원 (blocks 배열)
+  // blocks 배열이 있으면(새 포맷) blocks 기준으로 연결 복원
   if (data.blocks && Array.isArray(data.blocks)) {
     data.blocks.forEach((b) => {
       (b.next_ids || []).forEach((to) => {
@@ -361,7 +361,7 @@ export function restoreConnectionsFromServer(data) {
     return cons;
   }
 
-  // 기존 형식 지원 (inputs/layers 분리) - 하위 호환성
+  // 구버전 포맷 지원 (inputs/layers 분리) - 하위 호환성
   // inputs의 next_ids 기반 연결 복원
   (data.inputs || []).forEach((b) => {
     (b.next_ids || []).forEach((to) => {

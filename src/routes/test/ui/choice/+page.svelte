@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
   //@ts-nocheck
   import { onMount } from "svelte";
   import {
@@ -26,24 +26,29 @@
   import { convertToServerFormat } from "$lib/utils/projectFormat.js";
   import ConfirmationModal from "$lib/components/ConfirmationModal.svelte";
 
+  // 새 프로젝트 생성 모달 표시 여부
   let showCreateModal = false;
+  // 프로젝트 정보 모달 표시 여부
   let infoModalOpen = false;
+  // 정보 모달에 표시할 프로젝트 정보
   let infoProject = null;
+  // 전체 삭제 확인 모달 표시 여부
   let showConfirmDeleteModal = false;
 
-  // SvelteKit의 load 함수에서 내려주는 data 사용 (메인페이지와 동일하게)
+  // 서버에서 받아온 데이터 (로그인 정보 등)
   export let data;
 
-  // 서버에서 프로젝트 목록 불러오기
+  // 페이지가 처음 로드될 때 프로젝트 목록을 서버에서 불러온다
   onMount(() => {
     fetchProjectList();
   });
 
-  // 새 프로젝트 생성
+  // 새 프로젝트 생성 이벤트 핸들러
+  // 사용자가 새 프로젝트를 만들 때 호출된다
   async function handleProjectCreate(event) {
     const { name, description } = event.detail;
 
-    // 빈 프로젝트용 기본값
+    // 새 프로젝트의 기본 블록, 연결, 캔버스 상태, 학습 설정값을 준비한다
     const blocks = [];
     const connections = [];
     const canvas = { x: 0, y: 0, zoom: 1 };
@@ -56,6 +61,7 @@
       epochs: 10,
       batch_size: 128
     };
+    // 서버에 저장할 프로젝트 데이터 포맷으로 변환
     const projectData = convertToServerFormat(
       blocks,
       connections,
@@ -67,9 +73,11 @@
     );
 
     try {
+      // 서버에 새 프로젝트 생성 요청
       const created = await createProject(projectData);
       showCreateModal = false;
       if (created && created.id) {
+        // 생성된 프로젝트로 이동
         goto(`/test/ui?project=${created.id}`);
       } else {
         alert("프로젝트 생성에 실패했습니다. 다시 시도해주세요.");
@@ -80,21 +88,23 @@
     }
   }
 
-  // 프로젝트 열기
+  // 프로젝트 열기 (카드 클릭 시 해당 프로젝트로 이동)
   function openProject(projectId) {
     goto(`/test/ui?project=${projectId}`);
   }
 
-  // 프로젝트 삭제
+  // 개별 프로젝트 삭제 핸들러
+  // 삭제 버튼 클릭 시 확인 후 삭제
   async function handleDeleteProject(projectId, event) {
-    event.stopPropagation();
+    event.stopPropagation(); // 카드 클릭 이벤트가 중첩되지 않도록 막음
     if (confirm("프로젝트가 완전히 삭제됩니다. 정말 삭제하시겠습니까?")) {
       await deleteProject(projectId);
-      // 삭제 후 목록 자동 갱신됨
+      // 삭제 후 목록이 자동으로 갱신됨
     }
   }
 
-  // 프로젝트 정보 수정
+  // 프로젝트 정보 수정 핸들러
+  // 정보 모달에서 이름/설명을 수정하면 서버에 반영
   async function handleProjectUpdate(event) {
     const { name, description } = event.detail;
 
@@ -108,16 +118,18 @@
     }
   }
 
-  // 프로젝트 전체 삭제
+  // 전체 프로젝트 삭제 버튼 클릭 시 모달을 띄움
   function handleDeleteAllProjects() {
     showConfirmDeleteModal = true;
   }
+  // 모달에서 '예'를 누르면 전체 삭제 실행
   function confirmDeleteAllProjects() {
     showConfirmDeleteModal = false;
     deleteAllProjects().then(() => {
       window.location.reload();
     });
   }
+  // 모달에서 '아니오'를 누르면 모달 닫기
   function cancelDeleteAllProjects() {
     showConfirmDeleteModal = false;
   }
@@ -411,7 +423,7 @@
     background: #e74c3c;
     color: #fff;
     border: none;
-    border-radius: 16px;
+    border-radius: 10px;
     padding: 6px 18px;
     font-size: 15px;
     font-weight: 500;
