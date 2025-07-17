@@ -230,17 +230,17 @@
             x: isNaN(b.x) || b.x === undefined ? 0 : b.x,
             y: isNaN(b.y) || b.y === undefined ? 0 : b.y
           }));
-        console.log("[복붙점검용] copiedBlocks:", copiedBlocks);
       } else {
         copiedBlocks = []; // 선택된 블록이 없으면 복사 배열 초기화
-        console.log("[복붙점검용] copiedBlocks: [] (복사된 배열 초기화)");
       }
       e.preventDefault();
     }
 
     // 붙여넣기 (마우스 위치 기준)
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v") {
+      if (isPasting) return;
       if (copiedBlocks.length > 0) {
+        isPasting = true;
         saveCanvasState("paste");
         // 붙여넣기 시점의 마우스 위치를 캔버스 좌표계로 변환
         let pasteX = 0,
@@ -284,12 +284,6 @@
           x: clamp(b.x + dx, -2000, 2000),
           y: clamp(b.y + dy, -2000, 2000)
         }));
-        console.log(
-          "[복붙점검용] pasted.length:",
-          pasted.length,
-          "copiedBlocks.length:",
-          copiedBlocks.length
-        );
         const allConnections = get(connections);
         const copiedBlockIds = safeCopiedBlocks.map((b) => Number(b.id));
         const pastedConnections = allConnections
@@ -301,16 +295,15 @@
             from: oldToNewId[Number(c.from)],
             to: oldToNewId[Number(c.to)]
           }));
-        blocks.update((bs) => {
-          const result = [...bs, ...pasted];
-          console.log("[복붙점검용] blocks.length after paste:", result.length);
-          return result;
-        });
+        blocks.update((bs) => [...bs, ...pasted]);
         connections.update((cs) => [...cs, ...pastedConnections]);
         selectedBlocks.set(new Set(pasted.map((b) => b.id)));
         getNextBlockId([...get(blocks), ...pasted]);
         checkAndClearErrorsOnConfigChange();
         // 붙여넣기 후 copiedBlocks를 비우지 않는다.
+        setTimeout(() => {
+          isPasting = false;
+        }, 150);
       }
       e.preventDefault();
     }
@@ -1895,20 +1888,26 @@
         currentProjectName = name;
         currentProjectDescription = description;
         copiedBlocks = []; // 새 프로젝트 생성 시 복사 버퍼 초기화
+        showToastMessage("저장되었습니다!", "success");
+      } else {
+        showToastMessage("저장에 실패했습니다.", "error");
       }
     } else {
       // 기존 프로젝트 수정
-      await updateProject(currentProjectId, {
+      const updated = await updateProject(currentProjectId, {
         ...projectData,
         name: name,
         description: description
       });
-      currentProjectName = name;
-      currentProjectDescription = description;
-      copiedBlocks = []; // 기존 프로젝트 저장 시 복사 버퍼 초기화
+      if (updated !== null) {
+        currentProjectName = name;
+        currentProjectDescription = description;
+        copiedBlocks = []; // 기존 프로젝트 저장 시 복사 버퍼 초기화
+        showToastMessage("저장되었습니다!", "success");
+      } else {
+        showToastMessage("저장에 실패했습니다.", "error");
+      }
     }
-
-    showToastMessage("저장되었습니다!", "success");
     showSaveModal = false;
   }
 
