@@ -18,15 +18,18 @@
     fetchProjectList,
     createProject,
     deleteProject,
-    updateProject
+    updateProject,
+    deleteAllProjects
   } from "$lib/stores/projectStore.js";
   import { goto } from "$app/navigation";
   import ProjectInfoModal from "$lib/components/ProjectInfoModal.svelte";
   import { convertToServerFormat } from "$lib/utils/projectFormat.js";
+  import ConfirmationModal from "$lib/components/ConfirmationModal.svelte";
 
   let showCreateModal = false;
   let infoModalOpen = false;
   let infoProject = null;
+  let showConfirmDeleteModal = false;
 
   // SvelteKit의 load 함수에서 내려주는 data 사용 (메인페이지와 동일하게)
   export let data;
@@ -104,6 +107,20 @@
       alert("프로젝트 수정 중 오류가 발생했습니다. 다시 시도해주세요.");
     }
   }
+
+  // 프로젝트 전체 삭제
+  function handleDeleteAllProjects() {
+    showConfirmDeleteModal = true;
+  }
+  function confirmDeleteAllProjects() {
+    showConfirmDeleteModal = false;
+    deleteAllProjects().then(() => {
+      window.location.reload();
+    });
+  }
+  function cancelDeleteAllProjects() {
+    showConfirmDeleteModal = false;
+  }
 </script>
 
 <div class="page-container">
@@ -149,6 +166,9 @@
       <div class="content-header">
         <Folder size={18} />
         <h2>내 프로젝트</h2>
+        <button type="button" class="delete-all-btn" on:click={handleDeleteAllProjects}
+          >프로젝트 전체삭제</button
+        >
       </div>
 
       <div class="project-grid">
@@ -209,6 +229,15 @@
       infoProject = null;
     }}
     on:save={handleProjectUpdate}
+  />
+{/if}
+
+{#if showConfirmDeleteModal}
+  <ConfirmationModal
+    title="모든 프로젝트를 삭제하시겠습니까?"
+    message="모든 프로젝트가 영구적으로 삭제됩니다."
+    on:confirm={confirmDeleteAllProjects}
+    on:cancel={cancelDeleteAllProjects}
   />
 {/if}
 
@@ -376,5 +405,20 @@
   }
   .info-btn:hover {
     opacity: 1;
+  }
+  .delete-all-btn {
+    margin-left: auto;
+    background: #e74c3c;
+    color: #fff;
+    border: none;
+    border-radius: 16px;
+    padding: 6px 18px;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.18s;
+  }
+  .delete-all-btn:hover {
+    background: #c0392b;
   }
 </style>

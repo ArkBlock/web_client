@@ -163,7 +163,7 @@ export async function updateProject(id, projectData) {
 }
 
 // 프로젝트 삭제
-export async function deleteProject(id) {
+export async function deleteProject(id, skipRefresh = false) {
   projectLoading.set(true);
   projectError.set(null);
   try {
@@ -172,7 +172,7 @@ export async function deleteProject(id) {
       credentials: "include"
     });
     if (!res.ok) throw new Error("프로젝트 삭제 실패");
-    await fetchProjectList();
+    if (!skipRefresh) await fetchProjectList();
     return true;
   } catch (e) {
     projectError.set(e.message);
@@ -180,4 +180,13 @@ export async function deleteProject(id) {
   } finally {
     projectLoading.set(false);
   }
+}
+
+// 프로젝트 전체 삭제
+export async function deleteAllProjects() {
+  let list;
+  projectList.subscribe((v) => (list = v))();
+  if (!list || list.length === 0) return;
+  await Promise.all(list.map((project) => deleteProject(project.id, true)));
+  await fetchProjectList();
 }
