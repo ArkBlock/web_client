@@ -353,6 +353,7 @@
   onMount(async () => {
     const urlParams = new URLSearchParams(window.location.search);
     const projectId = urlParams.get("project");
+    const localProjectRaw = localStorage.getItem("temp.project");
 
     if (projectId) {
       try {
@@ -392,10 +393,63 @@
         alert("프로젝트를 불러오는 중 오류가 발생했습니다.");
         copiedBlocks = []; // 오류 시에도 복사 버퍼 초기화
       }
+    } else if (localProjectRaw) {
+      const localProject = JSON.parse(localProjectRaw);
+
+      const restoredBlocks = restoreBlocksFromServer(localProject);
+      const restoredConnections = restoreConnectionsFromServer(localProject);
+
+      blocks.set(restoredBlocks);
+      connections.set(restoredConnections);
+      canvasView.set({
+        x: localProject.metadata?.camera?.pos?.[0] ?? 0,
+        y: localProject.metadata?.camera?.pos?.[1] ?? 0,
+        zoom: localProject.metadata?.camera?.zoom ?? 1
+      });
+
+      getNextBlockId(restoredBlocks);
+      saveCanvasState("load_project");
+
+      currentProjectName = localProject.metadata?.name || "임시 저장";
+      currentProjectDescription =
+        localProject.metadata?.description || "임시 저장된 프로젝트입니다.";
+
+      copiedBlocks = [];
+
+      console.log("임시 저장된 프로젝트를 불러왔습니다.");
     } else {
-      console.log("프로젝트 ID가 없습니다. 새 프로젝트로 시작합니다.");
-      copiedBlocks = []; // 새 프로젝트 시작 시 복사 버퍼 초기화
+      copiedBlocks = [];
     }
+
+    // 주기적인 임시 저장 기능
+    setInterval(() => {
+      let blockList, connectionList, canvas;
+      blocks.subscribe((v) => (blockList = v))();
+      connections.subscribe((v) => (connectionList = v))();
+      canvasView.subscribe((v) => (canvas = v))();
+
+      const compile = {
+        optimizer: "adam",
+        loss: "sparse_categorical_crossentropy",
+        metrics: ["accuracy"]
+      };
+      const fit = {
+        epochs: trainingEpochs,
+        batch_size: trainingBatchSize
+      };
+
+      const projectData = convertToServerFormat(
+        blockList,
+        connectionList,
+        canvas,
+        "임시 저장",
+        "임시 저장 프로젝트입니다.",
+        compile,
+        fit
+      );
+
+      localStorage.setItem("temp.project", JSON.stringify(projectData));
+    }, 1000);
 
     // --- 키다운 이벤트는 반드시 1번만 등록 ---
     if (!keydownRegistered) {
