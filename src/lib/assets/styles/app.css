@@ -119,3 +119,9 @@
     @apply bg-background text-foreground;
   }
 }
+
+:root {
+  scroll-behavior: smooth;
+
+  scrollbar-width: thin;
+}
