@@ -95,8 +95,21 @@
   async function handleProjectUpdate(event) {
     const { name, description } = event.detail;
 
+    // infoProject의 구조를 보존하면서 metadata만 갱신
+    const updatedProject = {
+      ...infoProject,
+      data: {
+        ...infoProject.data,
+        metadata: {
+          ...infoProject.data?.metadata,
+          name,
+          description
+        }
+      }
+    };
+
     try {
-      await updateProject(infoProject.id, { name, description });
+      await updateProject(infoProject.id, updatedProject);
       infoModalOpen = false;
       infoProject = null;
     } catch (error) {
@@ -178,7 +191,7 @@
               <div class="icon-wrapper">
                 <Folder size={80} />
               </div>
-              <span class="project-name">{project.name}</span>
+              <span class="project-name">{project.data?.metadata?.name || project.name}</span>
               <button
                 class="info-btn"
                 title="프로젝트 정보"

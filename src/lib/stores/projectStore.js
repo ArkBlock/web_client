@@ -105,15 +105,15 @@ export async function updateProject(id, projectData) {
   try {
     // 서버가 기대하는 필드만 추출
     const patchPayload = {
-      name: projectData.metadata?.name || projectData.name,
-      description: projectData.metadata?.description || projectData.description,
+      name: projectData.data?.metadata?.name,
+      description: projectData.data?.metadata?.description,
       data: {
-        version: projectData.version,
-        inputs: projectData.inputs,
-        layers: projectData.layers,
-        compile: projectData.compile,
-        fit: projectData.fit,
-        metadata: projectData.metadata
+        version: projectData.data?.version,
+        inputs: projectData.data?.inputs,
+        layers: projectData.data?.layers,
+        compile: projectData.data?.compile,
+        fit: projectData.data?.fit,
+        metadata: projectData.data?.metadata
       }
     };
     const res = await fetch(`/api/v1/projects/${id}`, {
@@ -135,7 +135,17 @@ export async function updateProject(id, projectData) {
     projectList.update((list) =>
       list.map((project) =>
         project.id === id
-          ? { ...project, name: patchPayload.name, description: patchPayload.description }
+          ? {
+              ...project,
+              data: {
+                ...project.data,
+                metadata: {
+                  ...project.data?.metadata,
+                  name: patchPayload.name,
+                  description: patchPayload.description
+                }
+              }
+            }
           : project
       )
     );

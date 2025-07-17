@@ -13,8 +13,8 @@
   // 모달이 열리면 프로젝트 정보로 초기화
   onMount(() => {
     if (project) {
-      projectName = project.name || "";
-      projectDescription = project.description || "";
+      projectName = project.data?.metadata?.name || project.name || "";
+      projectDescription = project.data?.metadata?.description || project.description || "";
     }
     // 저장 버튼에 포커스
     setTimeout(() => saveBtn?.focus(), 100);

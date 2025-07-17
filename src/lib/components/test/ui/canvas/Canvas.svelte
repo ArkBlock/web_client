@@ -379,8 +379,9 @@
           // 현재 프로젝트 ID 저장
           currentProjectId = projectId;
           // 프로젝트 정보 저장 (토스트 알림용)
-          currentProjectName = project.name || "프로젝트";
-          currentProjectDescription = project.description || "";
+          currentProjectName = project.data?.metadata?.name || project.name || "프로젝트";
+          currentProjectDescription =
+            project.data?.metadata?.description || project.description || "";
           copiedBlocks = []; // 프로젝트 불러오기 시 복사 버퍼 초기화
         } else {
           console.log("프로젝트 데이터가 없습니다. 새 프로젝트로 시작합니다.");
@@ -1886,8 +1887,8 @@
 
       currentProjectId = id;
       // 프로젝트 정보 저장 (토스트 알림용)
-      currentProjectName = project.name || "프로젝트";
-      currentProjectDescription = project.description || "";
+      currentProjectName = project.data?.metadata?.name || project.name || "프로젝트";
+      currentProjectDescription = project.data?.metadata?.description || project.description || "";
     }
   }
   // 프로젝트 삭제
