@@ -1552,7 +1552,7 @@
       type: "up_sampling_1d",
       apiDataTemplate: {
         type: "up_sampling_1d",
-        options: [{ key: "size", label: "Size", type: "text", value: "2" }]
+        options: [{ key: "size", label: "Size", type: "text", value: 2 }]
       },
       details: {
         description: "1D 입력의 시퀀스를 반복하여 업샘플링합니다.",
@@ -1566,7 +1566,7 @@
       apiDataTemplate: {
         type: "up_sampling_2d",
         options: [
-          { key: "size", label: "Size", type: "text", value: "2,2" },
+          { key: "size", label: "Size", type: "text", value: [2, 2] },
           {
             key: "data_format",
             label: "Data Format",
@@ -1602,7 +1602,7 @@
       apiDataTemplate: {
         type: "up_sampling_3d",
         options: [
-          { key: "size", label: "Size", type: "text", value: "2,2,2" },
+          { key: "size", label: "Size", type: "text", value: [2, 2, 2] },
           {
             key: "data_format",
             label: "Data Format",
@@ -1630,7 +1630,7 @@
       apiDataTemplate: {
         type: "zero_padding_1d",
         options: [
-          { key: "padding", label: "Padding", type: "text", value: "1" },
+          { key: "padding", label: "Padding", type: "text", value: 1 },
           {
             key: "data_format",
             label: "Data Format",
@@ -1658,7 +1658,7 @@
       apiDataTemplate: {
         type: "zero_padding_2d",
         options: [
-          { key: "padding", label: "Padding", type: "text", value: "1,1" },
+          { key: "padding", label: "Padding", type: "text", value: [1, 1] },
           {
             key: "data_format",
             label: "Data Format",
@@ -1686,7 +1686,7 @@
       apiDataTemplate: {
         type: "zero_padding_3d",
         options: [
-          { key: "padding", label: "Padding", type: "text", value: "1,1,1" },
+          { key: "padding", label: "Padding", type: "text", value: [1, 1, 1] },
           {
             key: "data_format",
             label: "Data Format",

@@ -649,7 +649,7 @@
               "strides",
               "pool_size",
               "cropping",
-              "padding",
+              //"padding", 절대 주석 빼지 말 것.
               "dims",
               "target_shape"
             ].includes(key)
