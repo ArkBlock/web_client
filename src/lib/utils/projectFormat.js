@@ -63,7 +63,7 @@ export function convertToServerFormat(
             "strides",
             "pool_size",
             "cropping",
-            "padding",
+            //"padding",
             "dims",
             "target_shape"
           ].includes(opt.key)

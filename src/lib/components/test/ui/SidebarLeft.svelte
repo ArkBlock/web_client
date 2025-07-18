@@ -415,7 +415,7 @@
             key: "use_bias",
             label: "Use Bias",
             type: "select",
-            value: true,
+            value: false,
             choices: isUseBiasChoices
           }
         ]
@@ -480,7 +480,7 @@
             key: "use_bias",
             label: "Use Bias",
             type: "select",
-            value: true,
+            value: false,
             choices: isUseBiasChoices
           }
         ]
@@ -545,7 +545,7 @@
             key: "use_bias",
             label: "Use Bias",
             type: "select",
-            value: true,
+            value: false,
             choices: isUseBiasChoices
           }
         ]
@@ -605,7 +605,7 @@
             key: "use_bias",
             label: "Use Bias",
             type: "select",
-            value: true,
+            value: false,
             choices: isUseBiasChoices
           }
         ]
@@ -665,7 +665,7 @@
             key: "use_bias",
             label: "Use Bias",
             type: "select",
-            value: true,
+            value: false,
             choices: isUseBiasChoices
           }
         ]
@@ -719,7 +719,7 @@
             key: "use_bias",
             label: "Use Bias",
             type: "select",
-            value: true,
+            value: false,
             choices: isUseBiasChoices
           }
         ]
@@ -773,7 +773,7 @@
             key: "use_bias",
             label: "Use Bias",
             type: "select",
-            value: true,
+            value: false,
             choices: isUseBiasChoices
           }
         ]
@@ -832,7 +832,7 @@
             key: "use_bias",
             label: "Use Bias",
             type: "select",
-            value: true,
+            value: false,
             choices: isUseBiasChoices
           }
         ]
@@ -891,7 +891,7 @@
             key: "use_bias",
             label: "Use Bias",
             type: "select",
-            value: true,
+            value: false,
             choices: isUseBiasChoices
           }
         ]
@@ -950,7 +950,7 @@
             key: "use_bias",
             label: "Use Bias",
             type: "select",
-            value: true,
+            value: false,
             choices: isUseBiasChoices
           }
         ]
@@ -973,7 +973,7 @@
         type: "max_pooling_1d",
         options: [
           { key: "pool_size", label: "Pool Size", type: "number", value: 2 },
-          { key: "strides", label: "Strides", type: "text", value: "none" },
+          { key: "strides", label: "Strides", type: "text", value: "2" },
           {
             key: "padding",
             label: "Padding",
@@ -1011,7 +1011,7 @@
         type: "max_pooling_2d",
         options: [
           { key: "pool_size", label: "Pool Size", type: "text", value: "2,2" },
-          { key: "strides", label: "Strides", type: "text", value: "none" },
+          { key: "strides", label: "Strides", type: "text", value: "2,2" },
           {
             key: "padding",
             label: "Padding",
@@ -1049,7 +1049,7 @@
         type: "max_pooling_3d",
         options: [
           { key: "pool_size", label: "Pool Size", type: "text", value: "2,2,2" },
-          { key: "strides", label: "Strides", type: "text", value: "none" },
+          { key: "strides", label: "Strides", type: "text", value: "2" },
           {
             key: "padding",
             label: "Padding",
@@ -1087,7 +1087,7 @@
         type: "average_pooling_1d",
         options: [
           { key: "pool_size", label: "Pool Size", type: "text", value: "2" },
-          { key: "strides", label: "Strides", type: "text", value: "none" },
+          { key: "strides", label: "Strides", type: "text", value: "2" },
           {
             key: "padding",
             label: "Padding",
@@ -1125,7 +1125,7 @@
         type: "average_pooling_2d",
         options: [
           { key: "pool_size", label: "Pool Size", type: "text", value: "2,2" },
-          { key: "strides", label: "Strides", type: "text", value: "none" },
+          { key: "strides", label: "Strides", type: "text", value: "2,2" },
           {
             key: "padding",
             label: "Padding",
@@ -1163,7 +1163,7 @@
         type: "average_pooling_3d",
         options: [
           { key: "pool_size", label: "Pool Size", type: "text", value: "2,2,2" },
-          { key: "strides", label: "Strides", type: "text", value: "none" },
+          { key: "strides", label: "Strides", type: "text", value: "2,2,2" },
           {
             key: "padding",
             label: "Padding",
