@@ -162,7 +162,7 @@ function getBlockTitleFromType(type) {
     cifar100: "CIFAR100",
     fashion_mnist: "Fashion MNIST",
     california_housing_price: "California Housing Price",
-    custom: "Custom",
+    //custom: "Custom",
 
     // 기반
     dense: "Dense",
@@ -327,20 +327,29 @@ export function restoreBlocksFromServer(data) {
 
     // 레이어 블록의 title과 color 복원 - 블록 타입에 따른 적절한 값 설정
     let title = getBlockTitleFromType(b.type ?? "unknown");
-    let color = "#f3f6fa"; // 기본 색상
+    let color = "#f3f6fa"; // 기본 색상(흰색)
 
     // 블록 타입에 따른 색상 매핑
     const colorMap = {
+      //데이터셋 - 진한회색
+      mnist: "#848284",
+      cifar10: "#848284",
+      cifar100: "#848284",
+      fashion_mnist: "#848284",
+      california_housing_price: "#848284",
+      //custom: "#848284",
+
+      //기반 - 초록
       dense: "#16a085",
-      conv_2d: "#2980b9",
-      max_pooling_2d: "#8e44ad",
-      flatten: "#f39c12",
-      dropout: "#e74c3c",
+      einsum_dense: "#16a085",
       activation: "#16a085",
       embedding: "#16a085",
       masking: "#16a085",
       identity: "#16a085",
+
+      //합성곱 -파랑랑
       conv_1d: "#2980b9",
+      conv_2d: "#2980b9",
       conv_3d: "#2980b9",
       separable_conv_1d: "#2980b9",
       separable_conv_2d: "#2980b9",
@@ -349,7 +358,10 @@ export function restoreBlocksFromServer(data) {
       conv_1d_transpose: "#2980b9",
       conv_2d_transpose: "#2980b9",
       conv_3d_transpose: "#2980b9",
+
+      //풀링 - 보라
       max_pooling_1d: "#8e44ad",
+      max_pooling_2d: "#8e44ad",
       max_pooling_3d: "#8e44ad",
       average_pooling_1d: "#8e44ad",
       average_pooling_2d: "#8e44ad",
@@ -360,7 +372,13 @@ export function restoreBlocksFromServer(data) {
       global_average_pooling_1d: "#8e44ad",
       global_average_pooling_2d: "#8e44ad",
       global_average_pooling_3d: "#8e44ad",
+
+      //정규화 - 빨강
+      dropout: "#e74c3c",
+
+      //변환 - 노랑
       reshape: "#f39c12",
+      flatten: "#f39c12",
       repeat_vector: "#f39c12",
       permute: "#f39c12",
       cropping_1d: "#f39c12",
