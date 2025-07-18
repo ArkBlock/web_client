@@ -153,6 +153,72 @@ export function getNextBlockId(existingBlocks = []) {
   return currentId;
 }
 
+// 블록 타입을 올바른 제목으로 변환하는 함수(대문자로 안나와서 ㅠㅠ)
+function getBlockTitleFromType(type) {
+  const titleMap = {
+    // 데이터셋
+    mnist: "MNIST",
+    cifar10: "CIFAR10",
+    cifar100: "CIFAR100",
+    fashion_mnist: "Fashion MNIST",
+    california_housing_price: "California Housing Price",
+    custom: "Custom",
+
+    // 기반
+    dense: "Dense",
+    einsum_dense: "EinsumDense",
+    activation: "Activation",
+    embedding: "Embedding",
+    masking: "Masking",
+    identity: "Identity",
+
+    // 합성곱
+    conv_1d: "Conv1D",
+    conv_2d: "Conv2D",
+    conv_3d: "Conv3D",
+    separable_conv_1d: "SeparableConv1D",
+    separable_conv_2d: "SeparableConv2D",
+    depthwise_conv_1d: "DepthwiseConv1D",
+    depthwise_conv_2d: "DepthwiseConv2D",
+    conv_1d_transpose: "Conv1DTranspose",
+    conv_2d_transpose: "Conv2DTranspose",
+    conv_3d_transpose: "Conv3DTranspose",
+
+    // 풀링
+    max_pooling_1d: "MaxPooling1D",
+    max_pooling_2d: "MaxPooling2D",
+    max_pooling_3d: "MaxPooling3D",
+    average_pooling_1d: "AveragePooling1D",
+    average_pooling_2d: "AveragePooling2D",
+    average_pooling_3d: "AveragePooling3D",
+    global_max_pooling_1d: "GlobalMaxPooling1D",
+    global_max_pooling_2d: "GlobalMaxPooling2D",
+    global_max_pooling_3d: "GlobalMaxPooling3D",
+    global_average_pooling_1d: "GlobalAveragePooling1D",
+    global_average_pooling_2d: "GlobalAveragePooling2D",
+    global_average_pooling_3d: "GlobalAveragePooling3D",
+
+    // 정규화
+    dropout: "Dropout",
+
+    // 재구성
+    reshape: "Reshape",
+    repeat_vector: "RepeatVector",
+    permute: "Permute",
+    cropping_1d: "Cropping1D",
+    cropping_2d: "Cropping2D",
+    cropping_3d: "Cropping3D",
+    up_sampling_1d: "UpSampling1D",
+    up_sampling_2d: "UpSampling2D",
+    up_sampling_3d: "UpSampling3D",
+    zero_padding_1d: "ZeroPadding1D",
+    zero_padding_2d: "ZeroPadding2D",
+    zero_padding_3d: "ZeroPadding3D"
+  };
+
+  return titleMap[type] || type.replace(/_/g, " ");
+}
+
 // 서버에서 받은 데이터를 Svelte store용 blocks 배열로 복원하는 함수
 export function restoreBlocksFromServer(data) {
   // blocks 배열이 있으면(새 포맷) blocks 기준으로 복원
@@ -260,7 +326,7 @@ export function restoreBlocksFromServer(data) {
     const y = isNaN(Number(yRaw)) ? 0 : Number(yRaw);
 
     // 레이어 블록의 title과 color 복원 - 블록 타입에 따른 적절한 값 설정
-    let title = b.type ?? "unknown";
+    let title = getBlockTitleFromType(b.type ?? "unknown");
     let color = "#f3f6fa"; // 기본 색상
 
     // 블록 타입에 따른 색상 매핑
@@ -315,7 +381,7 @@ export function restoreBlocksFromServer(data) {
     return {
       id: typeof b.id === "number" ? b.id : parseInt(b.id, 10),
       type: b.type ?? "unknown",
-      title: title.replace(/_/g, " "),
+      title: title,
       x,
       y,
       category: "layer",
