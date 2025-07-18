@@ -18,6 +18,7 @@
   import ConfirmationModal from "$lib/components/ConfirmationModal.svelte";
   import SaveProjectModal from "$lib/components/saveProjectModal.svelte";
   import Toast from "$lib/components/test/ui/Toast.svelte";
+  import RuntimeErrorModal from "./RuntimeErrorModal.svelte";
   import AuthModal from "../../../../../routes/test/ui/login/+page.svelte";
   import {
     AlertTriangle,
@@ -50,6 +51,7 @@
   import CodeLineNumbers from "$lib/components/external/CodeLineNumbers.svelte";
 
   import "svelte-highlight/styles/github.css";
+  import { message } from "sveltekit-superforms";
 
   let isCodeView = false;
   let generatedCode = "";
@@ -102,6 +104,10 @@
   let showToast = false;
   let toastMessage = "";
   let toastType = "success";
+
+  // 런타임 오류 모달 관련
+  let showRuntimeErrorModal = false;
+  let runtimeErrorMessage = "";
 
   let mouseCanvasX = 0;
   let mouseCanvasY = 0;
@@ -876,7 +882,7 @@
       socket.onclose = (event) => {
         isConnected = false;
         runId = null;
-        apiResponse = `연결 종료. (코드: ${event.code})`;
+        apiResponse = `학습을 재시작해주세요. `;
         if (
           event.code !== 1000 &&
           liveTrainingData &&
@@ -958,13 +964,21 @@
         break;
       }
       case "RuntimeErrorAck":
-        const msg = `서버 오류: ${data.message || "알 수 없는 오류"}`;
-        apiResponse = `❌ 학습 오류 발생!`;
+        //콘솔에서 런타임에러 떴을때 확인하려면 아래 주석 해제!!
+        //console.log("런타임 에러패킷:", data.message);
+        const runtimeErrorMsg = data.message || "알 수 없는 런타임 오류가 발생했습니다.";
+        apiResponse = `❌ 런타임 오류 발생!`;
         if (liveTrainingData)
-          liveTrainingData = { ...liveTrainingData, status: "error", message: msg };
-        errorMessages = [...errorMessages, data.message];
+          liveTrainingData = { ...liveTrainingData, status: "error", message: runtimeErrorMsg };
+        errorMessages = [...errorMessages, runtimeErrorMsg];
+
+        // 런타임 오류 모달 표시
+        runtimeErrorMessage = runtimeErrorMsg;
+        showRuntimeErrorModal = true;
+
         showResultModal = false;
         isTraining = false;
+        if (socket?.readyState === WebSocket.OPEN) socket.close(1000, "Runtime error");
         break;
       case "BlockErrorAck": {
         if (data.errors && Array.isArray(data.errors)) {
@@ -2147,6 +2161,13 @@
     message={toastMessage}
     type={toastType}
     on:close={() => (showToast = false)}
+  />
+
+  <!-- 런타임 오류 모달 -->
+  <RuntimeErrorModal
+    open={showRuntimeErrorModal}
+    errorMessage={runtimeErrorMessage}
+    on:close={() => (showRuntimeErrorModal = false)}
   />
 
   <!-- splitter-container를 {:else} 블록 안으로 이동 -->
