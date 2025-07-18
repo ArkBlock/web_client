@@ -1219,7 +1219,7 @@
               return {
                 ...err,
                 message: msg,
-                line: err.line // 1-based
+                line: err.line
               };
             }
             return { message: String(err) };
@@ -2132,7 +2132,12 @@
 <div class="canvas-wrapper">
   <!-- 모든 모달들과 캔버스를 {:else} 블록 안에 넣기 -->
   {#if showResultModal}
-    <ResultModal open={true} bind:liveData={liveTrainingData} on:close={handleModalClose} />
+    <ResultModal
+      open={true}
+      bind:liveData={liveTrainingData}
+      on:close={handleModalClose}
+      {errorMessages}
+    />
   {/if}
   {#if showHelpModal}
     <HelpModal open={showHelpModal} on:close={() => (showHelpModal = false)} />

@@ -23,6 +23,7 @@
 
   export let open = false;
   export let liveData = null;
+  export let errorMessages = [];
 
   const dispatch = createEventDispatcher();
 
