@@ -1046,7 +1046,12 @@
       socket.close(1000, "User closed modal");
     }
   }
+
   onDestroy(() => {
+    if (browser) {
+      window.removeEventListener("keydown", keydownHandler);
+    }
+
     if (
       socket &&
       (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)
