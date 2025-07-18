@@ -44,9 +44,6 @@
 
   export let isLoggedIn = false;
 
-  let confirmDeleteModalOpen = false;
-  let blockToDeleteTitle = null;
-
   // 언더바를 띄어쓰기로 변환하는 함수
   function formatBlockTitle(title) {
     return title.replace(/_/g, " ");
@@ -85,7 +82,7 @@
             },
             category: "dataset",
             isUploadedFile: true,
-            datasetId: dataset.id // <-- Fix: use id (UUID) instead of name
+            datasetId: dataset.name // 서버에서 ID 대신 name을 사용하는 것으로 보임
           }));
         uploadedFiles = uploadedBlocks;
       } catch (err) {
@@ -1928,24 +1925,6 @@
       uploadedFiles = uploadedFiles.filter((f) => f.title !== title);
     }
   }
-
-  function askDeleteBlock(title) {
-    blockToDeleteTitle = title;
-    confirmDeleteModalOpen = true;
-  }
-
-  async function confirmDeleteBlock() {
-    if (blockToDeleteTitle) {
-      await deleteUploadedBlock(blockToDeleteTitle);
-      blockToDeleteTitle = null;
-    }
-    confirmDeleteModalOpen = false;
-  }
-
-  function cancelDeleteBlock() {
-    blockToDeleteTitle = null;
-    confirmDeleteModalOpen = false;
-  }
 </script>
 
 <div role="presentation" class="sidebar" class:open={isPanelOpen} on:mouseleave={closeDetailModal}>
@@ -2022,7 +2001,7 @@
               <button
                 class="delete-block-btn"
                 title="삭제"
-                on:click={() => askDeleteBlock(blockInfo.title)}><X /></button
+                on:click={() => deleteUploadedBlock(blockInfo.title)}><X /></button
               >
             {:else}
               <button class="help-button" on:click={(e) => openDetailModal(e, blockInfo)}>
@@ -2061,18 +2040,6 @@
     uploadError = "";
   }}
 />
-
-{#if confirmDeleteModalOpen}
-  <div class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-title">정말 삭제하시겠습니까?</div>
-      <div class="modal-actions">
-        <button class="modal-btn confirm" on:click={confirmDeleteBlock}>예</button>
-        <button class="modal-btn cancel" on:click={cancelDeleteBlock}>아니오</button>
-      </div>
-    </div>
-  </div>
-{/if}
 
 <style>
   .sidebar {
@@ -2278,62 +2245,5 @@
     background-color: #ffeaea;
     border-color: #e74c3c;
     color: #c0392b;
-  }
-
-  .modal-backdrop {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background: rgba(0, 0, 0, 0.3);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 9999;
-  }
-  .modal {
-    background: #fff;
-    border-radius: 12px;
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.18);
-    padding: 32px 24px 24px 24px;
-    min-width: 320px;
-    max-width: 90vw;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-  .modal-title {
-    font-size: 1.2rem;
-    font-weight: 600;
-    margin-bottom: 24px;
-    color: #2c3e50;
-  }
-  .modal-actions {
-    display: flex;
-    gap: 16px;
-  }
-  .modal-btn {
-    padding: 8px 24px;
-    border-radius: 8px;
-    border: none;
-    font-size: 1rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background 0.2s;
-  }
-  .modal-btn.confirm {
-    background: #e74c3c;
-    color: #fff;
-  }
-  .modal-btn.confirm:hover {
-    background: #c0392b;
-  }
-  .modal-btn.cancel {
-    background: #f1f3f5;
-    color: #495057;
-  }
-  .modal-btn.cancel:hover {
-    background: #e9ecef;
   }
 </style>
