@@ -7,6 +7,7 @@
   import { connections } from "$lib/stores/test/ui/connections.js";
   import DeleteButton from "./DeleteButton.svelte";
   import { Settings, FileUp, FileText } from "@lucide/svelte";
+  import ConfirmationModal from "$lib/components/ConfirmationModal.svelte";
 
   export let block;
   export let selected = false;
@@ -16,6 +17,7 @@
   const dispatch = createEventDispatcher();
   let isSettingsOpen = false;
   let blockWrapperElement;
+  let showCustomDeleteModal = false;
 
   $: uploadedFile = block.apiData.options.find((opt) => opt.key === "fileInfo")?.value;
   $: isSettingsDisabled =
@@ -89,6 +91,10 @@
   }
 
   function deleteBlock() {
+    if (block.apiData.type === "custom_dataset" && block.title === "Custom") {
+      showCustomDeleteModal = true;
+      return;
+    }
     // Always use integer for block.id
     const blockId = Number(block.id);
     blocks.update((bs) => bs.filter((b) => b.id !== blockId));
@@ -100,6 +106,44 @@
       newSet.delete(blockId);
       return newSet;
     });
+  }
+
+  async function confirmCustomDelete() {
+    // 서버에 데이터셋 삭제 요청
+    try {
+      const datasetId = block.apiData.custom_id;
+      if (datasetId) {
+        const res = await fetch(`/api/v1/datasets/${datasetId}`, {
+          method: "DELETE",
+          credentials: "include"
+        });
+        if (!res.ok) {
+          alert("서버에서 데이터셋 삭제에 실패했습니다.");
+          showCustomDeleteModal = false;
+          return;
+        }
+      }
+    } catch {
+      alert("서버에서 데이터셋 삭제에 실패했습니다.");
+      showCustomDeleteModal = false;
+      return;
+    }
+    // 성공 시 블록 삭제
+    const blockId = Number(block.id);
+    blocks.update((bs) => bs.filter((b) => b.id !== blockId));
+    connections.update((conns) =>
+      conns.filter((c) => Number(c.from) !== blockId && Number(c.to) !== blockId)
+    );
+    selectedBlocks.update((s) => {
+      const newSet = new Set(Array.from(s).map(Number));
+      newSet.delete(blockId);
+      return newSet;
+    });
+    showCustomDeleteModal = false;
+  }
+
+  function cancelCustomDelete() {
+    showCustomDeleteModal = false;
   }
 
   function handleOptionChange(option, event) {
@@ -165,6 +209,10 @@
   }
 
   function removeUploadedFile() {
+    if (block.apiData.type === "custom_dataset" && block.title === "Custom") {
+      showCustomDeleteModal = true;
+      return;
+    }
     blocks.update((bs) =>
       bs.map((b) => {
         if (b.id === block.id) {
@@ -287,6 +335,15 @@
     ></div>
   </div>
 </div>
+
+{#if showCustomDeleteModal}
+  <ConfirmationModal
+    title="모두 삭제하시겠습니까?"
+    message="이 작업은 되돌릴 수 없습니다."
+    on:confirm={confirmCustomDelete}
+    on:cancel={cancelCustomDelete}
+  />
+{/if}
 
 <style>
   .block-wrapper {
