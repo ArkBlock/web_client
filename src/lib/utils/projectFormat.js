@@ -201,7 +201,8 @@ function getBlockTitleFromType(type) {
     // 정규화
     dropout: "Dropout",
 
-    // 재구성
+    // 변환
+    flatten: "Flatten",
     reshape: "Reshape",
     repeat_vector: "RepeatVector",
     permute: "Permute",
