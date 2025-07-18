@@ -194,85 +194,69 @@
         <h2>학습 결과</h2>
         <button class="close-button" on:click={handleClose}><X /></button>
       </div>
-      <div class="modal-body modal-body-with-sidebar">
-        <!-- 오류 사이드바 -->
-        <aside class="error-sidebar">
-          <h3>오류 목록</h3>
-          <ul>
-            {#if errorMessages && errorMessages.length > 0}
-              {#each errorMessages as err, i}
-                <li class="error-item">{err}</li>
-              {/each}
-            {:else}
-              <li class="no-error">오류 없음</li>
-            {/if}
-          </ul>
-        </aside>
-        <!-- 기존 메인 컨텐츠 -->
-        <div class="main-modal-content">
-          {#if liveData}
-            <div class="status-header">
-              <div class="status-indicator {liveData.status}"></div>
-              <p>{liveData.message}</p>
-              <div class="progress-bar-container">
-                <div class="progress-bar" style="width: {getProgressPercent(liveData)}%;"></div>
-              </div>
+      <div class="modal-body">
+        {#if liveData}
+          <div class="status-header">
+            <div class="status-indicator {liveData.status}"></div>
+            <p>{liveData.message}</p>
+            <div class="progress-bar-container">
+              <div class="progress-bar" style="width: {getProgressPercent(liveData)}%;"></div>
             </div>
-            {#if liveData.status === "complete"}
-              <div class="summary">
-                <p>
-                  <strong>총 학습 시간:</strong>
-                  {formatDuration(getTotalTimeSeconds(liveData.total_time))}
-                </p>
-                <p>
-                  <strong>최종 정확도:</strong>
-                  {liveData.acc &&
-                  liveData.acc.length > 0 &&
-                  liveData.acc[liveData.acc.length - 1] !== null
-                    ? liveData.acc[liveData.acc.length - 1]?.toFixed(4)
-                    : "N/A"}
-                </p>
-              </div>
-            {/if}
+          </div>
+          {#if liveData.status === "complete"}
+            <div class="summary">
+              <p>
+                <strong>총 학습 시간:</strong>
+                {formatDuration(getTotalTimeSeconds(liveData.total_time))}
+              </p>
+              <p>
+                <strong>최종 정확도:</strong>
+                {liveData.acc &&
+                liveData.acc.length > 0 &&
+                liveData.acc[liveData.acc.length - 1] !== null
+                  ? liveData.acc[liveData.acc.length - 1]?.toFixed(4)
+                  : "N/A"}
+              </p>
+            </div>
           {/if}
+        {/if}
 
-          <div class="charts-container">
-            <div class="chart-wrapper">
-              <canvas bind:this={lossCanvas}></canvas>
-            </div>
-            <div class="chart-wrapper">
-              <canvas bind:this={accCanvas}></canvas>
-            </div>
+        <div class="charts-container">
+          <div class="chart-wrapper">
+            <canvas bind:this={lossCanvas}></canvas>
           </div>
+          <div class="chart-wrapper">
+            <canvas bind:this={accCanvas}></canvas>
+          </div>
+        </div>
 
-          <div class="table-container">
-            <table>
-              <thead>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Epoch</th>
+                <th>학습 손실</th>
+                <th>학습 정확도</th>
+                <th>검증 손실</th>
+                <th>검증 정확도</th>
+                <th>에포크 소요시간</th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each tableData as row (row.epoch)}
                 <tr>
-                  <th>Epoch</th>
-                  <th>학습 손실</th>
-                  <th>학습 정확도</th>
-                  <th>검증 손실</th>
-                  <th>검증 정확도</th>
-                  <th>에포크 소요시간</th>
+                  <td>{row.epoch}</td>
+                  <td>{row.loss}</td>
+                  <td>{row.acc}</td>
+                  <td>{row.val_loss}</td>
+                  <td>{row.val_acc}</td>
+                  <td>{row.epoch_time}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {#each tableData as row (row.epoch)}
-                  <tr>
-                    <td>{row.epoch}</td>
-                    <td>{row.loss}</td>
-                    <td>{row.acc}</td>
-                    <td>{row.val_loss}</td>
-                    <td>{row.val_acc}</td>
-                    <td>{row.epoch_time}</td>
-                  </tr>
-                {:else}
-                  <tr><td colspan="6">학습 완료 시 최종 결과가 표시됩니다.</td></tr>
-                {/each}
-              </tbody>
-            </table>
-          </div>
+              {:else}
+                <tr><td colspan="6">학습 완료 시 최종 결과가 표시됩니다.</td></tr>
+              {/each}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
@@ -428,63 +412,5 @@
   }
   tbody tr:hover {
     background-color: #f1f1f1;
-  }
-  .modal-body-with-sidebar {
-    display: flex;
-    flex-direction: row;
-    gap: 0;
-    height: 100%;
-    min-height: 0;
-  }
-  .error-sidebar {
-    width: 320px;
-    min-width: 220px;
-    max-width: 400px;
-    background: #fff7f7;
-    border-right: 1px solid #f1c0c0;
-    padding: 18px 12px 18px 18px;
-    overflow-y: auto;
-    height: 100%;
-    box-sizing: border-box;
-    flex-shrink: 0;
-    display: flex;
-    flex-direction: column;
-  }
-  .error-sidebar h3 {
-    margin: 0 0 12px 0;
-    font-size: 1.1rem;
-    color: #e74c3c;
-    font-weight: 700;
-  }
-  .error-sidebar ul {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    flex: 1 1 auto;
-    overflow-y: auto;
-  }
-  .error-item {
-    color: #c0392b;
-    background: #fff0f0;
-    border-radius: 6px;
-    padding: 8px 10px;
-    margin-bottom: 8px;
-    font-size: 0.98rem;
-    word-break: break-all;
-  }
-  .no-error {
-    color: #888;
-    text-align: center;
-    padding: 16px 0;
-  }
-  .main-modal-content {
-    flex: 1 1 0;
-    min-width: 0;
-    padding-left: 32px;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    height: 100%;
-    overflow: auto;
   }
 </style>

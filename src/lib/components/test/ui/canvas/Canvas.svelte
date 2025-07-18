@@ -2816,16 +2816,13 @@
     position: absolute;
     bottom: 60px;
     right: 0;
-    left: auto;
-    max-width: calc(100vw - 32px);
-    width: 360px;
+    width: 250px;
     background: white;
     border: 1px solid #e74c3c;
     border-radius: 8px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
     z-index: 1001;
     animation: tooltipFadeIn 0.2s ease-out;
-    transform: none;
   }
 
   .tooltip-arrow {
@@ -2853,14 +2850,6 @@
 
   .tooltip-content {
     padding: 16px;
-    max-height: 340px;
-    min-width: 320px;
-    width: 100%;
-    overflow-y: auto;
-    overflow-x: hidden;
-    box-sizing: border-box;
-    word-break: break-all;
-    white-space: pre-line;
   }
 
   .tooltip-content h4 {

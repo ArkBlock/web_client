@@ -47,7 +47,7 @@
 <svelte:window on:keydown={handleKeydown} />
 
 <!-- 모달 배경 -->
-<div class="modal-backdrop" role="presentation">
+<div class="modal-backdrop" role="presentation" on:click={handleClose}>
   <!-- 모달 컨텐츠 -->
   <div class="modal-content" role="presentation" on:click|stopPropagation>
     <div class="modal-header">
