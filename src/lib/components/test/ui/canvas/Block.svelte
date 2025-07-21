@@ -143,12 +143,15 @@
 >
   <div class="layer-block block" class:selected class:hasError style="background: {block.color};">
     <div class="block-header bg-accent dark:bg-[#343434]">
-      <button class="settings-btn" title="블록 설정" disabled aria-disabled="true">
-        <Settings
-          size={block.apiData.type === "custom_dataset" ? 21 : 18}
-          color={block.apiData.type === "custom_dataset" ? "black" : undefined}
-        />
-      </button>
+      {#if block.apiData.type !== "dataset" && block.apiData.type !== "custom_dataset"}
+        <button
+          class="settings-btn"
+          on:click={() => (isSettingsOpen = !isSettingsOpen)}
+          title="블록 설정"
+        >
+          <Settings size={18} />
+        </button>
+      {/if}
       <div class="block-title">{block.title.replace(/_/g, " ")}</div>
       <DeleteButton on:delete={deleteBlock} />
     </div>
@@ -327,8 +330,7 @@
       background-color 0.2s,
       color 0.2s;
   }
-  .settings-btn:disabled,
-  .settings-btn[aria-disabled="true"] {
+  .settings-btn:disabled {
     opacity: 0.4;
     cursor: not-allowed;
   }
