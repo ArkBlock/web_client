@@ -1135,8 +1135,19 @@
   async function checkProjectErrors() {
     const projectData = generateTrainingJSON(false);
     if (!projectData) {
-      generatedCode = "# 블럭을 배치하세요";
+      generatedCode = "# 블록을 배치해주세요.";
       isLoadingCode = false;
+      return [];
+    }
+
+    // 연결이 없는 상태(또는 블록만 있는 상태)에서는 서버 요청을 하지 않음
+    if (
+      !projectData.inputs ||
+      projectData.inputs.length === 0 ||
+      !projectData.layers ||
+      projectData.layers.length === 0
+    ) {
+      // 블록 연결이 없을 때는 에러 체크를 하지 않음.
       return [];
     }
 
