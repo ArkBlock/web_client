@@ -1259,8 +1259,10 @@
     const deltaX = e.clientX - splitterStartX;
     const deltaPercent = (deltaX / containerWidth) * 100;
     let newPosition = splitterStartPosition + deltaPercent;
-    newPosition = Math.max(20, Math.min(80, newPosition));
+    newPosition = Math.max(20, Math.min(90, newPosition));
     splitterPosition = newPosition;
+
+    isCodeView = newPosition < 90;
 
     updateToolbarLayout();
   }
@@ -2358,7 +2360,7 @@
       <div class="right-panel" style="width: {100 - splitterPosition}%;">
         <div class="code-panel">
           <div class="code-header">
-            <h3>파이썬 코드</h3>
+            <h3 class="truncate pr-4">파이썬 코드</h3>
 
             <div class="code-header-actions">
               <div class="action-buttons-container">
