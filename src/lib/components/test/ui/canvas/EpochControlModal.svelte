@@ -49,10 +49,13 @@
 </script>
 
 <div class="modal-backdrop" role="presentation">
-  <div class="modal-content" role="presentation" on:click|stopPropagation>
+  <div class="modal-content bg-muted" role="presentation" on:click|stopPropagation>
     <div class="modal-header">
       <h3>학습 설정</h3>
-      <button class="close-button" on:click={handleClose} title="닫기"><X size={24} /></button>
+
+      <button class="close-button" on:click={handleClose} title="닫기">
+        <X size={24} />
+      </button>
     </div>
 
     <div class="modal-body">
@@ -80,7 +83,7 @@
           class="form-control"
           on:keydown={onlyNumber}
         />
-        <p class="description">한 번의 학습 단계(iteration)에서 사용할 데이터의 개수입니다.</p>
+        <p class="description">한 번의 학습 단계(Iteration)에서 사용할 데이터의 개수입니다.</p>
       </div>
     </div>
 
@@ -92,13 +95,6 @@
 </div>
 
 <style>
-  :root {
-    --primary-color: #3498db;
-    --gray-border: #e2e8f0;
-    --text-dark: #2d3748;
-    --text-light: #4a5568;
-  }
-
   .modal-backdrop {
     position: fixed;
     top: 0;
@@ -113,7 +109,6 @@
   }
 
   .modal-content {
-    background: white;
     border-radius: 12px;
     box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
     width: 90%;
@@ -128,14 +123,13 @@
     justify-content: space-between;
     align-items: center;
     padding: 16px 24px;
-    border-bottom: 1px solid var(--gray-border);
+    border-bottom: 1px solid var(--border);
   }
 
   .modal-header h3 {
     margin: 0;
     font-size: 1.25rem;
     font-weight: 600;
-    color: var(--text-dark);
   }
 
   .close-button {
@@ -165,14 +159,13 @@
 
   .form-group label {
     font-weight: 600;
-    color: var(--text-dark);
     margin-bottom: 8px;
     font-size: 0.95rem;
   }
 
   .form-control {
     padding: 10px 12px;
-    border: 1px solid #ced4da;
+    border: 1px solid var(--border);
     border-radius: 6px;
     font-size: 1rem;
     transition:
@@ -182,13 +175,12 @@
 
   .form-control:focus {
     outline: none;
-    border-color: var(--primary-color);
+    border-color: var(--primary);
     box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
   }
 
   .description {
     font-size: 0.85rem;
-    color: var(--text-light);
     margin: 8px 0 0 0;
   }
 
@@ -197,8 +189,7 @@
     justify-content: flex-end;
     gap: 12px;
     padding: 16px 24px;
-    border-top: 1px solid var(--gray-border);
-    background-color: #f8f9fa;
+    border-top: 1px solid var(--border);
   }
 
   .btn {
@@ -212,19 +203,16 @@
   }
 
   .btn-primary {
-    background-color: var(--primary-color);
+    background-color: var(--primary);
     color: white;
-  }
-  .btn-primary:hover {
-    background-color: #2980b9;
   }
 
   .btn-secondary {
-    background-color: #e9ecef;
-    color: var(--text-dark);
-    border: 1px solid #dee2e6;
+    background-color: var(--secondary);
+    border: 1px solid var(--border);
   }
+
   .btn-secondary:hover {
-    background-color: #dee2e6;
+    background-color: var(--muted-foreground);
   }
 </style>

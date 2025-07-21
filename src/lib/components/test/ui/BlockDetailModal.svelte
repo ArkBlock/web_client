@@ -68,7 +68,7 @@
     max-width: 400px;
     border-radius: 12px;
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-    border: 1px solid #e0e6ed;
+    border: 1px solid var(--border);
     z-index: 9999;
     display: flex;
     flex-direction: column;
@@ -112,7 +112,7 @@
     margin-top: 0;
     margin-bottom: 8px;
     color: var(--muted-foreground);
-    border-left: 4px solid #3498db;
+    border-left: 4px solid var(--primary);
     padding-left: 10px;
     font-size: 1em;
   }
@@ -127,14 +127,14 @@
     margin: 0;
   }
   .detail-section li {
-    background: #f8f9fa;
+    background: var(--input);
     padding: 10px 12px;
     border-radius: 6px;
     margin-bottom: 8px;
     font-size: 0.9em;
   }
   .detail-section li strong {
-    color: #2980b9;
+    color: var(--primary);
     display: block;
     margin-bottom: 4px;
   }

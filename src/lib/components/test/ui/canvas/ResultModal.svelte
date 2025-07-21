@@ -66,7 +66,7 @@
           maintainAspectRatio: false,
           animation: false,
           scales: {
-            x: { title: { display: true, text: "Epoch" } },
+            x: { title: { display: true, text: "에포크" } },
             y: { min: 0, title: { display: true, text: "손실(Loss)" } }
           },
           plugins: {
@@ -110,7 +110,7 @@
           maintainAspectRatio: false,
           animation: false,
           scales: {
-            x: { title: { display: true, text: "Epoch" } },
+            x: { title: { display: true, text: "에포크" } },
             y: { min: 0, max: 1, title: { display: true, text: "정확도(Accuracy)" } }
           },
           plugins: {
@@ -188,7 +188,7 @@
 
 {#if open}
   <div class="modal-backdrop">
-    <div class="modal-content" role="presentation" on:click|stopPropagation>
+    <div class="modal-content bg-muted" role="presentation" on:click|stopPropagation>
       <div class="modal-header">
         <h2>학습 결과</h2>
         <button class="close-button" on:click={handleClose}><X /></button>
@@ -233,7 +233,7 @@
           <table>
             <thead>
               <tr>
-                <th>Epoch</th>
+                <th>에포크</th>
                 <th>학습 손실</th>
                 <th>학습 정확도</th>
                 <th>검증 손실</th>
@@ -279,7 +279,6 @@
     width: 90%;
     max-width: 1200px;
     height: 90%;
-    background: white;
     border-radius: 12px;
     box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
     display: flex;
@@ -288,7 +287,7 @@
   }
   .modal-header {
     padding: 16px 24px;
-    border-bottom: 1px solid #eee;
+    border-bottom: 1px solid var(--border);
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -316,7 +315,6 @@
   .status-header {
     padding: 12px;
     border-radius: 8px;
-    background-color: #f4f6f8;
     display: flex;
     align-items: center;
     gap: 12px;
@@ -329,7 +327,7 @@
     flex-shrink: 0;
   }
   .status-indicator.connecting {
-    background-color: #3498db;
+    background-color: var(--primary);
   }
   .status-indicator.training {
     background-color: #f1c40f;
@@ -355,7 +353,7 @@
   .progress-bar-container {
     flex-grow: 1;
     height: 8px;
-    background-color: #e0e0e0;
+    background-color: var(--input);
     border-radius: 4px;
     overflow: hidden;
   }
@@ -367,8 +365,7 @@
   }
   .summary {
     padding: 16px;
-    background-color: #e8f6f3;
-    border: 1px solid #d0e9e1;
+    border: 1px solid var(--border);
     border-radius: 8px;
     display: flex;
     gap: 24px;
@@ -387,7 +384,7 @@
   .table-container {
     max-height: 250px;
     overflow-y: auto;
-    border: 1px solid #ddd;
+    border: 1px solid var(--border);
     border-radius: 8px;
   }
   table {
@@ -399,17 +396,17 @@
   td {
     padding: 10px 12px;
     text-align: left;
-    border-bottom: 1px solid #eee;
+    border-bottom: 1px solid var(--border);
   }
   th {
-    background-color: #f9f9f9;
+    background-color: var(--accent);
     position: sticky;
     top: 0;
   }
   tbody tr:nth-child(even) {
-    background-color: #fcfcfc;
+    background-color: var(--accent);
   }
   tbody tr:hover {
-    background-color: #f1f1f1;
+    background-color: var(--muted-foreground);
   }
 </style>
