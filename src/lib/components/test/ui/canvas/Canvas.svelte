@@ -2816,13 +2816,15 @@
     position: absolute;
     bottom: 60px;
     right: 0;
-    width: 250px;
+    width: 300px;
+    max-height: 500px;
     background: white;
     border: 1px solid #e74c3c;
     border-radius: 8px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
     z-index: 1001;
     animation: tooltipFadeIn 0.2s ease-out;
+    overflow: hidden;
   }
 
   .tooltip-arrow {
@@ -2850,6 +2852,28 @@
 
   .tooltip-content {
     padding: 16px;
+    max-height: 500px;
+    overflow-y: scroll;
+    overflow-x: auto;
+  }
+
+  .tooltip-content::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .tooltip-content::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 3px;
+  }
+
+  .tooltip-content::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 3px;
+  }
+
+  .tooltip-content::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
   }
 
   .tooltip-content h4 {

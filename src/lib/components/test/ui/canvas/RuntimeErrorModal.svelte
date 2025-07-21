@@ -147,7 +147,27 @@
     border-radius: 8px;
     padding: 16px;
     max-height: 400px;
-    overflow-y: auto;
+    overflow-y: scroll;
+    overflow-x: auto;
+  }
+
+  .error-message-container::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .error-message-container::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 4px;
+  }
+
+  .error-message-container::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 4px;
+  }
+
+  .error-message-container::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
   }
 
   .error-message {
