@@ -104,7 +104,7 @@
     justify-content: space-between;
     padding: 0 24px;
     height: 60px;
-    background-color: #2d3a5e;
+    background-color: #3c5bb2;
     color: #fff;
     width: 100vw;
     box-sizing: border-box;
