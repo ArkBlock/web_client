@@ -51,7 +51,7 @@
 
 <div class="modal-backdrop" role="presentation">
   <div
-    class="modal-content"
+    class="modal-content bg-muted"
     role="dialog"
     aria-modal="true"
     tabindex="0"
@@ -119,7 +119,6 @@
   }
 
   .modal-content {
-    background: #fff;
     border-radius: 12px;
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
     min-width: 400px;
@@ -146,13 +145,12 @@
     align-items: center;
     justify-content: space-between;
     padding: 20px 24px 16px 24px;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid var(--border);
   }
 
   .modal-title {
     font-size: 1.25rem;
     font-weight: 600;
-    color: #111827;
     margin: 0;
   }
 
@@ -167,7 +165,6 @@
   }
 
   .close-btn:hover {
-    background: #f3f4f6;
     color: #374151;
   }
 
@@ -186,7 +183,6 @@
   .form-label {
     display: block;
     font-weight: 500;
-    color: #374151;
     margin-bottom: 6px;
     font-size: 0.875rem;
   }
@@ -195,7 +191,7 @@
   .form-textarea {
     width: 100%;
     padding: 10px 12px;
-    border: 1px solid #d1d5db;
+    border: 1px solid var(--border);
     border-radius: 6px;
     font-size: 0.875rem;
     transition:
@@ -207,7 +203,7 @@
   .form-input:focus,
   .form-textarea:focus {
     outline: none;
-    border-color: #4a67b2;
+    border-color: var(--primary);
     box-shadow: 0 0 0 3px rgba(74, 103, 178, 0.1);
   }
 
@@ -219,7 +215,7 @@
   .char-count {
     text-align: right;
     font-size: 0.75rem;
-    color: #6b7280;
+    color: var(--muted-foreground);
     margin-top: 4px;
   }
 
@@ -228,8 +224,7 @@
     justify-content: flex-end;
     gap: 12px;
     padding: 16px 24px 20px 24px;
-    background: #f9fafb;
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid var(--border);
   }
 
   .btn-cancel,
@@ -247,7 +242,7 @@
   }
 
   .btn-cancel {
-    background: #f3f4f6;
+    background: var(--muted-foreground);
     color: #374151;
   }
 
@@ -256,7 +251,7 @@
   }
 
   .btn-save {
-    background: #4a67b2;
+    background: var(--primary);
     color: white;
   }
 

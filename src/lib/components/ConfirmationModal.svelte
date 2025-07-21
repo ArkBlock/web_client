@@ -3,6 +3,7 @@
   import { createEventDispatcher, onMount } from "svelte";
   export let title = "정말 삭제하시겠습니까?";
   export let message = "이 작업은 되돌릴 수 없습니다.";
+
   const dispatch = createEventDispatcher();
 
   let confirmBtn;
@@ -23,7 +24,7 @@
   // 엔터/스페이스 키로 "예" 버튼 동작, ESC로 취소
   function handleKeydown(event) {
     if (event.key === "Enter" || event.key === " ") {
-      handleConfirm(); //dispatch("confirm");
+      handleConfirm();
     }
     if (event.key === "Escape") {
       dispatch("cancel");
@@ -33,7 +34,7 @@
 
 <div class="modal-backdrop" role="presentation">
   <div
-    class="modal-content fixed-size"
+    class="modal-content bg-muted fixed-size"
     role="dialog"
     aria-modal="true"
     tabindex="0"
@@ -76,7 +77,6 @@
     z-index: 9999;
   }
   .modal-content {
-    background: #fff;
     border-radius: 8px;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
     min-width: 280px;
@@ -106,7 +106,6 @@
     transition: background 0.2s;
   }
   .modal-x:hover {
-    background: #f0f0f0;
     color: #222;
   }
   .modal-body {
@@ -118,7 +117,6 @@
     margin-bottom: 8px;
   }
   .modal-message {
-    color: #555;
     font-size: 0.95rem;
   }
   .modal-footer {
@@ -126,8 +124,7 @@
     justify-content: flex-end;
     gap: 10px;
     padding: 12px 24px 16px 24px;
-    background: #f8f9fa;
-    border-top: 1px solid #eee;
+    border-top: 1px solid var(--border);
     border-bottom-left-radius: 8px;
     border-bottom-right-radius: 8px;
   }
@@ -137,13 +134,10 @@
     border: none;
     font-size: 0.96rem;
     cursor: pointer;
-    background: var(--accent-color, #4a67b2);
+    background: var(--primary);
     color: #fff;
     font-weight: 500;
     transition: background 0.2s;
-  }
-  .btn-confirm:hover {
-    background: #1e40af;
   }
   .btn-cancel {
     padding: 7px 24px;
@@ -157,6 +151,6 @@
     transition: background 0.2s;
   }
   .btn-cancel:hover {
-    background: #cbd5e1;
+    background: var(--muted-foreground);
   }
 </style>

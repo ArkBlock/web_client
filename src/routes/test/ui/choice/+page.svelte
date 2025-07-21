@@ -9,7 +9,8 @@
     MessageSquare,
     Folder,
     X,
-    Info
+    Info,
+    LucideTrash2
   } from "@lucide/svelte";
   import NewProjectModal from "$lib/components/NEWProjectModal.svelte";
   import Header from "$lib/components/Header.svelte";
@@ -191,7 +192,8 @@
         <Folder size={18} />
         <h2>내 프로젝트</h2>
         <Button variant="destructive" class="ml-auto" onclick={handleDeleteAllProjects}>
-          프로젝트 전체삭제
+          <LucideTrash2 />
+          프로젝트 전체 삭제
         </Button>
       </div>
 
@@ -381,9 +383,8 @@
     right: 8px;
     width: 28px;
     height: 28px;
-    background-color: #f1f3f5;
-    color: #868e96;
-    border: 1px solid #dee2e6;
+    color: var(--muted-foreground);
+    border: 1px solid var(--muted-foreground);
     border-radius: 50%;
     display: flex;
     align-items: center;
