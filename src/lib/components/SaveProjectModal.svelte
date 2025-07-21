@@ -42,7 +42,7 @@
 
 <div class="modal-backdrop" role="presentation" on:click={handleClose}>
   <div
-    class="modal-content"
+    class="modal-content bg-muted"
     role="dialog"
     aria-modal="true"
     tabindex="0"
@@ -98,7 +98,6 @@
     z-index: 9999;
   }
   .modal-content {
-    background: #fff;
     border-radius: 12px;
     box-shadow: 0 4px 32px rgba(0, 0, 0, 0.18);
     min-width: 540px;
@@ -113,7 +112,7 @@
     justify-content: space-between;
     align-items: center;
     padding: 22px 32px 14px 32px;
-    border-bottom: 1px solid #e0e0e0;
+    border-bottom: 1px solid var(--border);
   }
   .modal-header h3 {
     margin: 0;
@@ -150,7 +149,7 @@
   }
   .form-group input,
   .form-group textarea {
-    border: 1px solid #ccc;
+    border: 1px solid var(--border);
     border-radius: 6px;
     padding: 13px 14px;
     font-size: 1.12rem;
@@ -161,8 +160,7 @@
     justify-content: flex-end;
     gap: 18px;
     padding: 18px 38px;
-    background: #f8f9fa;
-    border-top: 1px solid #eee;
+    border-top: 1px solid var(--border);
     border-bottom-left-radius: 12px;
     border-bottom-right-radius: 12px;
   }
@@ -176,14 +174,11 @@
     font-weight: 600;
   }
   .btn-cancel {
-    background: #e5e7eb;
+    background: var(--muted-foreground);
     color: #333;
   }
   .btn-save {
-    background: #4a67b2;
+    background: var(--primary);
     color: #fff;
-  }
-  .btn-save:hover {
-    background: #3a5296;
   }
 </style>

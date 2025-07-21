@@ -16,7 +16,7 @@
   import { selectedBlocks } from "$lib/stores/test/ui/selectedBlocks.js";
   import EpochControlModal from "./EpochControlModal.svelte";
   import ConfirmationModal from "$lib/components/ConfirmationModal.svelte";
-  import SaveProjectModal from "$lib/components/saveProjectModal.svelte";
+  import SaveProjectModal from "$lib/components/SaveProjectModal.svelte";
   import Toast from "$lib/components/test/ui/Toast.svelte";
   import RuntimeErrorModal from "./RuntimeErrorModal.svelte";
   import AuthModal from "../../../../../routes/test/ui/login/+page.svelte";
