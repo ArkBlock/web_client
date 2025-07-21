@@ -2235,7 +2235,7 @@
     padding: 10px 16px;
     border-radius: 8px;
     font-size: 1rem;
-    transition: all 0.2s;
+    margin-left: -7px;
   }
   .search-input:focus {
     outline: none;
