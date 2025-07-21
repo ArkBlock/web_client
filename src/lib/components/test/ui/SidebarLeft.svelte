@@ -2023,9 +2023,9 @@
     }
   }
 
-  $: if (detailModalState.show) {
+  $: if (browser && detailModalState.show) {
     window.addEventListener("mousedown", handleWindowClick);
-  } else {
+  } else if (browser) {
     window.removeEventListener("mousedown", handleWindowClick);
   }
 </script>
