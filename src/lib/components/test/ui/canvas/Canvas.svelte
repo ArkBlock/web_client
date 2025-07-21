@@ -575,7 +575,17 @@
       }
     }
 
-    const startNodes = allBlocks.filter((b) => inDegree.get(b.id) === 0);
+    // 연결된 블록만 대상으로 위상정렬을 수행하도록 수정
+    // 1. 연결된 블록 ID만 추출
+    const connectedBlockIds = new Set();
+    allConnections.forEach((c) => {
+      connectedBlockIds.add(c.from);
+      connectedBlockIds.add(c.to);
+    });
+    const connectedBlocks = allBlocks.filter((b) => connectedBlockIds.has(b.id));
+
+    // 2. 연결된 블록 중에서 시작점(입력 0개)만 추출
+    const startNodes = connectedBlocks.filter((b) => inDegree.get(b.id) === 0);
     const datasetBlocks = startNodes.filter(
       (b) => b.apiData.type === "dataset" || b.apiData.type === "custom_dataset"
     );
@@ -1144,7 +1154,7 @@
   async function checkProjectErrors() {
     const projectData = generateTrainingJSON(false);
     if (!projectData) {
-      generatedCode = "# 블록을 배치해주세요.";
+      generatedCode = "# 데이터셋 블록과 연결된 블록이 없습니다.";
       isLoadingCode = false;
       return [];
     }
