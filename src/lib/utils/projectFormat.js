@@ -238,13 +238,15 @@ export function restoreBlocksFromServer(data) {
         color = "#848284";
       } else {
         blockType = "dataset";
-        title = b.type || "unknown";
+        // title = b.type || "unknown";
+        title = getBlockTitleFromType(b.type || "unknown");
         color = "#848284";
       }
       blocks.push({
         id: typeof b.id === "number" ? b.id : parseInt(b.id, 10),
         type: blockType,
-        title: title.replace(/_/g, " "),
+        // title: title.replace(/_/g, " "),
+        title: title,
         x,
         y,
         category: "input",
@@ -283,11 +285,11 @@ export function restoreBlocksFromServer(data) {
       )?.pos?.[1];
       const x = isNaN(Number(xRaw)) ? 0 : Number(xRaw);
       const y = isNaN(Number(yRaw)) ? 0 : Number(yRaw);
-      let title = b.type || "unknown";
+      let title = getBlockTitleFromType(b.type || "unknown");
       blocks.push({
         id: typeof b.id === "number" ? b.id : parseInt(b.id, 10),
         type: b.type ?? "unknown",
-        title: title.replace(/_/g, " "),
+        title: title,
         x,
         y,
         category: "layer",
