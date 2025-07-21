@@ -372,7 +372,7 @@
   }
 
   .layer-block.hasError .block-header {
-    background-color: #ffe3e3;
+    background-color: #ffd1d1;
     border-bottom-color: #e74c3c;
     animation: errorHeaderPulse 1.5s ease-in-out infinite;
   }
@@ -380,10 +380,10 @@
   @keyframes errorHeaderPulse {
     0%,
     100% {
-      background-color: #ffe3e3;
+      background-color: #ffc7c7;
     }
     50% {
-      background-color: #ffcccc;
+      background-color: #ff9595;
     }
   }
 

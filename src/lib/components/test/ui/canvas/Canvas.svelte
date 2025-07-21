@@ -2291,7 +2291,7 @@
       </div>
 
       <!-- 왼쪽 툴바 -->
-      <div class="toolbar-group toolbar-left bg-input border-border border-2 shadow-2xl">
+      <div class="toolbar-group toolbar-left bg-secondary border-border border-2 shadow-2xl">
         <button class="toolbar-button" on:click={() => (showHelpModal = true)} title="도움말">
           <HelpCircle size={30} />
         </button>
@@ -2323,7 +2323,7 @@
 
       <!-- 오른쪽 툴바 (배율만 있음)-->
       <div class="toolbar-right-wrapper">
-        <div class="toolbar-group bg-input border-border border-2 shadow-2xl">
+        <div class="toolbar-group bg-secondary border-border border-2 shadow-2xl">
           <button class="zoom-button" on:click={zoomOut}><Minus /></button>
           <input
             type="range"
@@ -2347,7 +2347,7 @@
       </div>
 
       <!-- 웹소켓 상태 박스 -->
-      <div class="websocket-status-box bg-input border-border border-2 shadow-2xl">
+      <div class="websocket-status-box">
         <div class="status-indicator" class:connected={isConnected}></div>
         <span class="status-text">{apiResponse}</span>
       </div>
@@ -2355,7 +2355,7 @@
       <!-- 하단 오른쪽 컨트롤들 -->
       <div class="bottom-right-controls">
         {#if errorBlockIds.size > 0}
-          <div class="error-container bg-input border-border border-2 shadow-2xl">
+          <div class="error-container">
             <div
               role="presentation"
               class="error-icon-wrapper"
@@ -2367,7 +2367,7 @@
             </div>
 
             {#if showErrorblocks}
-              <div class="error-tooltip">
+              <div class="error-tooltip bg-muted">
                 <div class="tooltip-arrow"></div>
                 <div class="tooltip-content">
                   <h4>차원 에러 발생</h4>
@@ -2398,9 +2398,13 @@
 
     <!-- 코드 패널 -->
     {#if isCodeView}
-      <div role="presentation" class="splitter" on:mousedown={handleSplitterMouseDown}></div>
+      <div
+        role="presentation"
+        class="splitter bg-muted-foreground hover:bg-primary"
+        on:mousedown={handleSplitterMouseDown}
+      ></div>
 
-      <div class="right-panel" style="width: {100 - splitterPosition}%;">
+      <div class="right-panel bg-sidebar" style="width: {100 - splitterPosition}%;">
         <div class="code-panel">
           <div class="code-header">
             <h3 class="truncate pr-4">파이썬 코드</h3>
@@ -2445,7 +2449,11 @@
                   </button>
                 {/if}
               </div>
-              <button class="close-button" on:click={closeCodeView} title="코드뷰 닫기">
+              <button
+                class="close-button hover:text-destructive"
+                on:click={closeCodeView}
+                title="코드뷰 닫기"
+              >
                 <X size={20} />
               </button>
             </div>
@@ -2648,26 +2656,19 @@
   .right-panel {
     height: 100%;
     min-width: 200px;
-    background-color: #f8f9fa;
   }
 
   .splitter {
     width: 4px;
-    background-color: #ddd;
     cursor: col-resize;
     position: relative;
     transition: background-color 0.2s;
-  }
-
-  .splitter:hover {
-    background-color: #2980b9;
   }
 
   .code-panel {
     height: 100%;
     display: flex;
     flex-direction: column;
-    background-color: white;
     border-left: 1px solid #e0e0e0;
   }
 
@@ -2676,7 +2677,6 @@
     justify-content: space-between;
     align-items: center;
     padding: 15px 20px;
-    background-color: #f8f9fa;
     border-bottom: 1px solid #e0e0e0;
   }
 
@@ -2684,7 +2684,6 @@
     margin: 0;
     font-size: 16px;
     font-weight: 600;
-    color: #333;
   }
 
   .code-header-actions {
@@ -2707,7 +2706,6 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    color: #666;
     font-size: 15px;
   }
 
@@ -2736,7 +2734,6 @@
     cursor: pointer;
     padding: 6px;
     border-radius: 4px;
-    color: #666;
     transition: all 0.2s;
     display: flex;
     align-items: center;
@@ -2764,26 +2761,18 @@
     cursor: pointer;
     padding: 4px;
     border-radius: 4px;
-    color: #666;
     transition: background-color 0.2s;
-  }
-
-  .close-button:hover {
-    background-color: #e0e0e0;
-    color: #333;
   }
 
   /* 파이썬 코드보기 기능 에러 라인 디자인 */
   .code-content {
     flex: 1;
     padding: 0;
-    background-color: #f8f9fa;
   }
 
   .code-container {
     font-size: 15px;
     line-height: 1.5;
-    background-color: #f8f9fa;
     border: 1px solid #d3d3d3;
     margin: 20px;
     border-radius: 8px;
@@ -2856,7 +2845,6 @@
     right: 0;
     width: 300px;
     max-height: 500px;
-    background: white;
     border: 1px solid #e74c3c;
     border-radius: 8px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
@@ -2901,17 +2889,11 @@
   }
 
   .tooltip-content::-webkit-scrollbar-track {
-    background: #f1f1f1;
     border-radius: 3px;
   }
 
   .tooltip-content::-webkit-scrollbar-thumb {
-    background: #c1c1c1;
     border-radius: 3px;
-  }
-
-  .tooltip-content::-webkit-scrollbar-thumb:hover {
-    background: #a8a8a8;
   }
 
   .tooltip-content h4 {
@@ -2924,7 +2906,6 @@
   .tooltip-content p {
     margin: 0 0 8px 0;
     font-size: 12px;
-    color: #333;
     line-height: 1.4;
   }
 
@@ -2935,7 +2916,6 @@
 
   .tooltip-content li {
     font-size: 13px;
-    color: #333;
     margin-bottom: 6px;
     padding: 4px 0;
     border-bottom: 1px solid #f0f0f0;
