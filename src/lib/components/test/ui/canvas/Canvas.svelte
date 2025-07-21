@@ -486,35 +486,66 @@
 
   function handleDrop(e) {
     e.preventDefault();
-    const blockInfoStr = e.dataTransfer.getData("application/json");
-    if (!blockInfoStr) return;
+    const data = e.dataTransfer.getData("application/json");
+    if (!data) return;
+    let dragData;
     try {
-      const blockInfo = JSON.parse(blockInfoStr);
-
-      // 블록 추가 전 상태 저장
-      saveCanvasState("add_block");
-
-      const rect = e.currentTarget.getBoundingClientRect();
-      const scale = $canvasView.zoom;
-      const x = (e.clientX - rect.left - $canvasView.x) / scale;
-      const y = (e.clientY - rect.top - $canvasView.y) / scale;
-
-      const newBlock = {
-        id: getNextBlockId(get(blocks)),
-        ...blockInfo,
-        title: blockInfo.title.replace(/_/g, " "),
-        x,
-        y,
-        apiData: blockInfo.apiDataTemplate
-          ? JSON.parse(JSON.stringify(blockInfo.apiDataTemplate))
-          : null,
-        parameterChild: null
-      };
-      blocks.update((list) => [...list, newBlock]);
-      checkInputOutputCount();
-    } catch (err) {
-      console.error("블록 정보를 분석하지 못했습니다.:", err);
+      dragData = JSON.parse(data);
+    } catch {
+      return;
     }
+
+    // 마우스 위치 계산
+    const rect = e.currentTarget.getBoundingClientRect();
+    const scale = $canvasView.zoom;
+    const dropX = (e.clientX - rect.left - $canvasView.x) / scale;
+    const dropY = (e.clientY - rect.top - $canvasView.y) / scale;
+
+    if (dragData.type === "model" && dragData.modelData) {
+      const currentBlocks = get(blocks);
+      const currentMaxId =
+        currentBlocks.length > 0 ? Math.max(...currentBlocks.map((b) => b.id)) : 0;
+      const offset = currentMaxId + 1;
+      let modelBlocks = restoreBlocksFromServer(dragData.modelData);
+      let modelConnections = restoreConnectionsFromServer(dragData.modelData);
+      // 중심점 계산
+      let minX = Math.min(...modelBlocks.map((b) => b.x));
+      let minY = Math.min(...modelBlocks.map((b) => b.y));
+      let maxX = Math.max(...modelBlocks.map((b) => b.x));
+      let maxY = Math.max(...modelBlocks.map((b) => b.y));
+      let centerX = (minX + maxX) / 2;
+      let centerY = (minY + maxY) / 2;
+      // 드롭 위치에 맞게 전체 이동
+      const dx = dropX - centerX;
+      const dy = dropY - centerY;
+      modelBlocks = modelBlocks.map((b) => ({ ...b, id: b.id + offset, x: b.x + dx, y: b.y + dy }));
+      modelConnections = modelConnections.map((c) => ({
+        ...c,
+        from: c.from + offset,
+        to: c.to + offset,
+        id: `conn-${c.from + offset}-${c.to + offset}`
+      }));
+      blocks.update((bs) => [...bs, ...modelBlocks]);
+      connections.update((cs) => [...cs, ...modelConnections]);
+      saveCanvasState("drop_model");
+      return;
+    }
+
+    // 기존 블록 드롭 처리 (복구)
+    const newBlock = {
+      id: getNextBlockId(get(blocks)),
+      ...dragData,
+      title: dragData.title.replace(/_/g, " "),
+      x: dropX,
+      y: dropY,
+      apiData: dragData.apiDataTemplate
+        ? JSON.parse(JSON.stringify(dragData.apiDataTemplate))
+        : null,
+      parameterChild: null
+    };
+    blocks.update((list) => [...list, newBlock]);
+    checkInputOutputCount && checkInputOutputCount();
+    saveCanvasState && saveCanvasState("add_block");
   }
 
   /**
@@ -2433,6 +2464,7 @@
     width: 100%;
     height: 100%;
   }
+  /*캔버스 백그라운드 컬러  */
   .canvas-container {
     position: relative;
     width: 100%;

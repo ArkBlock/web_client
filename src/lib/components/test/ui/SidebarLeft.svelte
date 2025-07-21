@@ -2,12 +2,23 @@
   // @ts-nocheck
   import { onMount } from "svelte";
   import BlockDetailModal from "./BlockDetailModal.svelte";
-  import { Database, CircuitBoard, Cpu, Layers, Network, Shuffle, Upload, X } from "@lucide/svelte";
+  import {
+    Database,
+    CircuitBoard,
+    Cpu,
+    Layers,
+    Network,
+    Shuffle,
+    Upload,
+    X,
+    Github
+  } from "@lucide/svelte";
   import NameInputModal from "./NameInputModal.svelte";
   import UploadProgressModal from "./UploadProgressModal.svelte";
   import DeleteConfirmationModal from "./DeleteConfirmationModal.svelte";
   import { uploadCustomDataset, deleteCustomDataset, getCustomDatasets } from "$lib/api/dataset";
   import { browser } from "$app/environment";
+  import { getModels } from "$lib/api/model";
 
   // 카테고리 목록 정의
   const mainCategories = [
@@ -16,7 +27,8 @@
     { name: "합성곱", icon: Cpu, color: "#2980b9" },
     { name: "풀링", icon: Layers, color: "#8e44ad" },
     { name: "정규화", icon: Network, color: "#e74c3c" },
-    { name: "변환", icon: Shuffle, color: "#f39c12" }
+    { name: "변환", icon: Shuffle, color: "#f39c12" },
+    { name: "모델", icon: Github, color: "#2ecc71" }
   ];
 
   // 모달 상태를 관리하는 객체
@@ -48,6 +60,9 @@
   let pendingDeleteBlock = null;
 
   export let isLoggedIn = false;
+
+  let modelBlocks = [];
+  let modelDataMap = {};
 
   // 언더바를 띄어쓰기로 변환하는 함수
   function formatBlockTitle(title) {
@@ -97,6 +112,24 @@
       } catch (err) {
         console.error("Failed to load uploaded datasets:", err);
       }
+    }
+
+    // 모델 목록 불러오기 및 데이터 미리 받아오기
+    try {
+      const models = await getModels();
+      modelBlocks = models.map((model) => ({
+        id: model.id,
+        title: model.data?.metadata?.name || "이름 없는 모델",
+        description: model.data?.metadata?.description || "",
+        type: "model",
+        modelId: model.id
+      }));
+      // 모델 상세 데이터 미리 받아서 map에 저장
+      for (const model of models) {
+        modelDataMap[model.id] = model.data;
+      }
+    } catch (err) {
+      console.error("모델 목록 불러오기 실패:", err);
     }
   });
 
@@ -1754,7 +1787,11 @@
 
   // 업로드된 파일 블록과 기본 블록을 합쳐서 표시
   $: allBlocks =
-    selectedMainCategory === "데이터셋" ? [...filteredBlocks, ...uploadedFiles] : filteredBlocks;
+    selectedMainCategory === "데이터셋"
+      ? [...filteredBlocks, ...uploadedFiles]
+      : selectedMainCategory === "모델"
+        ? modelBlocks
+        : filteredBlocks;
 
   function handleDragStart(e, blockInfo) {
     const dragData = {
@@ -1960,6 +1997,22 @@
     deleteModalOpen = false;
     pendingDeleteBlock = null;
   }
+
+  function handleModelDragStart(e, modelBlock) {
+    // dragstart는 동기여야 하므로, 미리 받아둔 데이터 사용
+    const modelData = modelDataMap[modelBlock.modelId];
+    if (!modelData) {
+      alert("모델 정보를 불러오지 못했습니다.");
+      return;
+    }
+    const dragData = {
+      type: "model",
+      modelId: modelBlock.modelId,
+      modelData: modelData
+    };
+    e.dataTransfer.setData("application/json", JSON.stringify(dragData));
+    e.dataTransfer.effectAllowed = "copy";
+  }
 </script>
 
 <div role="presentation" class="sidebar" class:open={isPanelOpen} on:mouseleave={closeDetailModal}>
@@ -2018,32 +2071,49 @@
 
       <div class="block-list-container">
         {#each allBlocks as blockInfo (blockInfo.title)}
-          <div
-            role="presentation"
-            class="block-item"
-            draggable="true"
-            on:dragstart={(e) => handleDragStart(e, blockInfo)}
-            style="--block-color: {mainCategories.find(
-              (c) =>
-                c.name === categoryMap[blockInfo.title] ||
-                (blockInfo.isUploadedFile && c.name === '데이터셋')
-            )?.color || '#7f8c8d'}"
-          >
-            <div class="block-item-title-wrapper">
-              <div class="block-title">{formatBlockTitle(blockInfo.title)}</div>
-            </div>
-            {#if blockInfo.isUploadedFile}
-              <button
-                class="delete-block-btn"
-                title="삭제"
-                on:click={() => showDeleteConfirmation(blockInfo)}><X /></button
-              >
-            {:else}
+          {#if selectedMainCategory === "모델"}
+            <div
+              role="presentation"
+              class="block-item"
+              draggable="true"
+              on:dragstart={(e) => handleModelDragStart(e, blockInfo)}
+              style="--block-color: #2ecc71"
+            >
+              <div class="block-item-title-wrapper">
+                <div class="block-title">{blockInfo.title}</div>
+              </div>
               <button class="help-button" on:click={(e) => openDetailModal(e, blockInfo)}>
                 ?
               </button>
-            {/if}
-          </div>
+            </div>
+          {:else}
+            <div
+              role="presentation"
+              class="block-item"
+              draggable="true"
+              on:dragstart={(e) => handleDragStart(e, blockInfo)}
+              style="--block-color: {mainCategories.find(
+                (c) =>
+                  c.name === categoryMap[blockInfo.title] ||
+                  (blockInfo.isUploadedFile && c.name === '데이터셋')
+              )?.color || '#7f8c8d'}"
+            >
+              <div class="block-item-title-wrapper">
+                <div class="block-title">{formatBlockTitle(blockInfo.title)}</div>
+              </div>
+              {#if blockInfo.isUploadedFile}
+                <button
+                  class="delete-block-btn"
+                  title="삭제"
+                  on:click={() => showDeleteConfirmation(blockInfo)}><X /></button
+                >
+              {:else}
+                <button class="help-button" on:click={(e) => openDetailModal(e, blockInfo)}>
+                  ?
+                </button>
+              {/if}
+            </div>
+          {/if}
         {/each}
       </div>
     </div>

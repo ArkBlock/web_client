@@ -237,10 +237,15 @@ export function restoreBlocksFromServer(data) {
       )?.pos?.[1];
       const x = isNaN(Number(xRaw)) ? 0 : Number(xRaw);
       const y = isNaN(Number(yRaw)) ? 0 : Number(yRaw);
+      // 데이터셋/커스텀 데이터셋 블록은 getBlockTitleFromType 사용
+      let title = (b.title ?? b.type ?? "unknown").replace(/_/g, " ");
+      if (b.type === "dataset" || b.type === "custom_dataset") {
+        title = getBlockTitleFromType(b.title ?? b.type ?? "unknown");
+      }
       return {
         id: typeof b.id === "number" ? b.id : parseInt(b.id, 10),
         type: b.type ?? "unknown",
-        title: (b.title ?? b.type ?? "unknown").replace(/_/g, " "),
+        title,
         category: b.category ?? "layer", // category 필드 복원
         x,
         y,
