@@ -116,9 +116,9 @@ export const uploadCustomDataset = async (
 
       progressCallback(partNumber + 1, chunkCount);
 
-      console.log(
-        `File server upload progress: ( start: ${start}, end: ${end}, chunkSize: ${chunk.size} ) [ ${partNumber + 1} / ${chunkCount} ]`
-      );
+      // console.log(
+      //   `File server upload progress: ( start: ${start}, end: ${end}, chunkSize: ${chunk.size} ) [ ${partNumber + 1} / ${chunkCount} ]`
+      // );
     }
 
     // upload complete
@@ -168,14 +168,33 @@ export const uploadCustomDataset = async (
 
 export const deleteCustomDataset = async (id: string) => {
   try {
+    // console.log(`Attempting to delete dataset with ID: ${id}`);
+
     const res = await fetch(`/api/v1/datasets/${id}`, {
       method: "DELETE",
-      credentials: "include"
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json"
+      }
     });
 
     if (!res.ok) {
-      throw new Error(`The delete response status code is ${res.status}.`);
+      let errorMessage = `The delete response status code is ${res.status}.`;
+
+      // 서버에서 에러 메시지를 제공하는 경우
+      try {
+        const errorData = await res.json();
+        if (errorData.message) {
+          errorMessage += ` Server message: ${errorData.message}`;
+        }
+      } catch {
+        // JSON 파싱 실패 시 무시
+      }
+
+      throw new Error(errorMessage);
     }
+
+    // console.log(`Successfully deleted dataset with ID: ${id}`);
   } catch (err: unknown) {
     console.error("Cannot delete the custom dataset.", err);
     throw err;

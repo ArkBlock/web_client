@@ -5,6 +5,7 @@
   import { Database, CircuitBoard, Cpu, Layers, Network, Shuffle, Upload, X } from "@lucide/svelte";
   import NameInputModal from "./NameInputModal.svelte";
   import UploadProgressModal from "./UploadProgressModal.svelte";
+  import DeleteConfirmationModal from "./DeleteConfirmationModal.svelte";
   import { uploadCustomDataset, deleteCustomDataset, getCustomDatasets } from "$lib/api/dataset";
   import { browser } from "$app/environment";
 
@@ -42,6 +43,10 @@
   let uploadProgress = { current: 0, size: 0 };
   let uploadError = "";
 
+  // 삭제 확인 모달 상태
+  let deleteModalOpen = false;
+  let pendingDeleteBlock = null;
+
   export let isLoggedIn = false;
 
   // 언더바를 띄어쓰기로 변환하는 함수
@@ -54,6 +59,8 @@
     if (isLoggedIn) {
       try {
         const datasets = await getCustomDatasets();
+        console.log("Loaded datasets from server:", datasets);
+
         const uploadedBlocks = datasets
           .filter((dataset) => dataset.is_uploaded)
           .map((dataset) => ({
@@ -82,8 +89,10 @@
             },
             category: "dataset",
             isUploadedFile: true,
-            datasetId: dataset.name // 서버에서 ID 대신 name을 사용하는 것으로 보임
+            datasetId: dataset.id // dataset.id를 사용해야 함 (name이 아님)
           }));
+
+        console.log("Created uploaded blocks:", uploadedBlocks);
         uploadedFiles = uploadedBlocks;
       } catch (err) {
         console.error("Failed to load uploaded datasets:", err);
@@ -1910,20 +1919,46 @@
     }
   }
 
-  async function deleteUploadedBlock(title) {
-    const fileToDelete = uploadedFiles.find((f) => f.title === title);
+  function showDeleteConfirmation(blockInfo) {
+    pendingDeleteBlock = blockInfo;
+    deleteModalOpen = true;
+  }
+
+  async function confirmDelete() {
+    if (!pendingDeleteBlock) return;
+
+    const fileToDelete = uploadedFiles.find((f) => f.title === pendingDeleteBlock.title);
+    console.log("Attempting to delete block:", pendingDeleteBlock);
+    console.log("Found file to delete:", fileToDelete);
+
     if (fileToDelete && fileToDelete.datasetId) {
       try {
+        console.log("Deleting dataset with ID:", fileToDelete.datasetId);
         await deleteCustomDataset(fileToDelete.datasetId);
-        uploadedFiles = uploadedFiles.filter((f) => f.title !== title);
+        uploadedFiles = uploadedFiles.filter((f) => f.title !== pendingDeleteBlock.title);
+        console.log("사용자 데이터셋 삭제 ㅇㅋ");
       } catch (err) {
-        console.error("Failed to delete dataset from server:", err);
-        alert("서버에서 데이터셋 삭제에 실패했습니다.");
+        // 더 자세한 에러 메시지 표시
+        let errorMessage = "서버에서 데이터셋 삭제에 실패했습니다.";
+        if (err instanceof Error) {
+          errorMessage += `\n\n에러 상세: ${err.message}`;
+        }
+        alert(errorMessage);
       }
     } else {
+      console.log("사용자 데이터셋 삭제 실패: No datasetId found, removing from local list only");
       // datasetId가 없는 경우 로컬에서만 삭제
-      uploadedFiles = uploadedFiles.filter((f) => f.title !== title);
+      uploadedFiles = uploadedFiles.filter((f) => f.title !== pendingDeleteBlock.title);
     }
+
+    // 모달 닫기
+    deleteModalOpen = false;
+    pendingDeleteBlock = null;
+  }
+
+  function cancelDelete() {
+    deleteModalOpen = false;
+    pendingDeleteBlock = null;
   }
 </script>
 
@@ -2001,7 +2036,7 @@
               <button
                 class="delete-block-btn"
                 title="삭제"
-                on:click={() => deleteUploadedBlock(blockInfo.title)}><X /></button
+                on:click={() => showDeleteConfirmation(blockInfo)}><X /></button
               >
             {:else}
               <button class="help-button" on:click={(e) => openDetailModal(e, blockInfo)}>
@@ -2039,6 +2074,14 @@
     uploadModalOpen = false;
     uploadError = "";
   }}
+/>
+
+<DeleteConfirmationModal
+  open={deleteModalOpen}
+  title="데이터셋 삭제"
+  message="정말 이 데이터셋을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다."
+  on:confirm={confirmDelete}
+  on:cancel={cancelDelete}
 />
 
 <style>
