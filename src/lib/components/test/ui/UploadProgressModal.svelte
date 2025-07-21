@@ -1,9 +1,12 @@
 <script lang="ts">
   import { createEventDispatcher } from "svelte";
+
   export let open = false;
   export let progress: { current: number; size: number } = { current: 0, size: 0 };
   export let error = "";
+
   const dispatch = createEventDispatcher();
+
   function close() {
     dispatch("close");
   }
@@ -12,7 +15,7 @@
 {#if open}
   <div class="upmodal-backdrop" role="presentation">
     <div
-      class="upmodal"
+      class="upmodal bg-muted"
       role="dialog"
       aria-modal="true"
       tabindex="0"
@@ -51,7 +54,6 @@
     justify-content: center;
   }
   .upmodal {
-    background: #fff;
     border-radius: 12px;
     box-shadow: 0 4px 24px rgba(0, 0, 0, 0.13);
     padding: 28px 24px 20px 24px;
@@ -65,7 +67,6 @@
     font-size: 1.1rem;
     font-weight: 600;
     margin-bottom: 16px;
-    color: #222;
   }
   .upmodal-bar-wrap {
     margin-bottom: 18px;
@@ -73,24 +74,21 @@
   .upmodal-bar-bg {
     width: 100%;
     height: 16px;
-    background: #f1f3f5;
     border-radius: 8px;
     overflow: hidden;
     margin-bottom: 6px;
   }
   .upmodal-bar {
     height: 100%;
-    background: #3498db;
+    background: var(--primary);
     transition: width 0.2s;
   }
   .upmodal-bar-label {
     font-size: 0.95rem;
-    color: #555;
     text-align: right;
   }
   .upmodal-error {
     color: #e74c3c;
-    background: #fff0f0;
     border: 1px solid #e57373;
     border-radius: 6px;
     padding: 8px 12px;
@@ -104,13 +102,13 @@
     font-size: 1rem;
     cursor: pointer;
     font-weight: 500;
-    background: #3498db;
+    background: var(--primary);
     color: #fff;
     margin-top: 8px;
     align-self: flex-end;
     transition: background 0.15s;
   }
   .upmodal-btn:hover {
-    background: #2980b9;
+    background: var(--primary);
   }
 </style>
