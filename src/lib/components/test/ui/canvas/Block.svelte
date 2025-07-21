@@ -6,18 +6,18 @@
   import { selectedBlocks } from "$lib/stores/test/ui/selectedBlocks.js";
   import { connections } from "$lib/stores/test/ui/connections.js";
   import DeleteButton from "./DeleteButton.svelte";
-  import { Settings, FileUp, FileText } from "@lucide/svelte";
+  import { Settings } from "@lucide/svelte";
 
   export let block;
   export let selected = false;
   // 블록 오류 표시
   export let hasError = false;
-  export let isLoggedIn = true;
+
   const dispatch = createEventDispatcher();
+
   let isSettingsOpen = false;
   let blockWrapperElement;
 
-  $: uploadedFile = block.apiData.options.find((opt) => opt.key === "fileInfo")?.value;
   $: isSettingsDisabled =
     !block.apiData ||
     !block.apiData.options ||
@@ -134,49 +134,6 @@
       });
     });
   }
-
-  function handleCustomFileUpload(event) {
-    if (!isLoggedIn) return; // 로그인 안했으면 업로드 동작 자체를 막음
-    const file = event.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const fileContent = e.target.result;
-      const fileInfo = {
-        name: file.name,
-        size: file.size,
-        content: fileContent
-      };
-
-      blocks.update((bs) =>
-        bs.map((b) => {
-          if (b.id === block.id) {
-            const newOptions = b.apiData.options.map((opt) =>
-              opt.key === "fileInfo" ? { ...opt, value: fileInfo } : opt
-            );
-            return { ...b, apiData: { ...b.apiData, options: newOptions } };
-          }
-          return b;
-        })
-      );
-    };
-    reader.readAsText(file);
-  }
-
-  function removeUploadedFile() {
-    blocks.update((bs) =>
-      bs.map((b) => {
-        if (b.id === block.id) {
-          const newOptions = b.apiData.options.map((opt) =>
-            opt.key === "fileInfo" ? { ...opt, value: null } : opt
-          );
-          return { ...b, apiData: { ...b.apiData, options: newOptions } };
-        }
-        return b;
-      })
-    );
-  }
 </script>
 
 <div
@@ -215,30 +172,7 @@
     {/if}
 
     {#if isSettingsOpen}
-      {#if block.apiData.type === "custom_dataset" && block.title === "Custom"}
-        <div class="custom-dataset-panel">
-          {#if uploadedFile}
-            <div class="file-info-display">
-              <FileText size={20} class="file-icon" />
-              <span class="file-name" title={uploadedFile.name}>{uploadedFile.name}</span>
-              <button class="remove-file-btn" on:click={removeUploadedFile} title="파일 제거"
-                >×</button
-              >
-            </div>
-          {:else if isLoggedIn}
-            <label class="upload-label">
-              <FileUp size={20} />
-              <span>파일 업로드</span>
-              <input type="file" accept=".csv,.json" on:change={handleCustomFileUpload} hidden />
-            </label>
-          {:else}
-            <div class="upload-label upload-label-disabled">
-              <FileUp size={20} />
-              <span>파일 업로드</span>
-            </div>
-          {/if}
-        </div>
-      {:else if block.apiData && block.apiData.options.length > 0 && block.title !== "Custom"}
+      {#if block.apiData && block.apiData.options.length > 0 && block.title !== "Custom"}
         <div class="settings-panel bg-accent dark:bg-[#343434]">
           {#each block.apiData.options as option (option.key)}
             <div class="option-row">
@@ -447,7 +381,7 @@
     padding: 4px 6px;
     border: 1px solid #ccc;
     border-radius: 4px;
-    background: white;
+    background: var(--input);
   }
   .handle {
     position: absolute;
@@ -468,75 +402,6 @@
     left: 49%;
     transform: translateX(-50%);
     cursor: crosshair;
-  }
-
-  /* Custom 블록 UI 스타일 */
-  .custom-dataset-panel {
-    padding: 15px;
-    background-color: #ffffff;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    position: relative;
-    z-index: 1;
-  }
-  .upload-label {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 16px;
-    border: 2px dashed #a9cce3;
-    border-radius: 8px;
-    cursor: pointer;
-    color: #2980b9;
-    transition: all 0.2s;
-  }
-  .upload-label:hover {
-    background-color: #eaf5ff;
-    border-color: #2980b9;
-  }
-  .upload-label-disabled {
-    background-color: #f0f0f0 !important;
-    border-color: #ccc !important;
-    color: #aaa !important;
-    cursor: not-allowed !important;
-    pointer-events: none !important;
-    opacity: 0.7;
-  }
-  .file-info-display {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background-color: #e8f6f3;
-    border: 1px solid #d0e9e1;
-    border-radius: 8px;
-    padding: 8px 12px;
-    width: 100%;
-  }
-  .file-name {
-    flex-grow: 1;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: 0.9em;
-  }
-  .remove-file-btn {
-    background-color: #e74c3c;
-    color: white;
-    border: none;
-    border-radius: 50%;
-    width: 20px;
-    height: 20px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    font-weight: bold;
-    flex-shrink: 0;
-    transition: background-color 0.2s;
-  }
-  .remove-file-btn:hover {
-    background-color: #c0392b;
   }
 
   /* 카테고리별 색상 지정 */
