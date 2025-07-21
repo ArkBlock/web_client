@@ -83,7 +83,7 @@
 
 <style>
   .visible-line {
-    stroke: #34495e;
+    stroke: var(--muted-foreground);
     stroke-width: 2;
     fill: none;
     transition:

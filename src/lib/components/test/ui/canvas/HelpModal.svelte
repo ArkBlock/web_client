@@ -65,7 +65,7 @@
 
 {#if open}
   <div class="modal-backdrop" role="presentation" on:click={handleClose}>
-    <div class="modal-content" role="presentation" on:click|stopPropagation>
+    <div class="modal-content bg-muted" role="presentation" on:click|stopPropagation>
       <div class="modal-header">
         <h2>도움말</h2>
         <button class="close-button" on:click={handleClose}><X /></button>
@@ -114,7 +114,6 @@
   .modal-content {
     width: 100%;
     max-width: 1000px;
-    background: white;
     border-radius: 13px;
     box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
     display: flex;

@@ -1,5 +1,6 @@
 <script>
   // @ts-nocheck
+  import { Button } from "$lib/components/ui/button/index.js";
   import { onMount } from "svelte";
   import BlockDetailModal from "./BlockDetailModal.svelte";
   import {
@@ -22,7 +23,7 @@
 
   // 카테고리 목록 정의
   const mainCategories = [
-    { name: "데이터셋", icon: Database, color: "#848284" },
+    { name: "데이터셋", icon: Database, color: "#2c3e50" },
     { name: "기반", icon: CircuitBoard, color: "#16a085" },
     { name: "합성곱", icon: Cpu, color: "#2980b9" },
     { name: "풀링", icon: Layers, color: "#8e44ad" },
@@ -2015,12 +2016,18 @@
   }
 </script>
 
-<div role="presentation" class="sidebar" class:open={isPanelOpen} on:mouseleave={closeDetailModal}>
-  <div class="category-nav">
+<div
+  role="presentation"
+  class="sidebar bg-sidebar border-r-sidebar-border border-r-2"
+  class:open={isPanelOpen}
+  on:mouseleave={closeDetailModal}
+>
+  <div class="category-nav bg-sidebar border-r-sidebar-border border-r-2">
     {#each mainCategories as category (category.name)}
       <button
-        class="nav-button"
-        class:active={selectedMainCategory === category.name}
+        class="nav-button hover:bg-primary hover:text-white"
+        class:bg-primary={selectedMainCategory === category.name}
+        class:text-white={selectedMainCategory === category.name}
         on:click={() => handleCategoryClick(category.name)}
         title={category.name}
       >
@@ -2041,22 +2048,23 @@
           {/if}
         </h3>
       </div>
+
       <div class="search-container">
-        <input type="text" placeholder="블록 검색" bind:value={searchTerm} class="search-input" />
+        <input
+          type="text"
+          placeholder="블록 검색"
+          bind:value={searchTerm}
+          class="search-input bg-input focus:border-primary border-2"
+        />
       </div>
 
       {#if selectedMainCategory === "데이터셋"}
         <div class="upload-container">
-          <button
-            class="upload-button"
-            on:click={isLoggedIn ? triggerFileUpload : null}
-            disabled={!isLoggedIn}
-            style:background-color={!isLoggedIn ? "#ccc" : undefined}
-            style:cursor={!isLoggedIn ? "not-allowed" : undefined}
-          >
-            <Upload size={16} />
-            <span>파일 업로드</span>
-          </button>
+          <Button class="w-full" disabled={!isLoggedIn} onclick={triggerFileUpload}>
+            <Upload />
+            파일 업로드
+          </Button>
+
           {#if isLoggedIn}
             <input
               bind:this={fileInput}
@@ -2089,7 +2097,7 @@
           {:else}
             <div
               role="presentation"
-              class="block-item"
+              class="block-item bg-accent border-border border-2"
               draggable="true"
               on:dragstart={(e) => handleDragStart(e, blockInfo)}
               style="--block-color: {mainCategories.find(
@@ -2108,7 +2116,10 @@
                   on:click={() => showDeleteConfirmation(blockInfo)}><X /></button
                 >
               {:else}
-                <button class="help-button" on:click={(e) => openDetailModal(e, blockInfo)}>
+                <button
+                  class="help-button bg-border border-muted-foreground border-1"
+                  on:click={(e) => openDetailModal(e, blockInfo)}
+                >
                   ?
                 </button>
               {/if}
@@ -2158,8 +2169,6 @@
   .sidebar {
     width: 80px;
     height: 100%;
-    background-color: #ffffff;
-    border-right: 1px solid #e9ecef;
     display: flex;
     transition: width 0.3s ease-in-out;
     position: relative;
@@ -2171,13 +2180,11 @@
   }
   .category-nav {
     width: 90px;
-    background-color: #f8f9fa;
     padding: 16px 0;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 4px;
-    border-right: 1px solid #e9ecef;
     flex-shrink: 0;
   }
   .nav-button {
@@ -2185,8 +2192,6 @@
     height: 80px;
     border-radius: 12px;
     border: none;
-    background-color: transparent;
-    color: #7f878f;
     cursor: pointer;
     display: flex;
     flex-direction: column;
@@ -2194,14 +2199,6 @@
     justify-content: center;
     gap: 5px;
     transition: all 0.2s;
-  }
-  .nav-button:hover {
-    background-color: #e9ecef;
-    color: #495057;
-  }
-  .nav-button.active {
-    background-color: #3498db;
-    color: white;
   }
   .nav-label {
     font-size: 13px;
@@ -2226,7 +2223,6 @@
   .category-title {
     font-size: 1.4rem;
     font-weight: 600;
-    color: #2c3e50;
     margin: 0;
   }
   .search-container {
@@ -2237,48 +2233,17 @@
     width: 100%;
     box-sizing: border-box;
     padding: 10px 16px;
-    border: 1px solid #dee2e6;
     border-radius: 8px;
     font-size: 1rem;
-    background-color: #f1f3f5;
     transition: all 0.2s;
   }
   .search-input:focus {
     outline: none;
-    background-color: #fff;
-    border-color: #3498db;
-    box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.15);
   }
 
   .upload-container {
     flex-shrink: 0;
     margin-bottom: 8px;
-  }
-
-  .upload-button {
-    width: 100%;
-    padding: 10px 16px;
-    background-color: #3498db;
-    color: white;
-    border: none;
-    border-radius: 8px;
-    font-size: 0.9rem;
-    font-weight: 500;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    transition: all 0.2s;
-  }
-
-  .upload-button:hover {
-    background-color: #2980b9;
-    transform: translateY(-1px);
-  }
-
-  .upload-button:active {
-    transform: translateY(0);
   }
   .block-list-container {
     flex-grow: 1;
@@ -2289,8 +2254,6 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background-color: #ffffff;
-    border: 1px solid #e0e6ed;
     border-left: 5px solid var(--block-color);
     border-radius: 8px;
     padding: 12px 16px;
@@ -2310,7 +2273,6 @@
   }
   .block-title {
     font-weight: 600;
-    color: #2c3e50;
     font-size: 1rem;
     word-break: break-word;
     white-space: normal;
@@ -2319,9 +2281,6 @@
     width: 24px;
     height: 24px;
     border-radius: 50%;
-    border: 1px solid #ced4da;
-    background-color: #f1f3f5;
-    color: #868e96;
     font-weight: bold;
     font-size: 0.9rem;
     display: flex;
@@ -2331,11 +2290,6 @@
     transition: all 0.2s;
     flex-shrink: 0;
     margin-left: 8px;
-  }
-  .help-button:hover {
-    background-color: #e9ecef;
-    border-color: #adb5bd;
-    color: #495057;
   }
   .delete-block-btn {
     width: 20px;

@@ -191,7 +191,7 @@
   data-type={block.apiData.type}
 >
   <div class="layer-block block" class:selected class:hasError style="background: {block.color};">
-    <div class="block-header">
+    <div class="block-header bg-accent dark:bg-[#343434]">
       <button
         class="settings-btn"
         on:click={() => (isSettingsOpen = !isSettingsOpen)}
@@ -239,7 +239,7 @@
           {/if}
         </div>
       {:else if block.apiData && block.apiData.options.length > 0 && block.title !== "Custom"}
-        <div class="settings-panel">
+        <div class="settings-panel bg-accent dark:bg-[#343434]">
           {#each block.apiData.options as option (option.key)}
             <div class="option-row">
               <label for={option.key}>{option.label}</label>
@@ -392,8 +392,6 @@
     align-items: center;
     padding: 10px;
     gap: 8px;
-    background-color: #f8f9fa;
-    border-bottom: 1px solid #e9ecef;
   }
   .settings-btn {
     background: transparent;
@@ -403,7 +401,6 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: black;
     border-radius: 4px;
     transition:
       background-color 0.2s,
@@ -421,13 +418,11 @@
   .block-title {
     flex-grow: 1;
     font-weight: bold;
-    color: #2c3e50;
     white-space: nowrap;
     text-align: center;
   }
   .settings-panel {
     padding: 12px 10px;
-    background-color: #ffffff;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -443,7 +438,6 @@
   }
   .option-row label {
     font-weight: 500;
-    color: #555;
     white-space: nowrap;
   }
   .option-row input,

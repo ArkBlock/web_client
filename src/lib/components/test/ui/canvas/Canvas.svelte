@@ -2231,7 +2231,7 @@
         role="button"
         id="canvas-container"
         tabindex="0"
-        class="canvas-container"
+        class="canvas-container dark:bg-neutral-800"
         on:dragover={handleDragOver}
         on:drop={handleDrop}
         on:wheel={handleWheel}
@@ -2291,7 +2291,7 @@
       </div>
 
       <!-- 왼쪽 툴바 -->
-      <div class="toolbar-group toolbar-left">
+      <div class="toolbar-group toolbar-left bg-input border-border border-2 shadow-2xl">
         <button class="toolbar-button" on:click={() => (showHelpModal = true)} title="도움말">
           <HelpCircle size={30} />
         </button>
@@ -2323,7 +2323,7 @@
 
       <!-- 오른쪽 툴바 (배율만 있음)-->
       <div class="toolbar-right-wrapper">
-        <div class="toolbar-group">
+        <div class="toolbar-group bg-input border-border border-2 shadow-2xl">
           <button class="zoom-button" on:click={zoomOut}><Minus /></button>
           <input
             type="range"
@@ -2347,7 +2347,7 @@
       </div>
 
       <!-- 웹소켓 상태 박스 -->
-      <div class="websocket-status-box">
+      <div class="websocket-status-box bg-input border-border border-2 shadow-2xl">
         <div class="status-indicator" class:connected={isConnected}></div>
         <span class="status-text">{apiResponse}</span>
       </div>
@@ -2355,7 +2355,7 @@
       <!-- 하단 오른쪽 컨트롤들 -->
       <div class="bottom-right-controls">
         {#if errorBlockIds.size > 0}
-          <div class="error-container">
+          <div class="error-container bg-input border-border border-2 shadow-2xl">
             <div
               role="presentation"
               class="error-icon-wrapper"
@@ -2389,7 +2389,8 @@
             {/if}
           </div>
         {/if}
-        <button class="training-button" on:click={startTraining} disabled={isTraining}>
+
+        <button class="training-button bg-primary" on:click={startTraining} disabled={isTraining}>
           학습하기
         </button>
       </div>
@@ -2481,8 +2482,10 @@
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background-color: #f8f9fa;
-    background-image: radial-gradient(#e0e0e0 1px, transparent 1px);
+    background-image: radial-gradient(
+      color-mix(in srgb, var(--muted-foreground) 35%, transparent) 1px,
+      transparent 1px
+    );
   }
   .canvas-container:focus {
     outline: none;
@@ -2497,7 +2500,7 @@
   }
   .selection-box {
     position: absolute;
-    border: 1px solid #2980b9;
+    border: 1px solid var(--primary);
     background-color: rgba(41, 128, 185, 0.2);
     z-index: 999;
     pointer-events: none;
@@ -2512,7 +2515,7 @@
     overflow: visible;
   }
   .connecting-line-preview {
-    stroke: #aaa;
+    stroke: var(--muted-foreground);
     stroke-width: 2;
     stroke-dasharray: 5, 5;
   }
@@ -2521,7 +2524,6 @@
     align-items: center;
     gap: 10px;
     padding: 8px 12px;
-    background-color: rgba(255, 255, 255, 0.8);
     border-radius: 8px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
     backdrop-filter: blur(5px);
@@ -2553,10 +2555,8 @@
     padding: 0;
     border: 1px solid #bdc3c7;
     border-radius: 6px;
-    background-color: #fff;
     cursor: pointer;
     transition: background-color 0.2s;
-    color: #34495e;
   }
   .toolbar-button:hover {
     background-color: #f0f0f0;
@@ -2567,7 +2567,6 @@
     height: 24px;
     border-radius: 50%;
     border: 1px solid #bdc3c7;
-    background-color: #fff;
     font-size: 16px;
     font-weight: bold;
     cursor: pointer;
@@ -2589,18 +2588,14 @@
   .websocket-status-box {
     position: absolute;
     bottom: 20px;
-    left: 10px;
+    left: 20px;
     z-index: 1000;
     display: flex;
     align-items: center;
     gap: 8px;
     padding: 8px 12px;
-    background-color: rgba(255, 255, 255, 0.8);
     border-radius: 8px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-    backdrop-filter: blur(5px);
     font-size: 14px;
-    color: #333;
   }
   .status-indicator {
     width: 10px;
@@ -2630,14 +2625,12 @@
   .training-button {
     padding: 12px 24px;
     border: none;
-    border-radius: 8px;
+    border-radius: 1rem;
     color: white;
     font-size: 20px;
     font-weight: bold;
     cursor: pointer;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
     transition: all 0.2s ease;
-    background: linear-gradient(45deg, #1285d1, #2980b9);
   }
   .training-button:hover {
     transform: translateY(-2px);

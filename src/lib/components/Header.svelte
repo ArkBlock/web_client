@@ -2,7 +2,8 @@
   //@ts-nocheck
   import { UserCircle } from "@lucide/svelte";
   import { onMount } from "svelte";
-  import HeaderLogo from "./layout/HeaderLogo.svelte";
+  import HeaderLogo from "$lib/components/layout/HeaderLogo.svelte";
+  import ThemeToggle from "$lib/components/layout/settings/ThemeToggle.svelte";
 
   export let userEmail;
   export let userName;
@@ -53,11 +54,14 @@
   }
 </script>
 
-<header class="top-header">
-  <div class="header-left">
+<header class="top-header bg-[#3c5bb2] dark:bg-[#283761]">
+  <div class="header-left text-white">
     <HeaderLogo />
   </div>
+
   <div class="header-right">
+    <ThemeToggle />
+
     {#if userEmail}
       <!-- 로그인 상태: 프로필 드롭다운 -->
       <button
@@ -69,17 +73,18 @@
         on:keydown={handleProfileKeydown}
       >
         <UserCircle size={28} color="white" />
-        <span class="user-email">{userEmail}</span>
+        <span class="user-email text-white">{userEmail}</span>
       </button>
+
       {#if showProfileMenu}
-        <div class="profile-dropdown">
+        <div class="profile-dropdown bg-muted border-border border-2">
           <div class="profile-info">
             <div class="profile-avatar">
               <span>{userInitial}</span>
             </div>
             <div class="profile-details">
               <div class="profile-name">{userName}</div>
-              <div class="profile-email">{userEmail}</div>
+              <div class="profile-email text-muted-foreground">{userEmail}</div>
             </div>
           </div>
           <div class="dropdown-divider"></div>
@@ -104,8 +109,6 @@
     justify-content: space-between;
     padding: 0 24px;
     height: 60px;
-    background-color: #3c5bb2;
-    color: #fff;
     width: 100vw;
     box-sizing: border-box;
     position: fixed;
@@ -175,8 +178,6 @@
     right: 0;
     top: 54px;
     min-width: 270px;
-    background: #fff;
-    color: #222;
     border-radius: 12px;
     box-shadow: 0 6px 32px 0 rgba(44, 62, 80, 0.18);
     padding: 18px 0 10px 0;
@@ -224,7 +225,6 @@
   }
   .profile-email {
     font-size: 0.95rem;
-    color: #3d4a6a;
     opacity: 0.85;
   }
   .dropdown-divider {
@@ -240,11 +240,10 @@
     text-align: left;
     padding: 10px 22px;
     font-size: 1rem;
-    color: #2d3a5e;
     cursor: pointer;
     transition: background 0.17s;
   }
   .dropdown-item:hover {
-    background: #f3f6fb;
+    color: var(--muted-foreground);
   }
 </style>

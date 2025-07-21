@@ -485,7 +485,6 @@
   .auth-container {
     min-height: 100vh;
     width: 100%;
-    background-color: #ffffff;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -502,7 +501,6 @@
     right: 0 !important;
     bottom: 0 !important;
     z-index: 99999 !important;
-    background-color: #ffffff;
   }
 
   .auth-content {
@@ -511,10 +509,7 @@
   }
 
   .auth-card {
-    border: 1px solid #e5e7eb;
     border-radius: 8px;
-    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
-    background: white;
   }
 
   .auth-header {
@@ -527,12 +522,10 @@
     margin: 0 0 0.5rem;
     font-size: 1.5rem;
     font-weight: 600;
-    color: #111827;
   }
 
   .auth-header p {
     margin: 0;
-    color: #6b7280;
     font-size: 0.875rem;
   }
 
@@ -555,7 +548,6 @@
   .form-field label {
     font-size: 0.875rem;
     font-weight: 500;
-    color: #374151;
   }
 
   .form-field input {
@@ -676,7 +668,6 @@
   .guest-button {
     background: none;
     border: 2px solid #d1d5db;
-    color: #6b7280;
     cursor: pointer;
     font-size: 0.875rem;
     font-weight: 500;
