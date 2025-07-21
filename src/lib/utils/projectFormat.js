@@ -33,9 +33,7 @@ export function convertToServerFormat(
           cifar10: "cifar10",
           cifar100: "cifar100",
           fashion_mnist: "fashion_mnist",
-          "fashion mnist": "fashion_mnist",
-          california_housing: "california_housing",
-          "california housing price": "california_housing"
+          california_housing_price: "california_housing_price"
         };
         inputType = DATASET_TYPE_MAP[key] || key.replace(/ /g, "_");
       }

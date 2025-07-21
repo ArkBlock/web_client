@@ -18,12 +18,6 @@
   let isSettingsOpen = false;
   let blockWrapperElement;
 
-  $: isSettingsDisabled =
-    !block.apiData ||
-    !block.apiData.options ||
-    block.apiData.options.length === 0 ||
-    (block.apiData.type === "custom_dataset" && block.title !== "Custom");
-
   onMount(() => {
     if (!blockWrapperElement) return;
     const observer = new ResizeObserver(() => {
@@ -149,18 +143,11 @@
 >
   <div class="layer-block block" class:selected class:hasError style="background: {block.color};">
     <div class="block-header bg-accent dark:bg-[#343434]">
-      <button
-        class="settings-btn"
-        on:click={() => (isSettingsOpen = !isSettingsOpen)}
-        title="블록 설정"
-        disabled={isSettingsDisabled}
-        aria-disabled={isSettingsDisabled}
-      >
-        {#if block.apiData.type === "custom_dataset"}
-          <Settings size={21} color="black" />
-        {:else}
-          <Settings size={18} />
-        {/if}
+      <button class="settings-btn" title="블록 설정" disabled aria-disabled="true">
+        <Settings
+          size={block.apiData.type === "custom_dataset" ? 21 : 18}
+          color={block.apiData.type === "custom_dataset" ? "black" : undefined}
+        />
       </button>
       <div class="block-title">{block.title.replace(/_/g, " ")}</div>
       <DeleteButton on:delete={deleteBlock} />
@@ -170,9 +157,8 @@
       <!-- 오버레이: 설정창이 열릴 때만 블록 아래에 추가 -->
       <div class="settings-handle-overlay"></div>
     {/if}
-
     {#if isSettingsOpen}
-      {#if block.apiData && block.apiData.options.length > 0 && block.title !== "Custom"}
+      {#if block.apiData && block.apiData.options.length > 0 && block.title !== "Custom" && block.apiData.type !== "dataset" && block.apiData.type !== "custom_dataset"}
         <div class="settings-panel bg-accent dark:bg-[#343434]">
           {#each block.apiData.options as option (option.key)}
             <div class="option-row">
