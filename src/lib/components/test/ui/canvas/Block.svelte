@@ -350,9 +350,10 @@
     border-color: #e74c3c !important;
     box-shadow:
       0 0 0 2px #e74c3c,
-      0 0 30px rgba(231, 76, 60, 0.8),
-      0 0 50px rgba(231, 76, 60, 0.4);
-    animation: errorGlow 1.5s ease-in-out infinite;
+      0 0 100px rgba(231, 76, 60, 0.8),
+      0 0 170px rgba(231, 76, 60, 0.4);
+    animation: errorGlow 0.5s ease-in-out infinite;
+    color: #495057;
   }
 
   @keyframes errorGlow {
