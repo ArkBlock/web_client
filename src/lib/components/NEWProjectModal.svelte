@@ -8,6 +8,7 @@
   let projectName = "";
   let projectDescription = "";
   let isCreating = false;
+  let projectNameInput;
 
   async function handleCreate() {
     // 프로젝트 이름이 비어있는지 확인
@@ -42,12 +43,20 @@
       handleClose();
     }
   }
+
+  $: if (projectNameInput) projectNameInput.focus();
+
+  function handleInputKeydown(e) {
+    if (e.key === "Enter") {
+      handleCreate();
+    }
+  }
 </script>
 
 <svelte:window on:keydown={handleKeydown} />
 
 <!-- 모달 배경 -->
-<div class="modal-backdrop" role="presentation" on:click={handleClose}>
+<div class="modal-backdrop" role="presentation">
   <!-- 모달 컨텐츠 -->
   <div class="modal-content" role="presentation" on:click|stopPropagation>
     <div class="modal-header">
@@ -61,8 +70,10 @@
         <input
           type="text"
           id="project-name"
+          bind:this={projectNameInput}
           bind:value={projectName}
           placeholder="예: 나의 첫 AI 모델"
+          on:keydown={handleInputKeydown}
         />
       </div>
       <div class="form-group">
@@ -176,6 +187,7 @@
     padding: 16px 24px;
     border-top: 1px solid #e0e0e0;
     background-color: #f7f8fc;
+    border-radius: 8px;
   }
 
   .btn {
