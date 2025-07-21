@@ -2082,7 +2082,7 @@
           {#if selectedMainCategory === "모델"}
             <div
               role="presentation"
-              class="block-item"
+              class="block-item bg-accent border-border border-2"
               draggable="true"
               on:dragstart={(e) => handleModelDragStart(e, blockInfo)}
               style="--block-color: #2ecc71"
@@ -2090,7 +2090,10 @@
               <div class="block-item-title-wrapper">
                 <div class="block-title">{blockInfo.title}</div>
               </div>
-              <button class="help-button" on:click={(e) => openDetailModal(e, blockInfo)}>
+              <button
+                class="help-button bg-border border-muted-foreground border-1"
+                on:click={(e) => openDetailModal(e, blockInfo)}
+              >
                 ?
               </button>
             </div>
