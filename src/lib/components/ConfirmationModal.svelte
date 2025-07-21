@@ -7,16 +7,23 @@
 
   let confirmBtn;
   let cancelBtn;
+  let isProcessing = false;
 
   // 모달이 열리면 "예" 버튼에 포커스
   onMount(() => {
     confirmBtn?.focus();
   });
 
+  function handleConfirm() {
+    if (isProcessing) return;
+    isProcessing = true;
+    dispatch("confirm");
+  }
+
   // 엔터/스페이스 키로 "예" 버튼 동작, ESC로 취소
   function handleKeydown(event) {
     if (event.key === "Enter" || event.key === " ") {
-      dispatch("confirm");
+      handleConfirm(); //dispatch("confirm");
     }
     if (event.key === "Escape") {
       dispatch("cancel");
@@ -39,11 +46,17 @@
       <div class="modal-message">{message}</div>
     </div>
     <div class="modal-footer">
-      <button class="btn-confirm" bind:this={confirmBtn} on:click={() => dispatch("confirm")}
-        >예</button
+      <button
+        class="btn-confirm"
+        bind:this={confirmBtn}
+        on:click={handleConfirm}
+        disabled={isProcessing}>예</button
       >
-      <button class="btn-cancel" bind:this={cancelBtn} on:click={() => dispatch("cancel")}
-        >아니오</button
+      <button
+        class="btn-cancel"
+        bind:this={cancelBtn}
+        on:click={() => dispatch("cancel")}
+        disabled={isProcessing}>아니오</button
       >
     </div>
   </div>
