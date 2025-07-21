@@ -60,14 +60,11 @@ export function convertToServerFormat(
         b.apiData.options.forEach((opt) => {
           if (opt.key === "fileInfo") return;
           let value = opt.value;
-          if ([
-            "kernel_size",
-            "strides",
-            "pool_size",
-            "cropping",
-            "dims",
-            "target_shape"
-          ].includes(opt.key)) {
+          if (
+            ["kernel_size", "strides", "pool_size", "cropping", "dims", "target_shape"].includes(
+              opt.key
+            )
+          ) {
             let parsedValue = [];
             if (typeof value === "number") parsedValue = [value];
             else if (typeof value === "string") {
@@ -222,8 +219,16 @@ export function restoreBlocksFromServer(data) {
   const blocks = [];
   if (data.inputs && Array.isArray(data.inputs)) {
     data.inputs.forEach((b) => {
-      const xRaw = data.metadata?.block_pos?.find((p) => (typeof p.id === "number" ? p.id : parseInt(p.id, 10)) === (typeof b.id === "number" ? b.id : parseInt(b.id, 10)))?.pos?.[0];
-      const yRaw = data.metadata?.block_pos?.find((p) => (typeof p.id === "number" ? p.id : parseInt(p.id, 10)) === (typeof b.id === "number" ? b.id : parseInt(b.id, 10)))?.pos?.[1];
+      const xRaw = data.metadata?.block_pos?.find(
+        (p) =>
+          (typeof p.id === "number" ? p.id : parseInt(p.id, 10)) ===
+          (typeof b.id === "number" ? b.id : parseInt(b.id, 10))
+      )?.pos?.[0];
+      const yRaw = data.metadata?.block_pos?.find(
+        (p) =>
+          (typeof p.id === "number" ? p.id : parseInt(p.id, 10)) ===
+          (typeof b.id === "number" ? b.id : parseInt(b.id, 10))
+      )?.pos?.[1];
       const x = isNaN(Number(xRaw)) ? 0 : Number(xRaw);
       const y = isNaN(Number(yRaw)) ? 0 : Number(yRaw);
       let blockType, title, color;
@@ -266,8 +271,16 @@ export function restoreBlocksFromServer(data) {
   }
   if (data.layers && Array.isArray(data.layers)) {
     data.layers.forEach((b) => {
-      const xRaw = data.metadata?.block_pos?.find((p) => (typeof p.id === "number" ? p.id : parseInt(p.id, 10)) === (typeof b.id === "number" ? b.id : parseInt(b.id, 10)))?.pos?.[0];
-      const yRaw = data.metadata?.block_pos?.find((p) => (typeof p.id === "number" ? p.id : parseInt(p.id, 10)) === (typeof b.id === "number" ? b.id : parseInt(b.id, 10)))?.pos?.[1];
+      const xRaw = data.metadata?.block_pos?.find(
+        (p) =>
+          (typeof p.id === "number" ? p.id : parseInt(p.id, 10)) ===
+          (typeof b.id === "number" ? b.id : parseInt(b.id, 10))
+      )?.pos?.[0];
+      const yRaw = data.metadata?.block_pos?.find(
+        (p) =>
+          (typeof p.id === "number" ? p.id : parseInt(p.id, 10)) ===
+          (typeof b.id === "number" ? b.id : parseInt(b.id, 10))
+      )?.pos?.[1];
       const x = isNaN(Number(xRaw)) ? 0 : Number(xRaw);
       const y = isNaN(Number(yRaw)) ? 0 : Number(yRaw);
       let title = b.type || "unknown";
