@@ -242,6 +242,15 @@
       e.preventDefault();
     }
 
+    // 전체 선택 (Ctrl+A or Cmd+A)
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
+      const allBlockIds = get(blocks).map((b) => b.id);
+      if (allBlockIds.length > 0) {
+        selectedBlocks.set(new Set(allBlockIds));
+      }
+      e.preventDefault();
+    }
+
     // 붙여넣기 (마우스 위치 기준)
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v") {
       if (isPasting) return;
