@@ -2060,7 +2060,7 @@
 
       {#if selectedMainCategory === "데이터셋"}
         <div class="upload-container">
-          <Button class="w-full" disabled={!isLoggedIn} onclick={triggerFileUpload}>
+          <Button class="ml-[-6px] w-full" disabled={!isLoggedIn} onclick={triggerFileUpload}>
             <Upload />
             파일 업로드
           </Button>
@@ -2178,7 +2178,7 @@
     z-index: 100;
   }
   .sidebar.open {
-    width: 400px;
+    width: 405px;
     min-width: unset;
   }
   .category-nav {
@@ -2217,7 +2217,7 @@
     gap: 16px;
     overflow: hidden;
     width: auto;
-    min-width: 320px;
+    min-width: 326px;
     flex-shrink: 0;
   }
   .main-header {
@@ -2251,7 +2251,9 @@
   .block-list-container {
     flex-grow: 1;
     overflow-y: auto;
-    padding-right: 8px;
+    padding-right: 10px;
+    padding-top: 4px;
+    max-width: 100%;
   }
   .block-item {
     display: flex;
