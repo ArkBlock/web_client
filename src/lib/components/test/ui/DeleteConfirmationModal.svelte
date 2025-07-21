@@ -77,7 +77,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 1000;
+    z-index: 9999;
     /* 바깥쪽 클릭으로 닫히지 않도록 설정 */
   }
 
