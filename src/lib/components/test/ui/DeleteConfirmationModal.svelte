@@ -42,7 +42,7 @@
 
 {#if open}
   <div class="modal-overlay" role="presentation" on:keydown={handleKeydown}>
-    <div class="modal-content" role="dialog" aria-labelledby="modal-title">
+    <div class="modal-content bg-muted" role="dialog" aria-labelledby="modal-title">
       <div class="modal-header">
         <h3 id="modal-title" class="modal-title">{title}</h3>
         <button class="close-button" on:click={handleClose} aria-label="닫기">
@@ -78,11 +78,9 @@
     align-items: center;
     justify-content: center;
     z-index: 9999;
-    /* 바깥쪽 클릭으로 닫히지 않도록 설정 */
   }
 
   .modal-content {
-    background-color: white;
     border-radius: 12px;
     box-shadow:
       0 20px 25px -5px rgba(0, 0, 0, 0.1),
@@ -110,13 +108,12 @@
     align-items: center;
     justify-content: space-between;
     padding: 20px 24px 16px 24px;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid var(--border);
   }
 
   .modal-title {
     font-size: 1.25rem;
     font-weight: 600;
-    color: #1f2937;
     margin: 0;
   }
 
@@ -144,7 +141,6 @@
 
   .modal-message {
     font-size: 1rem;
-    color: #4b5563;
     margin: 0;
     line-height: 1.5;
   }

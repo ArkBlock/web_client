@@ -1,22 +1,29 @@
 <script lang="ts">
   import { createEventDispatcher, tick } from "svelte";
+
   export let open = false;
   export let defaultValue = "";
+
   const dispatch = createEventDispatcher();
+
   let name = defaultValue;
   let inputEl: HTMLInputElement | null = null;
+
   $: if (open) name = defaultValue;
   $: if (open) {
     tick().then(() => {
       if (inputEl) inputEl.focus();
     });
   }
+
   function confirm() {
     if (name.trim()) dispatch("confirm", { name: name.trim() });
   }
+
   function cancel() {
     dispatch("cancel");
   }
+
   function handleKeydown(e: KeyboardEvent) {
     if (e.key === "Enter") confirm();
     if (e.key === "Escape") cancel();
@@ -26,7 +33,7 @@
 {#if open}
   <div class="nimodal-backdrop">
     <div
-      class="nimodal"
+      class="nimodal bg-muted"
       role="dialog"
       aria-modal="true"
       tabindex="0"
@@ -62,7 +69,6 @@
     justify-content: center;
   }
   .nimodal {
-    background: #fff;
     border-radius: 12px;
     box-shadow: 0 4px 24px rgba(0, 0, 0, 0.13);
     padding: 28px 24px 20px 24px;
@@ -76,18 +82,17 @@
     font-size: 1.1rem;
     font-weight: 600;
     margin-bottom: 16px;
-    color: #222;
   }
   .nimodal-input {
     padding: 10px 12px;
-    border: 1px solid #d0d4da;
+    border: 1px solid var(--border);
     border-radius: 7px;
     font-size: 1rem;
     margin-bottom: 18px;
     outline: none;
   }
   .nimodal-input:focus {
-    border-color: #3498db;
+    border-color: var(--primary);
     box-shadow: 0 0 0 2px #3498db22;
   }
   .nimodal-actions {
@@ -105,7 +110,7 @@
     transition: background 0.15s;
   }
   .nimodal-btn.confirm {
-    background: #3498db;
+    background: var(--primary);
     color: #fff;
   }
   .nimodal-btn.confirm:disabled {
@@ -114,7 +119,7 @@
     cursor: not-allowed;
   }
   .nimodal-btn.cancel {
-    background: #f1f3f5;
+    background: var(--muted-foreground);
     color: #555;
   }
   .nimodal-btn.cancel:hover {

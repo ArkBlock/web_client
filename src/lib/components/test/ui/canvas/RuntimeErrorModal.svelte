@@ -1,5 +1,4 @@
-<script>
-  // @ts-nocheck
+<script lang="ts">
   import { createEventDispatcher } from "svelte";
   import { X, AlertTriangle } from "@lucide/svelte";
 
@@ -12,7 +11,7 @@
     dispatch("close");
   }
 
-  function handleKeydown(e) {
+  function handleKeydown(e: KeyboardEvent) {
     if (e.key === "Escape") {
       handleClose();
     }
@@ -24,7 +23,7 @@
 {#if open}
   <div class="modal-backdrop" role="presentation" on:click={handleClose} on:keydown={handleKeydown}>
     <div
-      class="modal-content"
+      class="modal-content bg-muted"
       role="dialog"
       aria-modal="true"
       tabindex="0"
@@ -75,7 +74,6 @@
     width: 90%;
     max-width: 800px;
     max-height: 80vh;
-    background: white;
     border-radius: 12px;
     box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
     display: flex;
@@ -85,11 +83,10 @@
 
   .modal-header {
     padding: 20px 24px;
-    border-bottom: 1px solid #eee;
+    border-bottom: 1px solid var(--border);
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background-color: #fef2f2;
     border-top-left-radius: 12px;
     border-top-right-radius: 12px;
   }
@@ -118,7 +115,6 @@
   }
 
   .close-button:hover {
-    background-color: #f3f4f6;
     color: #333;
   }
 
@@ -136,14 +132,12 @@
 
   .error-description {
     margin: 0;
-    color: #374151;
     font-size: 1rem;
     line-height: 1.5;
   }
 
   .error-message-container {
-    background-color: #f8f9fa;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--border);
     border-radius: 8px;
     padding: 16px;
     max-height: 400px;
@@ -157,17 +151,11 @@
   }
 
   .error-message-container::-webkit-scrollbar-track {
-    background: #f1f1f1;
     border-radius: 4px;
   }
 
   .error-message-container::-webkit-scrollbar-thumb {
-    background: #c1c1c1;
     border-radius: 4px;
-  }
-
-  .error-message-container::-webkit-scrollbar-thumb:hover {
-    background: #a8a8a8;
   }
 
   .error-message {
@@ -182,10 +170,9 @@
 
   .modal-footer {
     padding: 16px 24px;
-    border-top: 1px solid #eee;
+    border-top: 1px solid var(--border);
     display: flex;
     justify-content: flex-end;
-    background-color: #f9fafb;
   }
 
   .btn-close {

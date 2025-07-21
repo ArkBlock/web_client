@@ -2561,20 +2561,20 @@
     width: 50px;
     height: 45px;
     padding: 0;
-    border: 1px solid #bdc3c7;
+    border: 1px solid var(--border);
     border-radius: 6px;
     cursor: pointer;
     transition: background-color 0.2s;
   }
   .toolbar-button:hover {
-    background-color: #f0f0f0;
+    background-color: var(--muted-foreground);
   }
 
   .zoom-button {
     width: 24px;
     height: 24px;
     border-radius: 50%;
-    border: 1px solid #bdc3c7;
+    border: 1px solid var(--border);
     font-size: 16px;
     font-weight: bold;
     cursor: pointer;
@@ -2584,12 +2584,12 @@
     padding: 0;
   }
   .zoom-button:hover {
-    background-color: #f0f0f0;
+    background-color: var(--muted-foreground);
   }
   .zoom-input {
     width: 45px;
     text-align: center;
-    border: 1px solid #bdc3c7;
+    border: 1px solid var(--border);
     border-radius: 4px;
     padding: 4px;
   }

@@ -58,7 +58,7 @@
 <!-- 모달 배경 -->
 <div class="modal-backdrop" role="presentation">
   <!-- 모달 컨텐츠 -->
-  <div class="modal-content" role="presentation" on:click|stopPropagation>
+  <div class="modal-content bg-muted" role="presentation" on:click|stopPropagation>
     <div class="modal-header">
       <h3>프로젝트 정보 입력</h3>
       <button class="close-button" on:click={handleClose} title="닫기"><X size={24} /></button>
@@ -115,14 +115,12 @@
   }
 
   .modal-content {
-    background: white;
     border-radius: 8px;
     box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
     width: 90%;
     max-width: 500px;
     display: flex;
     flex-direction: column;
-    color: var(--text-primary, #333);
   }
 
   .modal-header {
@@ -130,7 +128,7 @@
     justify-content: space-between;
     align-items: center;
     padding: 16px 24px;
-    border-bottom: 1px solid #e0e0e0;
+    border-bottom: 1px solid var(--border);
   }
 
   .modal-header h3 {
@@ -143,7 +141,6 @@
     background: none;
     border: none;
     cursor: pointer;
-    color: #888;
     padding: 4px;
     line-height: 1;
   }
@@ -169,7 +166,7 @@
   .form-group input,
   .form-group textarea {
     padding: 10px;
-    border: 1px solid #ccc;
+    border: 1px solid var(--border);
     border-radius: 4px;
     font-size: 1rem;
     font-family: inherit;
@@ -185,8 +182,7 @@
     justify-content: flex-end;
     gap: 12px;
     padding: 16px 24px;
-    border-top: 1px solid #e0e0e0;
-    background-color: #f7f8fc;
+    border-top: 1px solid var(--border);
     border-radius: 8px;
   }
 
@@ -201,7 +197,7 @@
   }
 
   .btn-primary {
-    background-color: var(--accent-color, #4a67b2);
+    background-color: var(--primary);
     color: white;
   }
   .btn-primary:hover:not(:disabled) {
@@ -209,12 +205,12 @@
   }
 
   .btn-secondary {
-    background-color: #e9ecef;
-    color: #495057;
-    border: 1px solid #dee2e6;
+    background-color: var(--secondary);
+    color: var(--secondary-foreground);
+    border: 1px solid var(--border);
   }
   .btn-secondary:hover:not(:disabled) {
-    background-color: #dee2e6;
+    background-color: var(--muted-foreground);
   }
 
   .btn:disabled {

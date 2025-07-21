@@ -18,7 +18,7 @@
   - modal-overlay를 제거하고, modal-popup이 최상위 요소가 됩니다.
   - style 속성을 통해 x, y 좌표를 동적으로 설정합니다.
 -->
-<div class="modal-popup" style="left: {x}px; top: {y}px;" role="dialog">
+<div class="modal-popup bg-muted" style="left: {x}px; top: {y}px;" role="dialog">
   <div class="modal-header">
     <h3>{blockInfo.title} 상세 설명</h3>
 
@@ -66,10 +66,9 @@
     position: fixed;
     width: 350px;
     max-width: 400px;
-    background: white;
     border-radius: 12px;
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-    border: 1px solid #e0e6ed;
+    border: 1px solid var(--border);
     z-index: 9999;
     display: flex;
     flex-direction: column;
@@ -80,14 +79,13 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-bottom: 1px solid #eee;
+    border-bottom: 1px solid var(--border);
     padding: 12px 16px;
     flex-shrink: 0;
   }
   .modal-header h3 {
     margin: 0;
     font-size: 1.2em;
-    color: #2c3e50;
   }
 
   .close-button {
@@ -113,15 +111,14 @@
   .detail-section h4 {
     margin-top: 0;
     margin-bottom: 8px;
-    color: #34495e;
-    border-left: 4px solid #3498db;
+    color: var(--muted-foreground);
+    border-left: 4px solid var(--primary);
     padding-left: 10px;
     font-size: 1em;
   }
   .detail-section p {
     margin: 0;
     line-height: 1.6;
-    color: #555;
     font-size: 0.95em;
   }
   .detail-section ul {
@@ -130,14 +127,14 @@
     margin: 0;
   }
   .detail-section li {
-    background: #f8f9fa;
+    background: var(--input);
     padding: 10px 12px;
     border-radius: 6px;
     margin-bottom: 8px;
     font-size: 0.9em;
   }
   .detail-section li strong {
-    color: #2980b9;
+    color: var(--primary);
     display: block;
     margin-bottom: 4px;
   }

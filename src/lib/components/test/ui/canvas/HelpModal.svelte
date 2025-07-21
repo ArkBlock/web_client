@@ -124,17 +124,16 @@
 
   .modal-header {
     padding: 24px 32px;
-    border-bottom: 1px solid #e0eafc;
+    border-bottom: 1px solid var(--border);
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background-color: #f4f9ff;
   }
 
   .modal-header h2 {
     margin: 0;
     font-size: 1.8rem;
-    color: #2f80ed;
+    color: var(--primary);
     font-weight: 700;
   }
 
@@ -144,7 +143,7 @@
     cursor: pointer;
     padding: 4px;
     line-height: 1;
-    color: #2f80ed;
+    color: var(--primary);
   }
 
   .modal-body {
@@ -161,24 +160,21 @@
   .help-content h3 {
     margin-top: 0;
     margin-bottom: 20px;
-    color: black;
     font-size: 2rem;
     font-weight: 600;
   }
 
   .help-content p {
     line-height: 1.8;
-    color: black;
     font-size: 1.4rem;
   }
 
   .modal-footer {
     padding: 20px 32px;
-    border-top: 1px solid #e0eafc;
+    border-top: 1px solid var(--border);
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background-color: #f4f9ff;
   }
 
   .page-indicator {
@@ -197,20 +193,20 @@
     align-items: center;
     gap: 8px;
     padding: 10px 20px;
-    border: 1px solid #2f80ed;
-    background-color: white;
+    border: 1px solid var(--primary);
     border-radius: 6px;
     cursor: pointer;
     transition:
       background-color 0.2s,
       color 0.2s;
     font-size: 1rem;
-    color: #2f80ed;
+    color: var(--primary);
     font-weight: 600;
   }
 
   .nav-button:hover:not(:disabled) {
-    background-color: #e6f0ff;
+    background-color: var(--primary);
+    color: white;
   }
 
   .nav-button:disabled {
