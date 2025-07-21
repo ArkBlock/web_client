@@ -287,8 +287,8 @@
         const pasted = safeCopiedBlocks.map((b) => ({
           ...b,
           id: oldToNewId[Number(b.id)],
-          x: clamp(b.x + dx, -2000, 2000),
-          y: clamp(b.y + dy, -2000, 2000)
+          x: b.x + dx, // unclamped
+          y: b.y + dy // unclamped
         }));
         const allConnections = get(connections);
         const copiedBlockIds = safeCopiedBlocks.map((b) => Number(b.id));
