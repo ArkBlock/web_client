@@ -1,11 +1,20 @@
 <script>
   // @ts-nocheck
-  import { createEventDispatcher } from "svelte";
+  import { createEventDispatcher, onMount, onDestroy } from "svelte";
   import { Lightbulb, Wand, CheckCheck } from "@lucide/svelte";
 
   export let blockInfo;
   export let x = 0; // x 좌표
   export let y = 0; // y 좌표
+  export let modalDivRef = null;
+  let modalDivEl;
+
+  onMount(() => {
+    if (modalDivRef) modalDivRef(modalDivEl);
+  });
+  onDestroy(() => {
+    if (modalDivRef) modalDivRef(null);
+  });
 
   const dispatch = createEventDispatcher();
 
@@ -18,7 +27,12 @@
   - modal-overlay를 제거하고, modal-popup이 최상위 요소가 됩니다.
   - style 속성을 통해 x, y 좌표를 동적으로 설정합니다.
 -->
-<div class="modal-popup bg-muted" style="left: {x}px; top: {y}px;" role="dialog">
+<div
+  class="modal-popup bg-muted"
+  style="left: {x}px; top: {y}px;"
+  role="dialog"
+  bind:this={modalDivEl}
+>
   <div class="modal-header">
     <h3>{blockInfo.title} 상세 설명</h3>
 

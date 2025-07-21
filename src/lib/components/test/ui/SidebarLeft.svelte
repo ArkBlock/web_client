@@ -2014,13 +2014,26 @@
     e.dataTransfer.setData("application/json", JSON.stringify(dragData));
     e.dataTransfer.effectAllowed = "copy";
   }
+
+  let modalRef;
+
+  function handleWindowClick(e) {
+    if (detailModalState.show && modalRef && !modalRef.contains(e.target)) {
+      closeDetailModal();
+    }
+  }
+
+  $: if (detailModalState.show) {
+    window.addEventListener("mousedown", handleWindowClick);
+  } else {
+    window.removeEventListener("mousedown", handleWindowClick);
+  }
 </script>
 
 <div
   role="presentation"
   class="sidebar bg-sidebar border-r-sidebar-border border-r-2"
   class:open={isPanelOpen}
-  on:mouseleave={closeDetailModal}
 >
   <div class="category-nav bg-sidebar border-r-sidebar-border border-r-2">
     {#each mainCategories as category (category.name)}
@@ -2136,6 +2149,7 @@
 
 {#if detailModalState.show}
   <BlockDetailModal
+    modalDivRef={(el) => (modalRef = el)}
     blockInfo={detailModalState.blockInfo}
     x={detailModalState.x}
     y={detailModalState.y}
