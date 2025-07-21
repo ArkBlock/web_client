@@ -16,7 +16,7 @@
   } from "@lucide/svelte";
   import NameInputModal from "./NameInputModal.svelte";
   import UploadProgressModal from "./UploadProgressModal.svelte";
-  import DeleteConfirmationModal from "./DeleteConfirmationModal.svelte";
+  import ConfirmationModal from "$lib/components/ConfirmationModal.svelte";
   import { uploadCustomDataset, deleteCustomDataset, getCustomDatasets } from "$lib/api/dataset";
   import { browser } from "$app/environment";
   import { getModels } from "$lib/api/model";
@@ -2160,12 +2160,12 @@
   }}
 />
 
-<DeleteConfirmationModal
-  open={deleteModalOpen}
+<ConfirmationModal
   title="데이터셋 삭제"
   message="정말 이 데이터셋을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다."
   on:confirm={confirmDelete}
   on:cancel={cancelDelete}
+  open={deleteModalOpen}
 />
 
 <style>

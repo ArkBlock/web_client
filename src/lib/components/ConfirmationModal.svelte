@@ -3,6 +3,7 @@
   import { createEventDispatcher, onMount } from "svelte";
   export let title = "정말 삭제하시겠습니까?";
   export let message = "이 작업은 되돌릴 수 없습니다.";
+  export let open = false;
 
   const dispatch = createEventDispatcher();
 
@@ -14,6 +15,11 @@
   onMount(() => {
     confirmBtn?.focus();
   });
+
+  // open이 true로 바뀔 때마다 예 버튼에 포커스
+  $: if (open && confirmBtn) {
+    setTimeout(() => confirmBtn && confirmBtn.focus(), 0);
+  }
 
   function handleConfirm() {
     if (isProcessing) return;
@@ -32,36 +38,38 @@
   }
 </script>
 
-<div class="modal-backdrop" role="presentation">
-  <div
-    class="modal-content bg-muted fixed-size"
-    role="dialog"
-    aria-modal="true"
-    tabindex="0"
-    on:keydown={handleKeydown}
-    on:click|stopPropagation
-  >
-    <button class="modal-x" aria-label="닫기" on:click={() => dispatch("cancel")}>×</button>
-    <div class="modal-body">
-      <div class="modal-title">{title}</div>
-      <div class="modal-message">{message}</div>
-    </div>
-    <div class="modal-footer">
-      <button
-        class="btn-confirm"
-        bind:this={confirmBtn}
-        on:click={handleConfirm}
-        disabled={isProcessing}>예</button
-      >
-      <button
-        class="btn-cancel"
-        bind:this={cancelBtn}
-        on:click={() => dispatch("cancel")}
-        disabled={isProcessing}>아니오</button
-      >
+{#if open}
+  <div class="modal-backdrop" role="presentation">
+    <div
+      class="modal-content bg-muted fixed-size"
+      role="dialog"
+      aria-modal="true"
+      tabindex="0"
+      on:keydown={handleKeydown}
+      on:click|stopPropagation
+    >
+      <button class="modal-x" aria-label="닫기" on:click={() => dispatch("cancel")}>×</button>
+      <div class="modal-body">
+        <div class="modal-title">{title}</div>
+        <div class="modal-message">{message}</div>
+      </div>
+      <div class="modal-footer">
+        <button
+          class="btn-confirm"
+          bind:this={confirmBtn}
+          on:click={handleConfirm}
+          disabled={isProcessing}>예</button
+        >
+        <button
+          class="btn-cancel"
+          bind:this={cancelBtn}
+          on:click={() => dispatch("cancel")}
+          disabled={isProcessing}>아니오</button
+        >
+      </div>
     </div>
   </div>
-</div>
+{/if}
 
 <style>
   .modal-backdrop {

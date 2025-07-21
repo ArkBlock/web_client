@@ -2195,14 +2195,13 @@
       on:close={() => (isEpochModalOpen = false)}
     />
   {/if}
-  {#if showConfirmClearModal}
-    <ConfirmationModal
-      title="모두 삭제하시겠습니까?"
-      message="캔버스 위의 모든 블록과 연결선이 영구적으로 삭제됩니다."
-      on:confirm={handleConfirmClear}
-      on:cancel={() => (showConfirmClearModal = false)}
-    />
-  {/if}
+  <ConfirmationModal
+    title="모두 삭제하시겠습니까?"
+    message="캔버스 위의 모든 블록과 연결선이 영구적으로 삭제됩니다."
+    open={showConfirmClearModal}
+    on:confirm={handleConfirmClear}
+    on:cancel={() => (showConfirmClearModal = false)}
+  />
 
   <!-- 저장 모달 -->
   {#if showSaveModal}

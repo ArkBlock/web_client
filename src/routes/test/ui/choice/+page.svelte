@@ -258,23 +258,21 @@
   />
 {/if}
 
-{#if showConfirmDeleteModal}
-  <ConfirmationModal
-    title="모든 프로젝트를 삭제하시겠습니까?"
-    message="모든 프로젝트가 영구적으로 삭제됩니다."
-    on:confirm={confirmDeleteAllProjects}
-    on:cancel={cancelDeleteAllProjects}
-  />
-{/if}
+<ConfirmationModal
+  title="모든 프로젝트를 삭제하시겠습니까?"
+  message="모든 프로젝트가 영구적으로 삭제됩니다."
+  open={showConfirmDeleteModal}
+  on:confirm={confirmDeleteAllProjects}
+  on:cancel={cancelDeleteAllProjects}
+/>
 
-{#if projectToDelete}
-  <ConfirmationModal
-    title="정말 삭제하시겠습니까?"
-    message="이 프로젝트가 영구적으로 삭제됩니다."
-    on:confirm={confirmDeleteProject}
-    on:cancel={cancelDeleteProject}
-  />
-{/if}
+<ConfirmationModal
+  title="정말 삭제하시겠습니까?"
+  message="이 프로젝트가 영구적으로 삭제됩니다."
+  open={!!projectToDelete}
+  on:confirm={confirmDeleteProject}
+  on:cancel={cancelDeleteProject}
+/>
 
 <style>
   .page-container {
