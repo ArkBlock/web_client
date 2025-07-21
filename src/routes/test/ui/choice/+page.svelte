@@ -25,6 +25,7 @@
   import ProjectInfoModal from "$lib/components/ProjectInfoModal.svelte";
   import { convertToServerFormat } from "$lib/utils/projectFormat.js";
   import ConfirmationModal from "$lib/components/ConfirmationModal.svelte";
+  import { Button } from "$lib/components/ui/button/index.js";
 
   // 새 프로젝트 생성 모달 표시 여부
   let showCreateModal = false;
@@ -146,13 +147,13 @@
   }
 </script>
 
-<div class="page-container">
+<div class="page-container bg-muted">
   <!-- 상단 헤더 -->
   <Header userEmail={data?.authUser?.email} userName={data?.authUser?.username} />
 
   <div class="main-layout">
     <!-- 좌측 사이드바 -->
-    <aside class="sidebar">
+    <aside class="sidebar bg-sidebar border-border border-r-2">
       <nav>
         <ul>
           <li>
@@ -189,9 +190,9 @@
       <div class="content-header">
         <Folder size={18} />
         <h2>내 프로젝트</h2>
-        <button type="button" class="delete-all-btn" on:click={handleDeleteAllProjects}
-          >프로젝트 전체삭제</button
-        >
+        <Button variant="destructive" class="ml-auto" onclick={handleDeleteAllProjects}>
+          프로젝트 전체삭제
+        </Button>
       </div>
 
       <div class="project-grid">
@@ -274,25 +275,11 @@
 {/if}
 
 <style>
-  :root {
-    --bg-light: #ffffff;
-    --bg-sider: #f7f8fc;
-    --header-bg: #2d3a5e;
-    --text-primary: #333333;
-    --text-secondary: #555555;
-    --text-light: #ffffff;
-    --border-color: #e0e0e0;
-    --accent-color: #4a67b2;
-    --font-family: "Pretendard", "Malgun Gothic", sans-serif;
-  }
   .page-container {
     display: flex;
     flex-direction: column;
     height: 100vh;
     width: 100vw;
-    background-color: var(--bg-light);
-    font-family: var(--font-family);
-    color: var(--text-primary);
   }
   .main-layout {
     display: flex;
@@ -302,8 +289,6 @@
   }
   .sidebar {
     width: 220px;
-    background-color: var(--bg-sider);
-    border-right: 1px solid var(--border-color);
     padding: 20px 0;
     flex-shrink: 0;
     height: calc(100vh - 60px); /* Header 높이를 제외한 높이 */
@@ -319,20 +304,15 @@
     align-items: center;
     gap: 12px;
     padding: 12px 24px;
-    color: var(--text-secondary);
     text-decoration: none;
     font-size: 15px;
     border-left: 3px solid transparent;
     transition: all 0.2s;
   }
-  .nav-item:hover {
-    background-color: #eef0f6;
-  }
 
   .nav-item.active {
-    background-color: #e8eefc;
-    border-left-color: var(--accent-color);
-    color: var(--accent-color);
+    background-color: var(--primary);
+    color: white;
     font-weight: 600;
   }
 
@@ -347,7 +327,7 @@
     gap: 8px;
     padding-bottom: 20px;
     margin-bottom: 20px;
-    border-bottom: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border);
   }
   .content-header h2 {
     font-size: 20px;
@@ -365,12 +345,11 @@
     align-items: center;
     justify-content: center;
     aspect-ratio: 1 / 1;
-    border: 1px solid var(--border-color);
+    border: 2px solid var(--border);
     border-radius: 8px;
-    background-color: var(--bg-light);
+    background-color: var(--accent);
     cursor: pointer;
     transition: all 0.2s;
-    color: var(--text-secondary);
     font-size: 15px;
     text-align: center;
     width: 100%;
@@ -437,20 +416,5 @@
   }
   .info-btn:hover {
     opacity: 1;
-  }
-  .delete-all-btn {
-    margin-left: auto;
-    background: #e74c3c;
-    color: #fff;
-    border: none;
-    border-radius: 10px;
-    padding: 6px 18px;
-    font-size: 15px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background 0.18s;
-  }
-  .delete-all-btn:hover {
-    background: #c0392b;
   }
 </style>
