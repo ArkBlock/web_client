@@ -1,4 +1,4 @@
-import { PUBLIC_APP_API_BASE } from "$env/static/public";
+import { APP_API_BASE } from "$lib/constants";
 
 export interface ProjectSimpleResponse {
   id: string;
@@ -10,7 +10,7 @@ export const getProjects = async (
   fetchFn: typeof fetch = fetch
 ): Promise<ProjectSimpleResponse[] | undefined> => {
   try {
-    const res = await fetchFn(`${PUBLIC_APP_API_BASE}/v1/projects`, { credentials: "include" });
+    const res = await fetchFn(`${APP_API_BASE}/v1/projects`, { credentials: "include" });
 
     if (!res.ok) {
       return undefined;

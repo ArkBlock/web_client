@@ -1,3 +1,8 @@
+import { browser } from "$app/environment";
+import { PUBLIC_APP_API_BASE } from "$env/static/public";
+
+export const APP_API_BASE = browser ? "/api" : PUBLIC_APP_API_BASE;
+
 // --- 레이어 블록 ---
 // [수정] 가장 긴 블록 이름("Max_pooling_2d")이 잘리지 않도록 너비 증가 (200 -> 250) [1]
 export const LAYER_BLOCK_CORE_WIDTH = 300;
