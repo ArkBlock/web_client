@@ -3,7 +3,6 @@
   import {
     FolderPlus,
     Database,
-    LayoutDashboard,
     Settings,
     MessageSquare,
     Folder,
@@ -166,22 +165,17 @@
             </a>
           </li>
           <li>
-            <a href="/test/ui/data" class="nav-item">
+            <a href="/test/ui" class="nav-item">
               <Database size={30} /><span>데이터</span>
             </a>
           </li>
           <li>
-            <a href="/test/ui/status" class="nav-item">
-              <LayoutDashboard size={30} /><span>현황</span>
-            </a>
-          </li>
-          <li>
-            <a href="/test/ui/settings" class="nav-item">
+            <a href="/test/ui" class="nav-item">
               <Settings size={30} /><span>설정</span>
             </a>
           </li>
           <li>
-            <a href="/test/ui/community" class="nav-item">
+            <a href="/test/ui" class="nav-item">
               <MessageSquare size={30} /><span>커뮤니티</span>
             </a>
           </li>
