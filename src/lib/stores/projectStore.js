@@ -3,6 +3,7 @@
 //@ts-nocheck
 
 import { writable } from "svelte/store";
+import { goto } from "$app/navigation";
 
 // 프로젝트 목록과 현재 프로젝트 상태
 export const projectList = writable([]);
@@ -18,6 +19,10 @@ export async function fetchProjectList() {
     const res = await fetch("/api/v1/projects", {
       credentials: "include"
     });
+    if (res.status === 401) {
+      goto("/test/ui/login");
+      return;
+    }
     if (!res.ok) throw new Error("프로젝트 목록 불러오기 실패");
     const list = await res.json();
     projectList.set(list);
@@ -36,6 +41,10 @@ export async function fetchProjectDetail(id) {
     const res = await fetch(`/api/v1/projects/${id}`, {
       credentials: "include"
     });
+    if (res.status === 401) {
+      goto("/test/ui/login");
+      return null;
+    }
     if (!res.ok) throw new Error("프로젝트 불러오기 실패");
     const data = await res.json();
     currentProject.set(data);
@@ -59,7 +68,10 @@ export async function createProject(projectData) {
       credentials: "include",
       body: JSON.stringify(projectData)
     });
-
+    if (res.status === 401) {
+      goto("/test/ui/login");
+      return null;
+    }
     if (!res.ok) {
       const errorData = await res.text();
       console.error("프로젝트 생성 실패:", res.status, errorData);
@@ -124,7 +136,10 @@ export async function updateProject(id, projectData) {
       credentials: "include",
       body: JSON.stringify(patchPayload)
     });
-
+    if (res.status === 401) {
+      goto("/test/ui/login");
+      return null;
+    }
     if (!res.ok) throw new Error("프로젝트 수정 실패");
 
     // 서버가 빈 응답(204 No Content 등)을 반환할 수 있으므로, 안전하게 처리
@@ -171,6 +186,10 @@ export async function deleteProject(id, skipRefresh = false) {
       method: "DELETE",
       credentials: "include"
     });
+    if (res.status === 401) {
+      goto("/test/ui/login");
+      return false;
+    }
     if (!res.ok) throw new Error("프로젝트 삭제 실패");
     if (!skipRefresh) await fetchProjectList();
     return true;
