@@ -38,6 +38,7 @@
   let showConfirmDeleteModal = false;
   // 단일 프로젝트 삭제 모달 상태
   let projectToDelete = null;
+  let isDeleting = false;
 
   // 서버에서 받아온 데이터 (로그인 정보 등)
   export let data;
@@ -106,13 +107,18 @@
   // 단일 프로젝트 삭제 모달에서 '예' 클릭 시
   async function confirmDeleteProject() {
     if (projectToDelete) {
-      await deleteProject(projectToDelete);
-      projectToDelete = null;
-      // 삭제 후 목록이 자동으로 갱신됨
+      isDeleting = true;
+      try {
+        await deleteProject(projectToDelete);
+      } finally {
+        isDeleting = false;
+        projectToDelete = null;
+      }
     }
   }
   // 단일 프로젝트 삭제 모달에서 '아니오' 클릭 시
   function cancelDeleteProject() {
+    isDeleting = false;
     projectToDelete = null;
   }
 
@@ -272,6 +278,7 @@
   open={!!projectToDelete}
   on:confirm={confirmDeleteProject}
   on:cancel={cancelDeleteProject}
+  isProcessing={isDeleting}
 />
 
 <style>

@@ -4,12 +4,12 @@
   export let title = "정말 삭제하시겠습니까?";
   export let message = "이 작업은 되돌릴 수 없습니다.";
   export let open = false;
+  export let isProcessing = false; // prop으로 받음
 
   const dispatch = createEventDispatcher();
 
   let confirmBtn;
   let cancelBtn;
-  let isProcessing = false;
 
   // 모달이 열리면 "예" 버튼에 포커스
   onMount(() => {
@@ -23,7 +23,6 @@
 
   function handleConfirm() {
     if (isProcessing) return;
-    isProcessing = true;
     dispatch("confirm");
   }
 
