@@ -2138,8 +2138,6 @@
     }
   }
 
-  let isPasting = false;
-
   $: isTrainingDisabled = (() => {
     // 블록이 없거나 연결선이 하나도 없으면 비활성화
     if ($blocks.length === 0 || $connections.length === 0) return true;
