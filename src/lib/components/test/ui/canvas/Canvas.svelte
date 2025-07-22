@@ -47,7 +47,7 @@
   import { Highlight, LineNumbers } from "svelte-highlight";
   import python from "svelte-highlight/languages/python";
   import CodeLineNumbers from "$lib/components/external/CodeLineNumbers.svelte";
-  import { mode, systemPrefersMode } from "mode-watcher";
+  import { mode } from "mode-watcher";
 
   import github from "svelte-highlight/styles/github";
   import githubDark from "svelte-highlight/styles/github-dark";
@@ -2191,7 +2191,7 @@
 </script>
 
 <svelte:head>
-  {#if mode ?? systemPrefersMode === "dark"}
+  {#if mode.current === "dark"}
     {@html githubDark}
   {:else}
     {@html github}
