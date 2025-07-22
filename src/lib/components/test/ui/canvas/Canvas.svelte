@@ -52,6 +52,8 @@
   import github from "svelte-highlight/styles/github";
   import githubDark from "svelte-highlight/styles/github-dark";
 
+  import { goto } from "$app/navigation";
+
   let isCodeView = false;
   let generatedCode = "";
   let connecting = null;
@@ -200,7 +202,8 @@
   const WS_URL = `/api/v1/ws/train`;
   const CODE_PYTHON_URL = `/api/v1/train/code`;
   const ERROR_PYTHON_URL = `/api/v1/train/error`;
-  const { projectId } = $page.params;
+  // 기존의 const { projectId } = $page.params; 이 줄을 삭제하세요!
+  $: projectId = $page?.url?.searchParams?.get("project");
 
   // 회원가입/로그인 관련 변수
   //authUser에는 id, email, username, created_at있음
@@ -369,10 +372,6 @@
   let keydownHandler = null;
 
   onMount(async () => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const projectId = urlParams.get("project");
-    const localProjectRaw = localStorage.getItem("temp.project");
-
     if (projectId) {
       try {
         const project = await fetchProjectDetail(projectId);
@@ -403,86 +402,43 @@
             project.data?.metadata?.description || project.description || "";
           copiedBlocks = []; // 프로젝트 불러오기 시 복사 버퍼 초기화
         } else {
-          console.log("프로젝트 데이터가 없습니다. 새 프로젝트로 시작합니다.");
-          copiedBlocks = []; // 새 프로젝트 시작 시 복사 버퍼 초기화
+          // 프로젝트 데이터가 없으면 새 프로젝트로 간주
+          currentProjectId = undefined;
+          currentProjectName = "";
+          currentProjectDescription = "";
+          blocks.set([]);
+          connections.set([]);
+          canvasView.set({ x: 0, y: 0, zoom: 1 });
+          getNextBlockId([]);
+          saveCanvasState("new_project");
+          copiedBlocks = [];
         }
       } catch (error) {
         console.error("프로젝트 로딩 오류:", error);
         alert("프로젝트를 불러오는 중 오류가 발생했습니다.");
-        copiedBlocks = []; // 오류 시에도 복사 버퍼 초기화
+        currentProjectId = undefined;
+        currentProjectName = "";
+        currentProjectDescription = "";
+        blocks.set([]);
+        connections.set([]);
+        canvasView.set({ x: 0, y: 0, zoom: 1 });
+        getNextBlockId([]);
+        saveCanvasState("new_project");
+        copiedBlocks = [];
       }
-    } else if (localProjectRaw) {
-      const localProject = JSON.parse(localProjectRaw);
-
-      const restoredBlocks = restoreBlocksFromServer(localProject);
-      const restoredConnections = restoreConnectionsFromServer(localProject);
-
-      blocks.set(restoredBlocks);
-      connections.set(restoredConnections);
-      canvasView.set({
-        x: localProject.metadata?.camera?.pos?.[0] ?? 0,
-        y: localProject.metadata?.camera?.pos?.[1] ?? 0,
-        zoom: localProject.metadata?.camera?.zoom ?? 1
-      });
-
-      getNextBlockId(restoredBlocks);
-      saveCanvasState("load_project");
-
-      currentProjectName = localProject.metadata?.name || "임시 저장";
-      currentProjectDescription =
-        localProject.metadata?.description || "임시 저장된 프로젝트입니다.";
-
-      copiedBlocks = [];
-
-      console.log("임시 저장된 프로젝트를 불러왔습니다.");
     } else {
+      // 완전 새 프로젝트
+      currentProjectId = undefined;
+      currentProjectName = "";
+      currentProjectDescription = "";
+      blocks.set([]);
+      connections.set([]);
+      canvasView.set({ x: 0, y: 0, zoom: 1 });
+      getNextBlockId([]);
+      saveCanvasState("new_project");
       copiedBlocks = [];
     }
-
-    // 주기적인 임시 저장 기능
-    setInterval(() => {
-      let blockList, connectionList, canvas;
-      blocks.subscribe((v) => (blockList = v))();
-      connections.subscribe((v) => (connectionList = v))();
-      canvasView.subscribe((v) => (canvas = v))();
-
-      const compile = {
-        optimizer: "adam",
-        loss: "sparse_categorical_crossentropy",
-        metrics: ["accuracy"]
-      };
-      const fit = {
-        epochs: trainingEpochs,
-        batch_size: trainingBatchSize
-      };
-
-      const projectData = convertToServerFormat(
-        blockList,
-        connectionList,
-        canvas,
-        "임시 저장",
-        "임시 저장 프로젝트입니다.",
-        compile,
-        fit
-      );
-
-      localStorage.setItem("temp.project", JSON.stringify(projectData));
-    }, 1000);
-
-    // --- 키다운 이벤트는 반드시 1번만 등록 ---
-    if (!keydownRegistered) {
-      keydownHandler = handleKeyDown;
-      window.addEventListener("keydown", keydownHandler);
-      keydownRegistered = true;
-    }
-
-    return () => {
-      if (keydownRegistered && keydownHandler) {
-        window.removeEventListener("keydown", keydownHandler);
-        keydownRegistered = false;
-        keydownHandler = null;
-      }
-    };
+    // 키다운 이벤트는 <svelte:window on:keydown={handleKeyDown}/>로만 처리
   });
 
   function handleBlockFocus(blockId) {
@@ -1972,6 +1928,8 @@
         currentProjectDescription = description;
         copiedBlocks = []; // 새 프로젝트 생성 시 복사 버퍼 초기화
         showToastMessage("저장되었습니다!", "success");
+        // ★ 저장 후 URL에 project=생성된ID 붙이기
+        goto(`?project=${created.id}`, { replaceState: true });
       } else {
         showToastMessage("저장에 실패했습니다.", "error");
       }
@@ -2502,6 +2460,8 @@
     {/if}
   </div>
 </div>
+
+<svelte:window on:keydown={handleKeyDown} />
 
 <style>
   .canvas-wrapper {
