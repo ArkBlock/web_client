@@ -444,7 +444,7 @@
       copiedBlocks = [];
 
       console.log("임시 저장된 프로젝트를 불러왔습니다.");
-    } else {
+    } else if (!project) {
       // 완전 새 프로젝트
       currentProjectId = undefined;
       currentProjectName = "";
