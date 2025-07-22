@@ -1,6 +1,6 @@
 <script>
   // @ts-nocheck
-  import { createEventDispatcher, onMount, onDestroy } from "svelte";
+  import { createEventDispatcher, onMount, onDestroy, afterUpdate } from "svelte";
   import { Lightbulb, Wand, CheckCheck } from "@lucide/svelte";
 
   export let blockInfo;
@@ -11,6 +11,10 @@
 
   onMount(() => {
     if (modalDivRef) modalDivRef(modalDivEl);
+    adjustModalPosition();
+  });
+  afterUpdate(() => {
+    adjustModalPosition();
   });
   onDestroy(() => {
     if (modalDivRef) modalDivRef(null);
@@ -20,6 +24,24 @@
 
   function closeModal() {
     dispatch("close");
+  }
+
+  function adjustModalPosition() {
+    if (!modalDivEl) return;
+    const rect = modalDivEl.getBoundingClientRect();
+    let newTop = y;
+    let newLeft = x;
+    // 세로(아래) 오버플로우 방지: max-height을 동적으로 조정
+    const availableHeight = window.innerHeight - newTop - 20;
+    modalDivEl.style.maxHeight = availableHeight + "px";
+    // 가로(오른쪽) 오버플로우 방지
+    if (rect.right > window.innerWidth) {
+      newLeft = Math.max(0, window.innerWidth - rect.width - 10);
+    }
+    // 가로(왼쪽) 오버플로우 방지
+    if (newLeft < 0) newLeft = 0;
+    modalDivEl.style.top = `${newTop}px`;
+    modalDivEl.style.left = `${newLeft}px`;
   }
 </script>
 
@@ -86,7 +108,7 @@
     z-index: 9999;
     display: flex;
     flex-direction: column;
-    max-height: 60vh;
+    /* max-height: 60vh;  <= 이 부분을 주석처리 */
   }
 
   .modal-header {

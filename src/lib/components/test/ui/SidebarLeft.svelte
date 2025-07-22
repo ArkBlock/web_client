@@ -1811,7 +1811,7 @@
 
     // 모달 크기 (고정값)
     const modalWidth = 350;
-    const modalHeight = 350; // 높이를 더 크게 설정
+    const modalHeight = 400; // 실제 최대 높이로 여유있게
 
     // 화면 크기
     const screenWidth = window.innerWidth;
@@ -1826,10 +1826,9 @@
       x = rect.left - modalWidth - 10;
     }
 
-    // 아래로 넘어가는 경우 위에 표시 (더 큰 여백 확보)
-    if (y + modalHeight > screenHeight - 150) {
-      // 하단 여백 150px 확보
-      y = rect.bottom - modalHeight;
+    // 아래로 넘어가는 경우 위에 표시
+    if (y + modalHeight > screenHeight - 20) {
+      y = screenHeight - modalHeight - 20;
     }
 
     // 위로도 넘어가는 경우 최소값으로 조정
@@ -1845,16 +1844,6 @@
     // 사이드바가 열려있을 때 사이드바 영역을 피해서 표시
     if (isPanelOpen && x < 400) {
       x = 420; // 사이드바 너비 + 여백
-    }
-
-    // 최종적으로 화면 밖으로 나가지 않도록 한 번 더 체크
-    if (y + modalHeight > screenHeight - 50) {
-      y = screenHeight - modalHeight - 50;
-    }
-
-    // 블록이 화면 하단에 가까우면 모달을 위쪽에 표시
-    if (rect.bottom > screenHeight * 0.7) {
-      y = rect.top - modalHeight - 10;
     }
 
     detailModalState = {
