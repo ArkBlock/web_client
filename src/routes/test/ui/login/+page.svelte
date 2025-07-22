@@ -414,9 +414,9 @@
                 disabled={loading}
               >
                 {#if showPassword}
-                  <EyeOff size={16} />
-                {:else}
                   <Eye size={16} />
+                {:else}
+                  <EyeOff size={16} />
                 {/if}
               </button>
             </div>

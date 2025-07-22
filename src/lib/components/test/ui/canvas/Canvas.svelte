@@ -30,7 +30,8 @@
     RefreshCw,
     Copy,
     Download,
-    Cog
+    Cog,
+    AlertCircle
   } from "@lucide/svelte";
   import {
     fetchProjectDetail,
@@ -2147,6 +2148,25 @@
   }
 
   let isPasting = false;
+
+  $: isTrainingDisabled = (() => {
+    // 블록이 없거나 연결선이 하나도 없으면 비활성화
+    if ($blocks.length === 0 || $connections.length === 0) return true;
+    if (
+      errorConfiguration?.type === "input_output_count" ||
+      errorBlockIds.size > 0 ||
+      errorMessages.length > 0
+    )
+      return true;
+    const orderResult = getTopologicalOrder();
+    if (orderResult.error) return true;
+    if (orderResult.sortedBlocks && orderResult.sortedBlocks.length < 2) return true;
+    return false;
+  })();
+
+  let showTrainingDisabledIcon = false;
+  let showTrainingDisabledText = false;
+  let trainingDisabledTextTimeout;
 </script>
 
 <svelte:head>
@@ -2373,9 +2393,32 @@
           </div>
         {/if}
 
-        <button class="training-button bg-primary" on:click={startTraining} disabled={isTraining}>
-          학습하기
-        </button>
+        <div class="training-btn-wrapper">
+          <button
+            class="training-button bg-primary"
+            on:click={startTraining}
+            disabled={isTraining || isTrainingDisabled}
+            class:disabled-btn={isTrainingDisabled}
+          >
+            학습하기
+          </button>
+          {#if isTrainingDisabled && errorBlockIds.size === 0}
+            <!--tabindex="0"-->
+            <span
+              role="presentation"
+              class="training-alert-icon-left"
+              on:mouseenter={() => (showTrainingDisabledText = true)}
+              on:mouseleave={() => (showTrainingDisabledText = false)}
+            >
+              <AlertCircle size={28} color="white" />
+              {#if showTrainingDisabledText}
+                <div class="training-disabled-tooltip">
+                  블록 구성이 완료되지 않았습니다.<br />블록을 추가하여 연결해 주세요.
+                </div>
+              {/if}
+            </span>
+          {/if}
+        </div>
       </div>
     </div>
 
@@ -2608,14 +2651,16 @@
   }
   .bottom-right-controls {
     position: absolute;
-    bottom: 20px;
-    right: 20px;
+    right: 15px;
+    top: 85%;
     z-index: 1000;
     display: flex;
     align-items: center;
     gap: 15px;
   }
   .training-button {
+    position: relative;
+    bottom: -55px;
     padding: 12px 24px;
     border: none;
     border-radius: 1rem;
@@ -2822,6 +2867,7 @@
 
   .error-container {
     position: relative;
+    bottom: -55px;
   }
 
   .error-tooltip {
@@ -2918,6 +2964,66 @@
     to {
       opacity: 1;
       transform: translateY(0);
+    }
+  }
+
+  .training-button.disabled-btn,
+  .training-button:disabled {
+    opacity: 0.5;
+    filter: grayscale(1);
+    cursor: not-allowed !important;
+    position: relative;
+  }
+
+  .training-btn-wrapper {
+    position: relative;
+    display: inline-block;
+  }
+  .training-alert-icon-left {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    top: -52px;
+    cursor: pointer;
+    background: orange;
+    border-radius: 50%;
+    padding: 2px;
+    border: 2px solid orange;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+  }
+  .training-alert-icon-left:active {
+    box-shadow: 0 4px 16px rgba(255, 140, 0, 0.18);
+  }
+  .training-disabled-tooltip {
+    position: absolute;
+    left: 50%;
+    top: -120px;
+    width: 200px;
+    transform: translate(-50%);
+    color: orange;
+    font-size: 16px;
+    font-weight: 600;
+    padding: 8px 18px;
+    border-radius: 8px;
+    white-space: normal;
+    overflow-wrap: break-word;
+    text-align: center;
+    z-index: 10;
+    border: 1.5px solid orange;
+    pointer-events: none;
+    animation: fadeIn 0.2s;
+  }
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translate(-50%, -10px);
+    }
+    to {
+      opacity: 1;
+      transform: translate(-50%, 0);
     }
   }
 </style>
