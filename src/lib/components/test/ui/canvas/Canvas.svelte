@@ -4,15 +4,15 @@
   import { onMount, onDestroy } from "svelte";
   import { browser } from "$app/environment";
   import { get, writable } from "svelte/store";
-  import ResultModal from "./ResultModal.svelte";
+  import ResultModal from "$lib/components/test/ui/modals/ResultModal.svelte";
   import Block from "./Block.svelte";
   import ConnectionLine from "./ConnectionLine.svelte";
-  import HelpModal from "./HelpModal.svelte";
-  import EpochControlModal from "./EpochControlModal.svelte";
-  import ConfirmationModal from "$lib/components/ConfirmationModal.svelte";
-  import SaveProjectModal from "$lib/components/SaveProjectModal.svelte";
-  import Toast from "$lib/components/test/ui/Toast.svelte";
-  import RuntimeErrorModal from "./RuntimeErrorModal.svelte";
+  import HelpModal from "$lib/components/test/ui/modals/HelpModal.svelte";
+  import EpochControlModal from "../modals/EpochControlModal.svelte";
+  import ConfirmationModal from "$lib/components/test/ui/modals/ConfirmationModal.svelte";
+  import SaveProjectModal from "$lib/components/test/ui/modals/SaveProjectModal.svelte";
+  import Toast from "$lib/components/test/ui/canvas/Toast.svelte";
+  import RuntimeErrorModal from "$lib/components/test/ui/modals/RuntimeErrorModal.svelte";
   import {
     AlertTriangle,
     HelpCircle,

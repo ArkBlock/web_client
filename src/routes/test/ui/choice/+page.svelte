@@ -10,12 +10,12 @@
     Info,
     LucideTrash2
   } from "@lucide/svelte";
-  import NewProjectModal from "$lib/components/NEWProjectModal.svelte";
-  import Header from "$lib/components/Header.svelte";
+  import NEWProjectModal from "$lib/components/test/ui/modals/NEWProjectModal.svelte";
+  import Header from "$lib/components/test/ui/canvas/Header.svelte";
   import { goto, invalidate } from "$app/navigation";
-  import ProjectInfoModal from "$lib/components/ProjectInfoModal.svelte";
+  import ProjectInfoModal from "$lib/components/test/ui/modals/ProjectInfoModal.svelte";
   import { convertToServerFormat } from "$lib/utils/projectFormat.js";
-  import ConfirmationModal from "$lib/components/ConfirmationModal.svelte";
+  import ConfirmationModal from "$lib/components/test/ui/modals/ConfirmationModal.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import {
     createProject,
@@ -246,7 +246,7 @@
 </div>
 
 {#if showCreateModal}
-  <NewProjectModal on:close={() => (showCreateModal = false)} on:create={handleProjectCreate} />
+  <NEWProjectModal on:close={() => (showCreateModal = false)} on:create={handleProjectCreate} />
 {/if}
 
 {#if infoModalOpen}
