@@ -4,11 +4,21 @@ export interface ProjectSimpleResponse {
   description: string;
 }
 
+export interface ProjectResponse {
+  id: string;
+  data: unknown;
+  created_at: string;
+  updated_at: string;
+}
+
 export const getProjects = async (
   fetchFn: typeof fetch = fetch
 ): Promise<ProjectSimpleResponse[] | undefined> => {
   try {
-    const res = await fetchFn(`/api/v1/projects`, { credentials: "include" });
+    const res = await fetchFn(`/api/v1/projects`, {
+      credentials: "include",
+      headers: { "Content-Type": "application/json" }
+    });
 
     if (!res.ok) {
       return undefined;
@@ -17,8 +27,120 @@ export const getProjects = async (
     const data: ProjectSimpleResponse[] = await res.json();
 
     return data;
-  } catch (err) {
+  } catch (err: unknown) {
     console.error("Cannot get projects.", err);
     return undefined;
   }
+};
+
+export const getProject = async (
+  id: string,
+  fetchFn: typeof fetch = fetch
+): Promise<ProjectResponse | undefined> => {
+  try {
+    const res = await fetchFn(`/api/v1/projects/${id}`, {
+      credentials: "include",
+      headers: { "Content-Type": "application/json" }
+    });
+
+    if (!res.ok) {
+      return undefined;
+    }
+
+    const data: ProjectResponse = await res.json();
+
+    return data;
+  } catch (err) {
+    console.error(`Cannot get project with the ID "${id}".`, err);
+    return undefined;
+  }
+};
+
+export const createProject = async (
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  project: any
+): Promise<string | undefined> => {
+  try {
+    const res = await fetch(`/api/v1/projects`, {
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      method: "POST",
+      body: JSON.stringify(project)
+    });
+
+    if (res.status !== 201) {
+      return undefined;
+    }
+
+    const data = res.headers.get("Location")?.split("/").pop();
+
+    return data;
+  } catch (err: unknown) {
+    console.error("Cannot create the project.", err);
+    return undefined;
+  }
+};
+
+// 프로젝트 수정
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const updateProject = async (id: string, projectData: any) => {
+  try {
+    // 서버가 기대하는 필드만 추출
+    const patchPayload = {
+      name: projectData.name ?? projectData.metadata?.name,
+      description: projectData.description ?? projectData.metadata?.description,
+      data: projectData.version
+        ? {
+            version: projectData.version,
+            inputs: projectData.inputs,
+            layers: projectData.layers,
+            compile: projectData.compile,
+            fit: projectData.fit,
+            metadata: projectData.metadata
+          }
+        : undefined
+    };
+
+    const res = await fetch(`/api/v1/projects/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify(patchPayload)
+    });
+
+    if (!res.ok) throw new Error("프로젝트 수정 실패");
+
+    // 서버가 빈 응답(204 No Content 등)을 반환할 수 있으므로, 안전하게 처리
+    let updated = null;
+    const text = await res.text();
+    if (text && text.trim().length > 0) {
+      updated = JSON.parse(text);
+    }
+
+    return updated;
+  } catch (err: unknown) {
+    console.error("Cannot update the project.", err);
+    return null;
+  }
+};
+
+export const deleteProject = async (id: string): Promise<boolean> => {
+  try {
+    const res = await fetch(`/api/v1/projects/${id}`, {
+      method: "DELETE",
+      credentials: "include"
+    });
+
+    if (!res.ok) throw new Error("프로젝트 삭제 실패");
+
+    return true;
+  } catch (err: unknown) {
+    console.error(`Cannot delete the project with the ID ${id}.`, err);
+    return false;
+  }
+};
+
+export const deleteAllProjects = async (): Promise<boolean> => {
+  // TODO: API 추가되면 그때 추가할 예정입니다.
+  throw new Error("구현 예정");
 };

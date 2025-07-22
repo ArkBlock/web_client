@@ -178,7 +178,9 @@ export const deleteCustomDataset = async (id: string) => {
 
     if (!res.ok) {
       if (res.status === 404) {
+        // 없는 데이터 삭제 시도 시 404 를 반환하기떄문에
         // 404면 이미 없는 것이므로 성공으로 간주
+        //콘솔에 에러떠도 무시하세요 ~
         return;
       }
       let errorMessage = `The delete response status code is ${res.status}.`;

@@ -2,11 +2,12 @@
   // @ts-nocheck
   import { createEventDispatcher } from "svelte";
   import { onMount } from "svelte";
-  import { blocks } from "$lib/stores/test/ui/blocks.js";
-  import { selectedBlocks } from "$lib/stores/test/ui/selectedBlocks.js";
-  import { connections } from "$lib/stores/test/ui/connections.js";
   import DeleteButton from "./DeleteButton.svelte";
   import { Settings } from "@lucide/svelte";
+
+  export let blocks;
+  export let connections;
+  export let selectedBlocks;
 
   export let block;
   export let selected = false;

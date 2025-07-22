@@ -3,21 +3,16 @@
   /* eslint-disable */
   import { onMount, onDestroy } from "svelte";
   import { browser } from "$app/environment";
-  import { get } from "svelte/store";
-  import { page } from "$app/stores";
-  import ResultModal from "./ResultModal.svelte";
+  import { get, writable } from "svelte/store";
+  import ResultModal from "$lib/components/test/ui/modals/ResultModal.svelte";
   import Block from "./Block.svelte";
   import ConnectionLine from "./ConnectionLine.svelte";
-  import HelpModal from "./HelpModal.svelte";
-  import { blocks } from "$lib/stores/test/ui/blocks.js";
-  import { canvasView } from "$lib/stores/test/ui/canvasView.js";
-  import { connections } from "$lib/stores/test/ui/connections.js";
-  import { selectedBlocks } from "$lib/stores/test/ui/selectedBlocks.js";
-  import EpochControlModal from "./EpochControlModal.svelte";
-  import ConfirmationModal from "$lib/components/ConfirmationModal.svelte";
-  import SaveProjectModal from "$lib/components/SaveProjectModal.svelte";
-  import Toast from "$lib/components/test/ui/Toast.svelte";
-  import RuntimeErrorModal from "./RuntimeErrorModal.svelte";
+  import HelpModal from "$lib/components/test/ui/modals/HelpModal.svelte";
+  import EpochControlModal from "../modals/EpochControlModal.svelte";
+  import ConfirmationModal from "$lib/components/test/ui/modals/ConfirmationModal.svelte";
+  import SaveProjectModal from "$lib/components/test/ui/modals/SaveProjectModal.svelte";
+  import Toast from "$lib/components/test/ui/canvas/Toast.svelte";
+  import RuntimeErrorModal from "$lib/components/test/ui/modals/RuntimeErrorModal.svelte";
   import {
     AlertTriangle,
     HelpCircle,
@@ -34,12 +29,6 @@
     AlertCircle
   } from "@lucide/svelte";
   import {
-    fetchProjectDetail,
-    createProject,
-    updateProject,
-    deleteProject
-  } from "$lib/stores/projectStore.js";
-  import {
     convertToServerFormat,
     restoreBlocksFromServer,
     restoreConnectionsFromServer,
@@ -49,11 +38,27 @@
   import python from "svelte-highlight/languages/python";
   import CodeLineNumbers from "$lib/components/external/CodeLineNumbers.svelte";
   import { mode } from "mode-watcher";
+  import { createProject, deleteProject, updateProject } from "$lib/api/project.js";
 
   import github from "svelte-highlight/styles/github";
   import githubDark from "svelte-highlight/styles/github-dark";
-
   import { goto } from "$app/navigation";
+
+  export let blocks = writable([]);
+  export const canvasView = writable({
+    x: 0,
+    y: 0,
+    zoom: 1
+  });
+  /**
+   * { id: 'conn-123', from: 'block-id-1', to: 'block-id-2' } 형태의 객체 배열
+   */
+  export const connections = writable([]);
+  /**
+   * Set 객체를 저장하는 writable 스토어 (블록 ID들의 집합)
+   * Set을 사용하여 중복을 방지하고 빠르게 블록 ID를 찾을 수 있습니다.
+   */
+  export const selectedBlocks = writable(new Set());
 
   let isCodeView = false;
   let generatedCode = "";
@@ -117,6 +122,7 @@
   // 실행 취소/다시 실행을 위한 히스토리 관리
   let history = [];
   let historyIndex = -1;
+
   const MAX_HISTORY = 50; // 최대 히스토리 개수
 
   // 캔버스 상태를 저장하는 함수
@@ -203,12 +209,17 @@
   const WS_URL = `/api/v1/ws/train`;
   const CODE_PYTHON_URL = `/api/v1/train/code`;
   const ERROR_PYTHON_URL = `/api/v1/train/error`;
-  // 기존의 const { projectId } = $page.params; 이 줄을 삭제하세요!
-  $: projectId = $page?.url?.searchParams?.get("project");
 
   // 회원가입/로그인 관련 변수
   //authUser에는 id, email, username, created_at있음
   export let authUser;
+
+  /** @type {ProjectResponse | undefined} */
+  export let project = null;
+  /** @type {string | null} */
+  export let projectId = null;
+
+  let isPasting = false;
 
   // 캔버스에 마우스 이동 이벤트 연결 필요!
   function handleCanvasMouseMoveForPaste(e) {
@@ -372,62 +383,69 @@
   let keydownRegistered = false;
   let keydownHandler = null;
 
-  onMount(async () => {
-    if (projectId) {
-      try {
-        const project = await fetchProjectDetail(projectId);
-        if (project && project.data) {
-          // 프로젝트 데이터가 있으면 복원
-          const restoredBlocks = restoreBlocksFromServer(project.data);
-          const restoredConnections = restoreConnectionsFromServer(project.data);
+  try {
+    if (project && project.data) {
+      // 프로젝트 데이터가 있으면 복원
+      const restoredBlocks = restoreBlocksFromServer(project.data);
+      const restoredConnections = restoreConnectionsFromServer(project.data);
 
-          blocks.set(restoredBlocks);
-          connections.set(restoredConnections);
-          canvasView.set({
-            x: project.data.metadata?.camera?.pos?.[0] ?? 0,
-            y: project.data.metadata?.camera?.pos?.[1] ?? 0,
-            zoom: project.data.metadata?.camera?.zoom ?? 1
-          });
+      blocks.set(restoredBlocks);
+      connections.set(restoredConnections);
+      canvasView.set({
+        x: project.data.metadata?.camera?.pos?.[0] ?? 0,
+        y: project.data.metadata?.camera?.pos?.[1] ?? 0,
+        zoom: project.data.metadata?.camera?.zoom ?? 1
+      });
 
-          // getNextBlockId 동기화 - 로드된 블록들로 업데이트
-          getNextBlockId(restoredBlocks);
+      // getNextBlockId 동기화 - 로드된 블록들로 업데이트
+      getNextBlockId(restoredBlocks);
 
-          // 초기 상태를 히스토리에 저장
-          saveCanvasState("load_project");
+      // 초기 상태를 히스토리에 저장
+      saveCanvasState("load_project");
 
-          // 현재 프로젝트 ID 저장
-          currentProjectId = projectId;
-          // 프로젝트 정보 저장 (토스트 알림용)
-          currentProjectName = project.data?.metadata?.name || project.name || "프로젝트";
-          currentProjectDescription =
-            project.data?.metadata?.description || project.description || "";
-          copiedBlocks = []; // 프로젝트 불러오기 시 복사 버퍼 초기화
-        } else {
-          // 프로젝트 데이터가 없으면 새 프로젝트로 간주
-          currentProjectId = undefined;
-          currentProjectName = "";
-          currentProjectDescription = "";
-          blocks.set([]);
-          connections.set([]);
-          canvasView.set({ x: 0, y: 0, zoom: 1 });
-          getNextBlockId([]);
-          saveCanvasState("new_project");
-          copiedBlocks = [];
-        }
-      } catch (error) {
-        console.error("프로젝트 로딩 오류:", error);
-        alert("프로젝트를 불러오는 중 오류가 발생했습니다.");
-        currentProjectId = undefined;
-        currentProjectName = "";
-        currentProjectDescription = "";
-        blocks.set([]);
-        connections.set([]);
-        canvasView.set({ x: 0, y: 0, zoom: 1 });
-        getNextBlockId([]);
-        saveCanvasState("new_project");
-        copiedBlocks = [];
-      }
+      // 현재 프로젝트 ID 저장
+      currentProjectId = projectId;
+      // 프로젝트 정보 저장 (토스트 알림용)
+      currentProjectName = project.data?.metadata?.name || project.name || "프로젝트";
+      currentProjectDescription = project.data?.metadata?.description || project.description || "";
+      copiedBlocks = []; // 프로젝트 불러오기 시 복사 버퍼 초기화
     } else {
+      copiedBlocks = []; // 새 프로젝트 시작 시 복사 버퍼 초기화
+    }
+  } catch (error) {
+    console.error("프로젝트 로딩 오류:", error);
+    showToastMessage("프로젝트를 불러오는 중 오류가 발생했습니다.", "error");
+    copiedBlocks = []; // 오류 시에도 복사 버퍼 초기화
+  }
+
+  onMount(async () => {
+    const localProjectRaw = localStorage.getItem("temp.project");
+
+    if (!project && localProjectRaw) {
+      const localProject = JSON.parse(localProjectRaw);
+
+      const restoredBlocks = restoreBlocksFromServer(localProject);
+      const restoredConnections = restoreConnectionsFromServer(localProject);
+
+      blocks.set(restoredBlocks);
+      connections.set(restoredConnections);
+      canvasView.set({
+        x: localProject.metadata?.camera?.pos?.[0] ?? 0,
+        y: localProject.metadata?.camera?.pos?.[1] ?? 0,
+        zoom: localProject.metadata?.camera?.zoom ?? 1
+      });
+
+      getNextBlockId(restoredBlocks);
+      saveCanvasState("load_project");
+
+      currentProjectName = localProject.metadata?.name || "임시 저장";
+      currentProjectDescription =
+        localProject.metadata?.description || "임시 저장된 프로젝트입니다.";
+
+      copiedBlocks = [];
+
+      console.log("임시 저장된 프로젝트를 불러왔습니다.");
+    } else if (!project) {
       // 완전 새 프로젝트
       currentProjectId = undefined;
       currentProjectName = "";
@@ -1923,14 +1941,14 @@
     if (!currentProjectId) {
       // 신규 프로젝트 생성
       const created = await createProject(projectData);
-      if (created && created.id) {
-        currentProjectId = created.id;
+      if (created) {
+        currentProjectId = created;
         currentProjectName = name;
         currentProjectDescription = description;
         copiedBlocks = []; // 새 프로젝트 생성 시 복사 버퍼 초기화
         showToastMessage("저장되었습니다!", "success");
-        // ★ 저장 후 URL에 project=생성된ID 붙이기
-        goto(`?project=${created.id}`, { replaceState: true });
+
+        goto(`?project=${currentProjectId}`, { invalidateAll: true });
       } else {
         showToastMessage("저장에 실패했습니다.", "error");
       }
@@ -1994,45 +2012,18 @@
       showToastMessage("프로젝트 저장에 실패했습니다.", "error");
     }
   }
-  // 프로젝트 불러오기(선택)
-  async function loadProject(id) {
-    const project = await fetchProjectDetail(id);
-    if (project && project.data) {
-      console.log("서버에서 받은 프로젝트 데이터:", project.data);
 
-      const restoredBlocks = restoreBlocksFromServer(project.data);
-      const restoredConnections = restoreConnectionsFromServer(project.data);
-
-      console.log("복원된 블록 데이터:", restoredBlocks);
-      console.log("복원된 연결 데이터:", restoredConnections);
-
-      blocks.set(restoredBlocks);
-      connections.set(restoredConnections);
-      canvasView.set({
-        x: project.data.metadata?.camera?.pos?.[0] ?? 0,
-        y: project.data.metadata?.camera?.pos?.[1] ?? 0,
-        zoom: project.data.metadata?.camera?.zoom ?? 1
-      });
-
-      // getNextBlockId 동기화 - 로드된 블록들로 업데이트
-      getNextBlockId(restoredBlocks);
-
-      // 초기 상태를 히스토리에 저장
-      saveCanvasState("load_project");
-
-      currentProjectId = id;
-      // 프로젝트 정보 저장 (토스트 알림용)
-      currentProjectName = project.data?.metadata?.name || project.name || "프로젝트";
-      currentProjectDescription = project.data?.metadata?.description || project.description || "";
-    }
-  }
   // 프로젝트 삭제
   async function handleDeleteProject(id) {
     if (!confirm("정말 삭제하시겠습니까?")) return;
+
     await deleteProject(id);
+
     if (currentProjectId === id) currentProjectId = null;
-    alert("삭제되었습니다!");
+
+    showToastMessage("삭제되었습니다!", "success");
   }
+
   // 프로젝트 목록 불러오기(처음 진입 시)
 
   // --- 1. Helper: Map blockId to block info for error display ---
@@ -2140,7 +2131,7 @@
 
   $: {
     // blocks, connections이 바뀔 때마다 입출력 개수 체크 → 구성 변경 체크 → 차원 에러 체크 순서로 실행
-    if ($blocks && $connections) {
+    if (browser && $blocks && $connections) {
       checkInputOutputCount(); // 1. 입출력 개수 체크
       debounceCheckConfigChange(); // 2. 구성 변경 체크(빠름)
       debounceCheckDimensionErrors(); // 3. 차원 에러 체크(느림, 조건부)
@@ -2260,6 +2251,7 @@
           <svg class="connection-svg">
             {#each $connections as conn (conn.id)}
               <ConnectionLine
+                {blocks}
                 {conn}
                 on:deleteConnection={(e) => {
                   connections.update((list) => list.filter((c) => c.id !== e.detail.id));
@@ -2283,6 +2275,9 @@
           {#each $blocks as block (block.id)}
             <Block
               {block}
+              {blocks}
+              {connections}
+              {selectedBlocks}
               selected={$selectedBlocks.has(block.id)}
               hasError={errorBlockIds.has(block.id)}
               on:startConnection={handleStartConnection}

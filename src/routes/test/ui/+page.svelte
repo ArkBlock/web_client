@@ -1,7 +1,7 @@
 <script lang="ts">
   // 메인페이지 (블럭 편집기)
-  import Header from "$lib/components/Header.svelte";
-  import SidebarLeft from "$lib/components/test/ui/SidebarLeft.svelte";
+  import Header from "$lib/components/test/ui/canvas/Header.svelte";
+  import SidebarLeft from "$lib/components/test/ui/canvas/SidebarLeft.svelte";
   import Canvas from "$lib/components/test/ui/canvas/Canvas.svelte";
   import type { PageProps } from "./$types";
 
@@ -15,6 +15,6 @@
   <SidebarLeft isLoggedIn={!!data.authUser} sidebarOpen={data.editorSidebarOpen} />
 
   <div style="flex:1; position:relative;">
-    <Canvas authUser={data.authUser} />
+    <Canvas authUser={data.authUser} project={data.project} projectId={data.projectId} />
   </div>
 </div>

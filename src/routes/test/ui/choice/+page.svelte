@@ -3,7 +3,6 @@
   import {
     FolderPlus,
     Database,
-    LayoutDashboard,
     Settings,
     MessageSquare,
     Folder,
@@ -11,39 +10,36 @@
     Info,
     LucideTrash2
   } from "@lucide/svelte";
-  import NewProjectModal from "$lib/components/NEWProjectModal.svelte";
-  import Header from "$lib/components/Header.svelte";
+  import NEWProjectModal from "$lib/components/test/ui/modals/NEWProjectModal.svelte";
+  import Header from "$lib/components/test/ui/canvas/Header.svelte";
+  import { goto, invalidate } from "$app/navigation";
+  import ProjectInfoModal from "$lib/components/test/ui/modals/ProjectInfoModal.svelte";
+  import { convertToServerFormat } from "$lib/utils/projectFormat.js";
+  import ConfirmationModal from "$lib/components/test/ui/modals/ConfirmationModal.svelte";
+  import { Button } from "$lib/components/ui/button/index.js";
   import {
-    projectList,
-    projectLoading,
     createProject,
     deleteProject,
-    updateProject,
-    deleteAllProjects
-  } from "$lib/stores/projectStore.js";
-  import { goto } from "$app/navigation";
-  import ProjectInfoModal from "$lib/components/ProjectInfoModal.svelte";
-  import { convertToServerFormat } from "$lib/utils/projectFormat.js";
-  import ConfirmationModal from "$lib/components/ConfirmationModal.svelte";
-  import { Button } from "$lib/components/ui/button/index.js";
+    deleteAllProjects,
+    updateProject
+  } from "$lib/api/project.js";
+  import { flip } from "svelte/animate";
 
   // 새 프로젝트 생성 모달 표시 여부
-  let showCreateModal = false;
+  let showCreateModal = $state(false);
   // 프로젝트 정보 모달 표시 여부
-  let infoModalOpen = false;
+  let infoModalOpen = $state(false);
   // 정보 모달에 표시할 프로젝트 정보
-  let infoProject = null;
+  let infoProject = $state(null);
   // 전체 삭제 확인 모달 표시 여부
-  let showConfirmDeleteModal = false;
+  let showConfirmDeleteModal = $state(false);
   // 단일 프로젝트 삭제 모달 상태
-  let projectToDelete = null;
-  let isDeleting = false;
+  let projectToDelete = $state(null);
+  let isDeleting = $state(false);
 
   // 서버에서 받아온 데이터 (로그인 정보 등)
-  export let data;
-
-  projectList.set(data.projects);
-  projectLoading.set(false);
+  let { data } = $props();
+  let projects = $derived(data.projects);
 
   // 새 프로젝트 생성 이벤트 핸들러
   // 사용자가 새 프로젝트를 만들 때 호출된다
@@ -78,9 +74,9 @@
       // 서버에 새 프로젝트 생성 요청
       const created = await createProject(projectData);
       showCreateModal = false;
-      if (created && created.id) {
+      if (created) {
         // 생성된 프로젝트로 이동
-        goto(`/test/ui?project=${created.id}`);
+        goto(`/test/ui?project=${created}`);
       } else {
         alert("프로젝트 생성에 실패했습니다. 다시 시도해주세요.");
       }
@@ -101,18 +97,22 @@
     event.stopPropagation(); // 카드 클릭 이벤트가 중첩되지 않도록 막음
     projectToDelete = projectId;
   }
+
   // 단일 프로젝트 삭제 모달에서 '예' 클릭 시
   async function confirmDeleteProject() {
     if (projectToDelete) {
       isDeleting = true;
       try {
         await deleteProject(projectToDelete);
+
+        invalidate("app:projectList");
       } finally {
         isDeleting = false;
         projectToDelete = null;
       }
     }
   }
+
   // 단일 프로젝트 삭제 모달에서 '아니오' 클릭 시
   function cancelDeleteProject() {
     isDeleting = false;
@@ -128,6 +128,8 @@
       await updateProject(infoProject.id, { name, description });
       infoModalOpen = false;
       infoProject = null;
+
+      invalidate("app:projectList");
     } catch (error) {
       console.error("프로젝트 수정 오류:", error);
       alert("프로젝트 수정 중 오류가 발생했습니다. 다시 시도해주세요.");
@@ -138,13 +140,15 @@
   function handleDeleteAllProjects() {
     showConfirmDeleteModal = true;
   }
+
   // 모달에서 '예'를 누르면 전체 삭제 실행
   function confirmDeleteAllProjects() {
     showConfirmDeleteModal = false;
     deleteAllProjects().then(() => {
-      window.location.reload();
+      invalidate("app:projectList");
     });
   }
+
   // 모달에서 '아니오'를 누르면 모달 닫기
   function cancelDeleteAllProjects() {
     showConfirmDeleteModal = false;
@@ -166,22 +170,17 @@
             </a>
           </li>
           <li>
-            <a href="/test/ui/data" class="nav-item">
+            <a href="/test/ui" class="nav-item">
               <Database size={30} /><span>데이터</span>
             </a>
           </li>
           <li>
-            <a href="/test/ui/status" class="nav-item">
-              <LayoutDashboard size={30} /><span>현황</span>
-            </a>
-          </li>
-          <li>
-            <a href="/test/ui/settings" class="nav-item">
+            <a href="/test/ui" class="nav-item">
               <Settings size={30} /><span>설정</span>
             </a>
           </li>
           <li>
-            <a href="/test/ui/community" class="nav-item">
+            <a href="/test/ui" class="nav-item">
               <MessageSquare size={30} /><span>커뮤니티</span>
             </a>
           </li>
@@ -205,7 +204,7 @@
         <div
           class="project-card new-project-card"
           role="presentation"
-          on:click={() => (showCreateModal = true)}
+          onclick={() => (showCreateModal = true)}
         >
           <div class="icon-wrapper">
             <FolderPlus size={80} />
@@ -214,16 +213,16 @@
         </div>
 
         <!-- 서버에서 불러온 프로젝트 목록 -->
-        {#each $projectList as project (project.id)}
-          <div class="project-card-wrapper">
+        {#each projects as project (project.id)}
+          <div class="project-card-wrapper" animate:flip={{ duration: 800 }}>
             <button
               class="delete-project-btn"
-              on:click={(e) => handleDeleteProject(project.id, e)}
+              onclick={(e) => handleDeleteProject(project.id, e)}
               title="프로젝트 삭제"
             >
               <X size={16} />
             </button>
-            <div class="project-card" role="presentation" on:click={() => openProject(project.id)}>
+            <div class="project-card" role="presentation" onclick={() => openProject(project.id)}>
               <div class="icon-wrapper">
                 <Folder size={80} />
               </div>
@@ -231,7 +230,8 @@
               <button
                 class="info-btn"
                 title="프로젝트 정보"
-                on:click|stopPropagation={() => {
+                onclick={(e) => {
+                  e.stopPropagation();
                   infoProject = project;
                   infoModalOpen = true;
                 }}
@@ -247,7 +247,7 @@
 </div>
 
 {#if showCreateModal}
-  <NewProjectModal on:close={() => (showCreateModal = false)} on:create={handleProjectCreate} />
+  <NEWProjectModal on:close={() => (showCreateModal = false)} on:create={handleProjectCreate} />
 {/if}
 
 {#if infoModalOpen}
