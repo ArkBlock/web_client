@@ -1586,6 +1586,7 @@
   const SNAP_DISTANCE = 40;
   function handleStartConnection(e) {
     connecting = { fromBlockId: e.detail.fromBlockId, startPos: e.detail.startPos };
+    mousePos = { ...e.detail.startPos }; // 드래그 시작 시 mousePos를 startPos로 맞춤 -> 연결선 튕김 문제 해결
     window.addEventListener("mousemove", handleConnectionMove);
     window.addEventListener("mouseup", handleConnectionEnd);
   }
