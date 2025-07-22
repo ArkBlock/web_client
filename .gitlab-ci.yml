@@ -41,14 +41,14 @@ deploy:
   services:
     - docker:28.2.2-dind
   rules:
-    - if: $CI_COMMIT_BRANCH == 'main'
+    - if: $CI_COMMIT_BRANCH == 'main' || $CI_COMMIT_BRANCH == 'dev'
   environment: development
   variables:
     IMAGE_TAG: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA
   script:
     - unset DOCKER_HOST
     - echo "$CI_REGISTRY_PASSWORD" | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
-    - docker build -t $IMAGE_TAG -t $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG -t $CI_REGISTRY_IMAGE:latest --build-arg PUBLIC_APP_BASE="$PUBLIC_APP_BASE" --build-arg PUBLIC_APP_API_BASE="$PUBLIC_APP_API_BASE" ./
+    - docker build -t $IMAGE_TAG -t $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG -t $CI_REGISTRY_IMAGE:$CI_IMAGE_TAG --build-arg PUBLIC_APP_BASE="$PUBLIC_APP_BASE" --build-arg PUBLIC_APP_API_BASE="$PUBLIC_APP_API_BASE" ./
     - docker push $IMAGE_TAG
     - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
     - docker push $CI_REGISTRY_IMAGE:latest
