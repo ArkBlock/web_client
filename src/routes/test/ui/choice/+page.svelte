@@ -23,7 +23,7 @@
     deleteAllProjects,
     updateProject
   } from "$lib/api/project.js";
-  import { flip } from 'svelte/animate';
+  import { flip } from "svelte/animate";
 
   // 새 프로젝트 생성 모달 표시 여부
   let showCreateModal = $state(false);
