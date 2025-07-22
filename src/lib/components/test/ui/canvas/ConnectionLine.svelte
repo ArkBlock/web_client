@@ -1,7 +1,8 @@
 <script>
   // @ts-nocheck
   import { createEventDispatcher, onMount } from "svelte";
-  import { blocks } from "$lib/stores/test/ui/blocks.js";
+
+  export let blocks;
 
   export let conn;
 

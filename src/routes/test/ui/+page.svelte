@@ -15,6 +15,6 @@
   <SidebarLeft isLoggedIn={!!data.authUser} sidebarOpen={data.editorSidebarOpen} />
 
   <div style="flex:1; position:relative;">
-    <Canvas authUser={data.authUser} />
+    <Canvas authUser={data.authUser} project={data.project} projectId={data.projectId} />
   </div>
 </div>
