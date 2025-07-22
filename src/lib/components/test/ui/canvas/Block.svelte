@@ -17,6 +17,8 @@
 
   let isSettingsOpen = false;
   let blockWrapperElement;
+  let isDraggingConnection = false;
+  let dragStartPos = null;
 
   onMount(() => {
     if (!blockWrapperElement) return;
@@ -65,21 +67,41 @@
     }
   }
 
-  function startConnection(e) {
+  function handleOutputHandleMouseDown(e) {
     e.stopPropagation();
-    const currentBlockElement = blockWrapperElement.querySelector(".layer-block");
-    if (!currentBlockElement) return;
+    dragStartPos = { x: e.clientX, y: e.clientY };
+    isDraggingConnection = false;
+    window.addEventListener("mousemove", handleOutputHandleMouseMove);
+    window.addEventListener("mouseup", handleOutputHandleMouseUp);
+  }
 
-    const currentHeight = currentBlockElement.offsetHeight;
-    const currentWidth = currentBlockElement.offsetWidth;
+  function handleOutputHandleMouseMove(e) {
+    if (!dragStartPos) return;
+    const dx = e.clientX - dragStartPos.x;
+    const dy = e.clientY - dragStartPos.y;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+    if (!isDraggingConnection && distance > 5) {
+      // 실제 드래그 시작 시에만 startConnection dispatch
+      isDraggingConnection = true;
+      const currentBlockElement = blockWrapperElement.querySelector(".layer-block");
+      if (!currentBlockElement) return;
+      const currentHeight = currentBlockElement.offsetHeight;
+      const currentWidth = currentBlockElement.offsetWidth;
+      dispatch("startConnection", {
+        fromBlockId: block.id,
+        startPos: {
+          x: block.x + currentWidth / 2,
+          y: block.y + currentHeight
+        }
+      });
+    }
+  }
 
-    dispatch("startConnection", {
-      fromBlockId: block.id,
-      startPos: {
-        x: block.x + currentWidth / 2,
-        y: block.y + currentHeight
-      }
-    });
+  function handleOutputHandleMouseUp() {
+    window.removeEventListener("mousemove", handleOutputHandleMouseMove);
+    window.removeEventListener("mouseup", handleOutputHandleMouseUp);
+    dragStartPos = null;
+    isDraggingConnection = false;
   }
 
   function deleteBlock() {
@@ -206,7 +228,7 @@
       role="presentation"
       class="handle output-handle"
       data-block-id={block.id}
-      on:mousedown={startConnection}
+      on:mousedown={handleOutputHandleMouseDown}
     ></div>
   </div>
 </div>

@@ -1268,7 +1268,8 @@
               const blockId = err.block_id !== undefined ? err.block_id : "Unknown";
               let msg = "";
               if (errType === "dimensionerror" && err.data) {
-                msg = `블록 #${blockId} 블럭아이디 오류: 출력 블럭 [${err.data.output_tensor}] => 입력 블럭 [${err.data.input_tensor}] 불일치`;
+                msg = `레이어를 확인해주세요`;
+                //msg = `블록 #${blockId} 블럭아이디 오류: 출력 블럭 [${err.data.output_tensor}] => 입력 블럭 [${err.data.input_tensor}] 불일치`;
               } else if (err.message) {
                 msg = `블록 #${blockId} 오류: ${err.message.replace(/\n/g, " ").trim()}`;
               } else if (err.type) {
