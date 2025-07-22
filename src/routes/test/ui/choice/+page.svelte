@@ -23,6 +23,7 @@
     deleteAllProjects,
     updateProject
   } from "$lib/api/project.js";
+  import { flip } from 'svelte/animate';
 
   // 새 프로젝트 생성 모달 표시 여부
   let showCreateModal = $state(false);
@@ -213,7 +214,7 @@
 
         <!-- 서버에서 불러온 프로젝트 목록 -->
         {#each projects as project (project.id)}
-          <div class="project-card-wrapper">
+          <div class="project-card-wrapper" animate:flip={{ duration: 800 }}>
             <button
               class="delete-project-btn"
               onclick={(e) => handleDeleteProject(project.id, e)}
