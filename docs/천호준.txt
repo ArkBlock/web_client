@@ -4,7 +4,6 @@ dev.bit41.net:3000/test/ui
 
 bun run svelte-kit sync 
 bun run vite dev
-
 = bun run dev인데 안됨 ㅋㅋ
 
 킹줄요약

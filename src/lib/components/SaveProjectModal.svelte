@@ -40,7 +40,7 @@
 
 <svelte:window on:keydown={handleKeydown} />
 
-<div class="modal-backdrop" role="presentation" on:click={handleClose}>
+<div class="modal-backdrop" role="presentation">
   <div
     class="modal-content bg-muted"
     role="dialog"
