@@ -1,7 +1,6 @@
 <script>
   // @ts-nocheck
   /* eslint-disable */
-  // import Header from "$lib/components/Header.svelte";
   import { onMount, onDestroy } from "svelte";
   import { browser } from "$app/environment";
   import { get } from "svelte/store";
@@ -19,7 +18,6 @@
   import SaveProjectModal from "$lib/components/SaveProjectModal.svelte";
   import Toast from "$lib/components/test/ui/Toast.svelte";
   import RuntimeErrorModal from "./RuntimeErrorModal.svelte";
-  import AuthModal from "../../../../../routes/test/ui/login/+page.svelte";
   import {
     AlertTriangle,
     HelpCircle,
@@ -49,9 +47,10 @@
   import { Highlight, LineNumbers } from "svelte-highlight";
   import python from "svelte-highlight/languages/python";
   import CodeLineNumbers from "$lib/components/external/CodeLineNumbers.svelte";
+  import { mode, systemPrefersMode } from "mode-watcher";
 
-  import "svelte-highlight/styles/github.css";
-  import { message } from "sveltekit-superforms";
+  import github from "svelte-highlight/styles/github";
+  import githubDark from "svelte-highlight/styles/github-dark";
 
   let isCodeView = false;
   let generatedCode = "";
@@ -2190,7 +2189,13 @@
   let isPasting = false;
 </script>
 
-<!-- ///////////////////////////////////////////////////////////////////////// -->
+<svelte:head>
+  {#if mode ?? systemPrefersMode === "dark"}
+    {@html githubDark}
+  {:else}
+    {@html github}
+  {/if}
+</svelte:head>
 
 <div class="canvas-wrapper">
   <!-- 모든 모달들과 캔버스를 {:else} 블록 안에 넣기 -->
