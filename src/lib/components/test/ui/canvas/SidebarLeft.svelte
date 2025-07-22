@@ -19,7 +19,6 @@
   import ConfirmationModal from "$lib/components/test/ui/modals/ConfirmationModal.svelte";
   import { uploadCustomDataset, deleteCustomDataset, getCustomDatasets } from "$lib/api/dataset";
   import { browser } from "$app/environment";
-  import { getModels } from "$lib/api/model";
   import Cookies from "js-cookie";
 
   // 카테고리 목록 정의
@@ -48,6 +47,8 @@
   export let isPanelOpen = !!sidebarOpen;
   export let selectedMainCategory = sidebarOpen ?? null;
 
+  export let models = [];
+
   // 파일 업로드 관련 변수
   let uploadedFiles = [];
   let fileInput;
@@ -70,6 +71,23 @@
   // 언더바를 띄어쓰기로 변환하는 함수
   function formatBlockTitle(title) {
     return title.replace(/_/g, " ");
+  }
+
+  try {
+    modelBlocks = models.map((model) => ({
+      id: model.id,
+      title: model.data?.metadata?.name || "이름 없는 모델",
+      description: model.data?.metadata?.description || "",
+      type: "model",
+      modelId: model.id
+    }));
+
+    // 모델 상세 데이터 미리 받아서 map에 저장
+    for (const model of models) {
+      modelDataMap[model.id] = model.data;
+    }
+  } catch (err) {
+    console.error("모델 목록 불러오기 실패:", err);
   }
 
   // 페이지 로드 시 사용자의 업로드된 데이터셋들을 불러오기
@@ -115,24 +133,6 @@
       } catch (err) {
         console.error("Failed to load uploaded datasets:", err);
       }
-    }
-
-    // 모델 목록 불러오기 및 데이터 미리 받아오기
-    try {
-      const models = await getModels();
-      modelBlocks = models.map((model) => ({
-        id: model.id,
-        title: model.data?.metadata?.name || "이름 없는 모델",
-        description: model.data?.metadata?.description || "",
-        type: "model",
-        modelId: model.id
-      }));
-      // 모델 상세 데이터 미리 받아서 map에 저장
-      for (const model of models) {
-        modelDataMap[model.id] = model.data;
-      }
-    } catch (err) {
-      console.error("모델 목록 불러오기 실패:", err);
     }
   });
 
