@@ -16,7 +16,7 @@
   import Header from "$lib/components/Header.svelte";
   import {
     projectList,
-    fetchProjectList,
+    projectLoading,
     createProject,
     deleteProject,
     updateProject,
@@ -43,10 +43,8 @@
   // 서버에서 받아온 데이터 (로그인 정보 등)
   export let data;
 
-  // 페이지가 처음 로드될 때 프로젝트 목록을 서버에서 불러온다
-  onMount(() => {
-    fetchProjectList();
-  });
+  projectList.set(data.projects);
+  projectLoading.set(false);
 
   // 새 프로젝트 생성 이벤트 핸들러
   // 사용자가 새 프로젝트를 만들 때 호출된다
