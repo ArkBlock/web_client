@@ -92,7 +92,29 @@
         </div>
       {/if}
     {:else}
-      <p>아직 그런건 없다.</p>
+      <div class="detail-section">
+        <h4 style="display: flex; align-items: center; gap: 8px;">
+          <Wand />어떤 레이어인가요?
+        </h4>
+        <p>내 맘대로 만든 레이어다.</p>
+      </div>
+      <div class="detail-section">
+        <h4 style="display: flex; align-items: center; gap: 8px;">
+          <Lightbulb />언제 사용하나요 ?
+        </h4>
+        <p>심심하면 그냥 써본다.</p>
+      </div>
+      <div class="detail-section">
+        <h4 style="display: flex; align-items: center; gap: 8px;">
+          <CheckCheck /> 주요 설정값
+        </h4>
+        <ul>
+          <li>
+            <strong>설정 없음</strong>
+            <span>설정은 내가 다 해놨다.</span>
+          </li>
+        </ul>
+      </div>
     {/if}
   </div>
 </div>
