@@ -20,6 +20,7 @@
   import { uploadCustomDataset, deleteCustomDataset, getCustomDatasets } from "$lib/api/dataset";
   import { browser } from "$app/environment";
   import { getModels } from "$lib/api/model";
+  import Cookies from "js-cookie";
 
   // 카테고리 목록 정의
   const mainCategories = [
@@ -41,10 +42,11 @@
   };
 
   let searchTerm = "";
-  export let isPanelOpen = browser ? !!localStorage.getItem("editor.sidebar_open") : false;
-  export let selectedMainCategory = browser
-    ? (localStorage.getItem("editor.sidebar_open") ?? null)
-    : null;
+
+  export let sidebarOpen;
+
+  export let isPanelOpen = !!sidebarOpen;
+  export let selectedMainCategory = sidebarOpen ?? null;
 
   // 파일 업로드 관련 변수
   let uploadedFiles = [];
@@ -1762,7 +1764,7 @@
       selectedMainCategory = null;
 
       if (browser) {
-        localStorage.removeItem("editor.sidebar_open");
+        Cookies.remove("editor.sidebar_open");
       }
     } else {
       selectedMainCategory = categoryName;
@@ -1770,7 +1772,7 @@
       searchTerm = "";
 
       if (browser) {
-        localStorage.setItem("editor.sidebar_open", selectedMainCategory);
+        Cookies.set("editor.sidebar_open", selectedMainCategory);
       }
     }
   }
