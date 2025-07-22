@@ -168,8 +168,6 @@ export const uploadCustomDataset = async (
 
 export const deleteCustomDataset = async (id: string) => {
   try {
-    // console.log(`Attempting to delete dataset with ID: ${id}`);
-
     const res = await fetch(`/api/v1/datasets/${id}`, {
       method: "DELETE",
       credentials: "include",
@@ -179,9 +177,11 @@ export const deleteCustomDataset = async (id: string) => {
     });
 
     if (!res.ok) {
+      if (res.status === 404) {
+        // 404면 이미 없는 것이므로 성공으로 간주
+        return;
+      }
       let errorMessage = `The delete response status code is ${res.status}.`;
-
-      // 서버에서 에러 메시지를 제공하는 경우
       try {
         const errorData = await res.json();
         if (errorData.message) {
@@ -190,11 +190,8 @@ export const deleteCustomDataset = async (id: string) => {
       } catch {
         // JSON 파싱 실패 시 무시
       }
-
       throw new Error(errorMessage);
     }
-
-    // console.log(`Successfully deleted dataset with ID: ${id}`);
   } catch (err: unknown) {
     console.error("Cannot delete the custom dataset.", err);
     throw err;
