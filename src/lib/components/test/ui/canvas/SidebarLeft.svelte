@@ -12,7 +12,7 @@
     Shuffle,
     Upload,
     X,
-    Github
+    Blocks
   } from "@lucide/svelte";
   import NameInputModal from "$lib/components/test/ui/modals/NameInputModal.svelte";
   import UploadProgressModal from "../modals/UploadProgressModal.svelte";
@@ -29,7 +29,7 @@
     { name: "풀링", icon: Layers, color: "#8e44ad" },
     { name: "정규화", icon: Network, color: "#e74c3c" },
     { name: "변환", icon: Shuffle, color: "#f39c12" },
-    { name: "모델", icon: Github, color: "#2ecc71" }
+    { name: "모델", icon: Blocks, color: "#2ecc71" }
   ];
 
   // 모달 상태를 관리하는 객체
