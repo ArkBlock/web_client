@@ -1,5 +1,5 @@
 import { PUBLIC_APP_API_BASE } from "$env/static/public";
-import { getUserMe } from "$lib/api/auth.js";
+import { getUserMe } from "$lib/api/user.js";
 import type { Handle, HandleFetch } from "@sveltejs/kit";
 
 export const handle: Handle = async ({ event, resolve }) => {
