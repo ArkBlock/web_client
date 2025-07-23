@@ -20,6 +20,8 @@
   let blockWrapperElement;
   let isDraggingConnection = false;
   let dragStartPos = null;
+  let isDraggingInputConnection = false;
+  let dragInputStartPos = null;
 
   onMount(() => {
     if (!blockWrapperElement) return;
@@ -105,6 +107,43 @@
     isDraggingConnection = false;
   }
 
+  function handleInputHandleMouseDown(e) {
+    e.stopPropagation();
+    dragInputStartPos = { x: e.clientX, y: e.clientY };
+    isDraggingInputConnection = false;
+    window.addEventListener("mousemove", handleInputHandleMouseMove);
+    window.addEventListener("mouseup", handleInputHandleMouseUp);
+  }
+
+  function handleInputHandleMouseMove(e) {
+    if (!dragInputStartPos) return;
+    const dx = e.clientX - dragInputStartPos.x;
+    const dy = e.clientY - dragInputStartPos.y;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+    if (!isDraggingInputConnection && distance > 5) {
+      isDraggingInputConnection = true;
+      const currentBlockElement = blockWrapperElement.querySelector(".layer-block");
+      if (!currentBlockElement) return;
+      //const currentHeight = currentBlockElement.offsetHeight;
+      const currentWidth = currentBlockElement.offsetWidth;
+      dispatch("startConnection", {
+        toBlockId: block.id,
+        startPos: {
+          x: block.x + currentWidth / 2,
+          y: block.y
+        },
+        direction: "input"
+      });
+    }
+  }
+
+  function handleInputHandleMouseUp() {
+    window.removeEventListener("mousemove", handleInputHandleMouseMove);
+    window.removeEventListener("mouseup", handleInputHandleMouseUp);
+    dragInputStartPos = null;
+    isDraggingInputConnection = false;
+  }
+
   function deleteBlock() {
     // Always use integer for block.id
     const blockId = Number(block.id);
@@ -178,7 +217,6 @@
       <div class="block-title">{block.title.replace(/_/g, " ")}</div>
       <DeleteButton on:delete={deleteBlock} />
     </div>
-
     {#if isSettingsOpen}
       <!-- 오버레이: 설정창이 열릴 때만 블록 아래에 추가 -->
       <div class="settings-handle-overlay"></div>
@@ -222,7 +260,12 @@
     {/if}
 
     {#if block.apiData && block.apiData.type !== "dataset" && block.apiData.type !== "custom_dataset"}
-      <div class="handle input-handle" data-block-id={block.id}></div>
+      <div
+        role="presentation"
+        class="handle input-handle"
+        data-block-id={block.id}
+        on:mousedown={handleInputHandleMouseDown}
+      ></div>
     {/if}
 
     <div
@@ -407,6 +450,11 @@
     top: -9px;
     left: 49%;
     transform: translateX(-50%);
+    cursor: crosshair;
+  }
+  .input-handle:hover {
+    box-shadow: 0 0 0 3px #2980b933;
+    background: #eaf6fb;
   }
   .output-handle {
     bottom: -9px;

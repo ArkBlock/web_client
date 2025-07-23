@@ -1560,8 +1560,21 @@
 
   const SNAP_DISTANCE = 40;
   function handleStartConnection(e) {
-    connecting = { fromBlockId: e.detail.fromBlockId, startPos: e.detail.startPos };
-    mousePos = { ...e.detail.startPos }; // 드래그 시작 시 mousePos를 startPos로 맞춤 -> 연결선 튕김 문제 해결
+    // input/output 드래그 방향 모두 지원
+    if (e.detail.direction === "input") {
+      connecting = {
+        toBlockId: e.detail.toBlockId,
+        startPos: e.detail.startPos,
+        direction: "input"
+      };
+    } else {
+      connecting = {
+        fromBlockId: e.detail.fromBlockId,
+        startPos: e.detail.startPos,
+        direction: "output"
+      };
+    }
+    mousePos = { ...e.detail.startPos };
     window.addEventListener("mousemove", handleConnectionMove);
     window.addEventListener("mouseup", handleConnectionEnd);
   }
@@ -1587,37 +1600,58 @@
     let bestTarget = null;
     let minDistance = SNAP_DISTANCE / scale;
     for (const block of get(blocks)) {
-      if (block.id === connecting.fromBlockId) continue;
-      const targetBlockElement = document.querySelector(
-        `div[data-block-id='${block.id}'] .layer-block`
-      );
-      if (!targetBlockElement) continue;
-      const targetWidth = targetBlockElement.offsetWidth;
-      const handleX = block.x + targetWidth / 2;
-      const handleY = block.y;
-      const distance = Math.sqrt(
-        Math.pow(mouseUpPos.x - handleX, 2) + Math.pow(mouseUpPos.y - handleY, 2)
-      );
-      if (distance < minDistance && block.type !== "dataset") {
-        minDistance = distance;
-        bestTarget = block;
+      // input에서 output으로 드래그 시에는 fromBlockId를 찾는다
+      if (connecting.direction === "input") {
+        if (block.id === connecting.toBlockId) continue;
+        const targetBlockElement = document.querySelector(
+          `div[data-block-id='${block.id}'] .layer-block`
+        );
+        if (!targetBlockElement) continue;
+        const targetWidth = targetBlockElement.offsetWidth;
+        const handleX = block.x + targetWidth / 2;
+        const handleY = block.y + targetBlockElement.offsetHeight;
+        const distance = Math.sqrt(
+          Math.pow(mouseUpPos.x - handleX, 2) + Math.pow(mouseUpPos.y - handleY, 2)
+        );
+        if (distance < minDistance && block.type !== "dataset") {
+          minDistance = distance;
+          bestTarget = block;
+        }
+      } else {
+        // 기존 output에서 input으로 드래그
+        if (block.id === connecting.fromBlockId) continue;
+        const targetBlockElement = document.querySelector(
+          `div[data-block-id='${block.id}'] .layer-block`
+        );
+        if (!targetBlockElement) continue;
+        const targetWidth = targetBlockElement.offsetWidth;
+        const handleX = block.x + targetWidth / 2;
+        const handleY = block.y;
+        const distance = Math.sqrt(
+          Math.pow(mouseUpPos.x - handleX, 2) + Math.pow(mouseUpPos.y - handleY, 2)
+        );
+        if (distance < minDistance && block.type !== "dataset") {
+          minDistance = distance;
+          bestTarget = block;
+        }
       }
     }
     if (bestTarget) {
-      const toBlockId = bestTarget.id;
-      const exists = get(connections).some(
-        (c) => c.from === connecting.fromBlockId && c.to === toBlockId
-      );
+      let fromBlockId, toBlockId;
+      if (connecting.direction === "input") {
+        fromBlockId = bestTarget.id;
+        toBlockId = connecting.toBlockId;
+      } else {
+        fromBlockId = connecting.fromBlockId;
+        toBlockId = bestTarget.id;
+      }
+      const exists = get(connections).some((c) => c.from === fromBlockId && c.to === toBlockId);
       if (!exists) {
-        // 연결선 추가 전 상태 저장
         saveCanvasState("add_connection");
-
         connections.update((list) => [
           ...list,
-          { id: `conn_${Date.now()}`, from: connecting.fromBlockId, to: toBlockId }
+          { id: `conn_${Date.now()}`, from: fromBlockId, to: toBlockId }
         ]);
-
-        // 연결선 추가 시 구성 변경 체크
         checkAndClearErrorsOnConfigChange();
       }
     }
@@ -2139,6 +2173,8 @@
   }
 
   $: isTrainingDisabled = (() => {
+    // 로그인하지 않았으면 무조건 비활성화
+    if (!authUser) return true;
     // 블록이 없거나 연결선이 하나도 없으면 비활성화
     if ($blocks.length === 0 || $connections.length === 0) return true;
     if (
@@ -2372,15 +2408,17 @@
 
             {#if showErrorblocks}
               <div class="tooltip-arrow"></div>
-              <div class="error-tooltip bg-muted">
+              <div
+                class="error-tooltip max-h-[500px] w-80 overflow-y-auto rounded-2xl border border-red-400 bg-white/30 p-4 text-sm text-red-700 shadow-xl backdrop-blur-md"
+              >
                 <div class="tooltip-content">
-                  <h4>차원 에러 발생</h4>
+                  <h4 class="mb-2 font-bold">차원 에러 발생</h4>
                   <p>다음 블록들에서 차원 불일치 오류가 발생했습니다:</p>
-                  <ul>
+                  <ul class="mb-2">
                     {#each errorBlockInfoList as info}
-                      <li>
+                      <li class="mb-2">
                         <strong>{info.title}</strong>
-                        <span style="color: #888; font-size: 0.95em;">({info.type})</span>
+                        <span class="text-black-500">({info.type})</span>
                         {#if info.message}
                           <div class="error-detail-message">{info.message}</div>
                         {/if}
@@ -2403,8 +2441,14 @@
           >
             <AlertCircle size={28} color="white" />
             {#if showTrainingDisabledText}
-              <div class="training-disabled-tooltip">
-                블록 구성이 완료되지 않았습니다.<br />블록을 추가하여 연결해 주세요.
+              <div
+                class="training-disabled-tooltip rounded-2xl border border-orange-400 bg-white/30 p-4 text-center text-base text-orange-400 shadow-xl backdrop-blur-md"
+              >
+                {#if !authUser}
+                  학습하기 기능을 사용하실려면<br /> 로그인을 해주세요.
+                {:else}
+                  블록 구성이 완료되지 않았습니다.<br />블록을 추가하여 연결해 주세요.
+                {/if}
               </div>
             {/if}
           </span>
@@ -2858,14 +2902,8 @@
     position: absolute;
     bottom: 66px;
     right: 0;
-    width: 320px;
-    max-height: 500px;
-    border: 1px solid #e74c3c;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
     z-index: 1001;
     animation: tooltipFadeIn 0.2s ease-out;
-    overflow: hidden;
   }
 
   .tooltip-arrow {
@@ -2877,6 +2915,7 @@
     border-left: 8px solid transparent;
     border-right: 8px solid transparent;
     border-top: 8px solid white;
+    animation: tooltipFadeIn 0.2s ease-out;
   }
 
   .tooltip-arrow::before {
@@ -2889,6 +2928,7 @@
     border-left: 8px solid transparent;
     border-right: 8px solid transparent;
     border-top: 8px solid #e74c3c;
+    animation: tooltipFadeIn 0.2s ease-out;
   }
 
   .tooltip-content {
@@ -2914,25 +2954,25 @@
   .tooltip-content h4 {
     margin: 0 0 8px 0;
     color: #e74c3c;
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 600;
   }
 
   .tooltip-content p {
-    margin: 0 0 8px 0;
-    font-size: 12px;
+    margin: 0 0 2px 0;
+    font-size: 14px;
     line-height: 1.4;
   }
 
   .tooltip-content ul {
-    margin: 8px 0;
+    margin: 6px 0;
     padding-left: 16px;
   }
 
   .tooltip-content li {
     font-size: 13px;
     margin-bottom: 6px;
-    padding: 4px 0;
+    padding: 2px 0;
     border-bottom: 1px solid #f0f0f0;
   }
 
@@ -2984,30 +3024,10 @@
   .training-disabled-tooltip {
     position: absolute;
     left: 40%;
-    top: -85px;
+    top: -95px;
     width: 300px;
     transform: translate(-50%);
-    color: orange;
-    font-size: 16px;
-    font-weight: 600;
-    padding: 8px 18px;
-    border-radius: 8px;
-    white-space: normal;
-    overflow-wrap: break-word;
-    text-align: center;
     z-index: 10;
-    border: 1.5px solid orange;
-    pointer-events: none;
-    animation: fadeIn 0.2s;
-  }
-  @keyframes fadeIn {
-    from {
-      opacity: 0;
-      transform: translate(-50%, -10px);
-    }
-    to {
-      opacity: 1;
-      transform: translate(-50%, 0);
-    }
+    /* TailwindCSS로 시각적 스타일 대체 */
   }
 </style>
