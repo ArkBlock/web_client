@@ -2,7 +2,7 @@
   // @ts-nocheck
   import { Button } from "$lib/components/ui/button/index.js";
   import { onMount } from "svelte";
-  import BlockDetailModal from "$lib/components/test/ui/modals/BlockDetailModal.svelte";
+  import BlockDetailModal from "$lib/components/modals/BlockDetailModal.svelte";
   import {
     Database,
     CircuitBoard,
@@ -14,9 +14,9 @@
     X,
     Blocks
   } from "@lucide/svelte";
-  import NameInputModal from "$lib/components/test/ui/modals/NameInputModal.svelte";
+  import NameInputModal from "$lib/components/modals/NameInputModal.svelte";
   import UploadProgressModal from "../modals/UploadProgressModal.svelte";
-  import ConfirmationModal from "$lib/components/test/ui/modals/ConfirmationModal.svelte";
+  import ConfirmationModal from "$lib/components/modals/ConfirmationModal.svelte";
   import { uploadCustomDataset, deleteCustomDataset, getCustomDatasets } from "$lib/api/dataset";
   import { browser } from "$app/environment";
   import Cookies from "js-cookie";

@@ -10,12 +10,12 @@
     Info,
     LucideTrash2
   } from "@lucide/svelte";
-  import NEWProjectModal from "$lib/components/test/ui/modals/NEWProjectModal.svelte";
-  import Header from "$lib/components/test/ui/canvas/Header.svelte";
+  import NEWProjectModal from "$lib/components/modals/NEWProjectModal.svelte";
+  import Header from "$lib/components/canvas/Header.svelte";
   import { goto, invalidate } from "$app/navigation";
-  import ProjectInfoModal from "$lib/components/test/ui/modals/ProjectInfoModal.svelte";
+  import ProjectInfoModal from "$lib/components/modals/ProjectInfoModal.svelte";
   import { convertToServerFormat } from "$lib/utils/projectFormat.js";
-  import ConfirmationModal from "$lib/components/test/ui/modals/ConfirmationModal.svelte";
+  import ConfirmationModal from "$lib/components/modals/ConfirmationModal.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import {
     createProject,
@@ -24,7 +24,7 @@
     updateProject
   } from "$lib/api/project.js";
   import { flip } from "svelte/animate";
-  import Toast from "$lib/components/test/ui/canvas/Toast.svelte";
+  import Toast from "$lib/components/canvas/Toast.svelte";
 
   // 새 프로젝트 생성 모달 표시 여부
   let showCreateModal = $state(false);
