@@ -40,7 +40,7 @@ build-dev:
 build-production:
   stage: build
   rules:
-    - if: $CI_COMMIT_BRANCH == 'production'
+    - if: $CI_COMMIT_BRANCH == 'main'
   extends: .default_bun
   environment: production
   script: bun run build
