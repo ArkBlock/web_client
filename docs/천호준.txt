@@ -1,6 +1,12 @@
 dev.bit41.net:3000
 
-dev.bit41.net:3000/test/ui
+메인창
+dev.bit41.net:3000/editor
+
+
+홈페이지
+dev.bit41.net:3000
+
 
 bun run svelte-kit sync 
 bun run vite dev
