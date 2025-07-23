@@ -39,10 +39,10 @@
   import CodeLineNumbers from "$lib/components/external/CodeLineNumbers.svelte";
   import { mode } from "mode-watcher";
   import { createProject, deleteProject, updateProject } from "$lib/api/project.js";
+  import { goto } from "$app/navigation";
 
   import github from "svelte-highlight/styles/github";
   import githubDark from "svelte-highlight/styles/github-dark";
-  import { goto } from "$app/navigation";
 
   export let blocks = writable([]);
   export const canvasView = writable({
