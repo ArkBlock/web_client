@@ -2444,7 +2444,7 @@
             <AlertCircle size={28} color="white" />
             {#if showTrainingDisabledText}
               <div
-                class="training-disabled-tooltip rounded-2xl border border-orange-400 bg-white/30 p-4 text-center text-base text-orange-400 shadow-xl backdrop-blur-md"
+                class="training-disabled-tooltip bg-muted/50 rounded-2xl border border-orange-500 p-4 text-center text-base text-orange-500 shadow-xl backdrop-blur-md dark:border-orange-400 dark:text-orange-400"
               >
                 {#if !authUser}
                   학습하기 기능을 사용하실려면<br /> 로그인을 해주세요.
