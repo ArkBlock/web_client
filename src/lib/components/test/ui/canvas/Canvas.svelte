@@ -2363,8 +2363,8 @@
             </div>
 
             {#if showErrorblocks}
+              <div class="tooltip-arrow"></div>
               <div class="error-tooltip bg-muted">
-                <div class="tooltip-arrow"></div>
                 <div class="tooltip-content">
                   <h4>차원 에러 발생</h4>
                   <p>다음 블록들에서 차원 불일치 오류가 발생했습니다:</p>
@@ -2386,6 +2386,22 @@
           </div>
         {/if}
 
+        {#if isTrainingDisabled && errorBlockIds.size === 0}
+          <span
+            role="presentation"
+            class="training-alert-icon-left"
+            on:mouseenter={() => (showTrainingDisabledText = true)}
+            on:mouseleave={() => (showTrainingDisabledText = false)}
+          >
+            <AlertCircle size={28} color="white" />
+            {#if showTrainingDisabledText}
+              <div class="training-disabled-tooltip">
+                블록 구성이 완료되지 않았습니다.<br />블록을 추가하여 연결해 주세요.
+              </div>
+            {/if}
+          </span>
+        {/if}
+
         <div class="training-btn-wrapper">
           <button
             class="training-button bg-primary"
@@ -2395,22 +2411,6 @@
           >
             학습하기
           </button>
-          {#if isTrainingDisabled && errorBlockIds.size === 0}
-            <!--tabindex="0"-->
-            <span
-              role="presentation"
-              class="training-alert-icon-left"
-              on:mouseenter={() => (showTrainingDisabledText = true)}
-              on:mouseleave={() => (showTrainingDisabledText = false)}
-            >
-              <AlertCircle size={28} color="white" />
-              {#if showTrainingDisabledText}
-                <div class="training-disabled-tooltip">
-                  블록 구성이 완료되지 않았습니다.<br />블록을 추가하여 연결해 주세요.
-                </div>
-              {/if}
-            </span>
-          {/if}
         </div>
       </div>
     </div>
@@ -2841,23 +2841,6 @@
     border: 2px solid white;
   }
 
-  .error-badge {
-    position: absolute;
-    top: -2px;
-    right: -2px;
-    background-color: #c0392b;
-    color: white;
-    border-radius: 50%;
-    width: 20px;
-    height: 20px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 12px;
-    font-weight: bold;
-    border: 2px solid white;
-  }
-
   .error-container {
     position: relative;
     bottom: -55px;
@@ -2865,9 +2848,9 @@
 
   .error-tooltip {
     position: absolute;
-    bottom: 60px;
+    bottom: 66px;
     right: 0;
-    width: 300px;
+    width: 320px;
     max-height: 500px;
     border: 1px solid #e74c3c;
     border-radius: 8px;
@@ -2879,7 +2862,7 @@
 
   .tooltip-arrow {
     position: absolute;
-    bottom: -8px;
+    bottom: 56px;
     right: 20px;
     width: 0;
     height: 0;
@@ -2891,7 +2874,7 @@
   .tooltip-arrow::before {
     content: "";
     position: absolute;
-    bottom: 1px;
+    bottom: 2px;
     right: -8px;
     width: 0;
     height: 0;
@@ -2967,16 +2950,16 @@
     cursor: not-allowed !important;
     position: relative;
   }
-
   .training-btn-wrapper {
     position: relative;
     display: inline-block;
   }
+
   .training-alert-icon-left {
     position: relative;
     width: 48px;
     height: 48px;
-    top: -52px;
+    bottom: -55px;
     cursor: pointer;
     background: orange;
     border-radius: 50%;
@@ -2992,9 +2975,9 @@
   }
   .training-disabled-tooltip {
     position: absolute;
-    left: 50%;
-    top: -120px;
-    width: 200px;
+    left: 40%;
+    top: -85px;
+    width: 300px;
     transform: translate(-50%);
     color: orange;
     font-size: 16px;
