@@ -76,8 +76,8 @@
   try {
     modelBlocks = models.map((model) => ({
       id: model.id,
-      title: model.data?.metadata?.name || "이름 없는 모델",
-      description: model.data?.metadata?.description || "",
+      title: model.name ?? "이름 없는 모델",
+      description: model.description ?? "",
       type: "model",
       modelId: model.id
     }));
