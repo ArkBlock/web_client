@@ -783,9 +783,6 @@
     debounceCodeUpdate();
   }
 
-  // function clearErrors() {
-  //   errorMessages = [];
-  // }
   function handleDragOver(e) {
     e.preventDefault();
   }
