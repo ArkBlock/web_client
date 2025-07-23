@@ -2423,7 +2423,7 @@
       <!-- 하단 오른쪽 컨트롤들 -->
       <div class="bottom-right-controls">
         {#if errorBlockIds.size > 0}
-          <div class="error-container">
+          <div class="error-container-inline">
             <div
               role="presentation"
               class="error-icon-wrapper"
@@ -2433,12 +2433,8 @@
               <AlertTriangle color="white" size={24} />
               <span class="error-badge">{errorBlockIds.size}</span>
             </div>
-
             {#if showErrorblocks}
-              <div class="tooltip-arrow"></div>
-              <div
-                class="error-tooltip max-h-[500px] w-80 overflow-y-auto rounded-2xl border border-red-400 bg-white/30 p-4 text-sm text-red-700 shadow-xl backdrop-blur-md"
-              >
+              <div class="error-tooltip-inline">
                 <div class="tooltip-content">
                   <h4 class="mb-2 font-bold">차원 에러 발생</h4>
                   <p>다음 블록들에서 차원 불일치 오류가 발생했습니다:</p>
@@ -2732,8 +2728,31 @@
     bottom: 10px;
     z-index: 1000;
     display: flex;
-    align-items: center;
+    align-items: flex-end;
+    flex-direction: row;
     gap: 15px;
+  }
+  .error-container-inline {
+    display: flex;
+    align-items: flex-end;
+    position: static;
+    margin-bottom: 0;
+  }
+  .error-tooltip-inline {
+    position: absolute;
+    right: 120px;
+    bottom: 60px;
+    z-index: 1001;
+    max-width: 350px;
+    min-width: 300px;
+    background: rgba(255, 255, 255, 0.95);
+    border: 2px solid #e74c3c;
+    border-radius: 18px;
+    box-shadow: 0 8px 32px rgba(231, 76, 60, 0.18);
+    padding: 18px 18px 12px 18px;
+    color: #e74c3c;
+    font-size: 16px;
+    animation: tooltipFadeIn 0.2s ease-out;
   }
   .training-button {
     padding: 12px 24px;
@@ -2921,44 +2940,6 @@
     font-size: 12px;
     font-weight: bold;
     border: 2px solid white;
-  }
-
-  .error-container {
-    position: relative;
-    bottom: -55px;
-  }
-
-  .error-tooltip {
-    position: absolute;
-    bottom: 66px;
-    right: 0;
-    z-index: 1001;
-    animation: tooltipFadeIn 0.2s ease-out;
-  }
-
-  .tooltip-arrow {
-    position: absolute;
-    bottom: 56px;
-    right: 20px;
-    width: 0;
-    height: 0;
-    border-left: 8px solid transparent;
-    border-right: 8px solid transparent;
-    border-top: 8px solid white;
-    animation: tooltipFadeIn 0.2s ease-out;
-  }
-
-  .tooltip-arrow::before {
-    content: "";
-    position: absolute;
-    bottom: 2px;
-    right: -8px;
-    width: 0;
-    height: 0;
-    border-left: 8px solid transparent;
-    border-right: 8px solid transparent;
-    border-top: 8px solid #e74c3c;
-    animation: tooltipFadeIn 0.2s ease-out;
   }
 
   .tooltip-content {
