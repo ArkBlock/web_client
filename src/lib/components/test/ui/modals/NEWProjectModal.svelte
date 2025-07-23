@@ -13,7 +13,7 @@
   async function handleCreate() {
     // 프로젝트 이름이 비어있는지 확인
     if (!projectName.trim()) {
-      alert("프로젝트 명을 입력해주세요.");
+      dispatch("error", { message: "프로젝트 이름을 설정해주세요" });
       return;
     }
 
