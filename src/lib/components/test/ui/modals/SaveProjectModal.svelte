@@ -17,7 +17,7 @@
 
   function handleSave() {
     if (!projectName.trim()) {
-      alert("프로젝트 이름을 입력하세요.");
+      dispatch("error", { message: "프로젝트 이름을 설정해주세요" });
       return;
     }
     dispatch("save", {

@@ -141,6 +141,17 @@ export const deleteProject = async (id: string): Promise<boolean> => {
 };
 
 export const deleteAllProjects = async (): Promise<boolean> => {
-  // TODO: API 추가되면 그때 추가할 예정입니다.
-  throw new Error("구현 예정");
+  try {
+    const res = await fetch(`/api/v1/projects`, {
+      method: "DELETE",
+      credentials: "include"
+    });
+
+    if (!res.ok) throw new Error("프로젝트 전체 삭제 실패");
+
+    return true;
+  } catch (err: unknown) {
+    console.error("Cannot delete all projects.", err);
+    return false;
+  }
 };

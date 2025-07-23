@@ -24,6 +24,7 @@
     updateProject
   } from "$lib/api/project.js";
   import { flip } from "svelte/animate";
+  import Toast from "$lib/components/test/ui/canvas/Toast.svelte";
 
   // 새 프로젝트 생성 모달 표시 여부
   let showCreateModal = $state(false);
@@ -36,6 +37,10 @@
   // 단일 프로젝트 삭제 모달 상태
   let projectToDelete = $state(null);
   let isDeleting = $state(false);
+
+  let toastMessage = $state("");
+  let toastShow = $state(false);
+  let toastType = $state("error");
 
   // 서버에서 받아온 데이터 (로그인 정보 등)
   let { data } = $props();
@@ -142,11 +147,19 @@
   }
 
   // 모달에서 '예'를 누르면 전체 삭제 실행
-  function confirmDeleteAllProjects() {
+  async function confirmDeleteAllProjects() {
     showConfirmDeleteModal = false;
-    deleteAllProjects().then(() => {
-      invalidate("app:projectList");
-    });
+    try {
+      const success = await deleteAllProjects();
+      if (success) {
+        invalidate("app:projectList");
+      } else {
+        alert("프로젝트 전체 삭제 중 오류가 발생했습니다. 다시 시도해주세요.");
+      }
+    } catch (error) {
+      console.error("프로젝트 전체 삭제 오류:", error);
+      alert("프로젝트 전체 삭제 중 오류가 발생했습니다. 다시 시도해주세요.");
+    }
   }
 
   // 모달에서 '아니오'를 누르면 모달 닫기
@@ -247,7 +260,15 @@
 </div>
 
 {#if showCreateModal}
-  <NEWProjectModal on:close={() => (showCreateModal = false)} on:create={handleProjectCreate} />
+  <NEWProjectModal
+    on:close={() => (showCreateModal = false)}
+    on:create={handleProjectCreate}
+    on:error={(e) => {
+      toastMessage = e.detail.message;
+      toastType = "error";
+      toastShow = true;
+    }}
+  />
 {/if}
 
 {#if infoModalOpen}
@@ -276,6 +297,13 @@
   on:confirm={confirmDeleteProject}
   on:cancel={cancelDeleteProject}
   isProcessing={isDeleting}
+/>
+
+<Toast
+  message={toastMessage}
+  type={toastType}
+  show={toastShow}
+  on:close={() => (toastShow = false)}
 />
 
 <style>

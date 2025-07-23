@@ -1947,7 +1947,7 @@
         currentProjectDescription = description;
         copiedBlocks = []; // 새 프로젝트 생성 시 복사 버퍼 초기화
         showToastMessage("저장되었습니다!", "success");
-
+        showSaveModal = false;
         goto(`?project=${currentProjectId}`, { invalidateAll: true });
       } else {
         showToastMessage("저장에 실패했습니다.", "error");
@@ -1964,11 +1964,11 @@
         currentProjectDescription = description;
         copiedBlocks = []; // 기존 프로젝트 저장 시 복사 버퍼 초기화
         showToastMessage("저장되었습니다!", "success");
+        showSaveModal = false;
       } else {
         showToastMessage("저장에 실패했습니다.", "error");
       }
     }
-    showSaveModal = false;
   }
 
   // 현재 프로젝트 저장 (토스트 알림용)
@@ -2198,7 +2198,15 @@
 
   <!-- 저장 모달 -->
   {#if showSaveModal}
-    <SaveProjectModal on:close={() => (showSaveModal = false)} on:save={handleSaveProject} />
+    <SaveProjectModal
+      on:close={() => (showSaveModal = false)}
+      on:save={handleSaveProject}
+      on:error={(e) => {
+        toastMessage = e.detail.message;
+        toastType = "error";
+        showToast = true;
+      }}
+    />
   {/if}
 
   <!-- 토스트 알림 -->
