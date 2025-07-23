@@ -2,6 +2,7 @@
   // @ts-nocheck
   import { createEventDispatcher } from "svelte";
   import { Eye, EyeOff, Loader2 } from "@lucide/svelte";
+  import { goto } from "$app/navigation";
 
   const dispatch = createEventDispatcher();
 
@@ -204,7 +205,7 @@
       // 로그인 성공 이벤트 발생 - 메인 페이지로 이동
       dispatch("loginSuccess", { user: currentUser });
 
-      window.location.href = "/test/ui";
+      goto("/editor", { invalidateAll: true });
     } catch (error) {
       console.error("로그인 오류:", error);
       message = error.message || "로그인 중 오류가 발생했습니다.";
@@ -454,7 +455,7 @@
           <!-- 로그인 없이 접속 -->
           <div class="guest-access">
             <a
-              href="/test/ui"
+              href="/editor"
               class="guest-button"
               aria-disabled={loading}
               tabindex={loading ? -1 : 0}

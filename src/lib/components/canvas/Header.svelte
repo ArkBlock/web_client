@@ -4,6 +4,7 @@
   import { onMount } from "svelte";
   import HeaderLogo from "$lib/components/layout/HeaderLogo.svelte";
   import ThemeToggle from "$lib/components/layout/settings/ThemeToggle.svelte";
+  import { goto } from "$app/navigation";
 
   export let userEmail;
   export let userName;
@@ -22,10 +23,10 @@
         alert("로그아웃 실패: " + res.status);
         return;
       }
-      // 필요하다면 클라이언트 상태도 여기서 null 처리
-      window.location.href = "/test/ui/login";
+
       showProfileMenu = false;
-      window.location.href = "/test/ui/login";
+
+      goto("/", { invalidateAll: true });
     } catch (e) {
       alert("로그아웃 요청 실패: " + e.message);
     }
@@ -88,13 +89,13 @@
             </div>
           </div>
           <div class="dropdown-divider"></div>
-          <a class="dropdown-item" href="/test/ui/choice">프로젝트 선택</a>
+          <a class="dropdown-item" href="/projects">프로젝트 선택</a>
           <button class="dropdown-item" type="button" on:click={logout}>로그아웃</button>
         </div>
       {/if}
     {:else}
       <!-- 로그아웃 상태: 로그인 버튼 -->
-      <a href="/test/ui/login" class="login-btn">
+      <a href="/login" class="login-btn">
         <UserCircle size={28} color="white" />
         <span>로그인</span>
       </a>

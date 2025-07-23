@@ -5,7 +5,7 @@ import type { PageLoad } from "./$types";
 export const load: PageLoad = async ({ depends, fetch, parent }) => {
   const { authUser } = await parent();
   if (!authUser) {
-    redirect(307, "/test/ui/login");
+    redirect(307, "/login");
   }
 
   const projects = (await getProjects(fetch)) ?? [];

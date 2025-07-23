@@ -7,7 +7,7 @@
 </script>
 
 <svelte:head>
-  <title>ArkBlock</title>
+  <title>ArkBlock - 아크 블록</title>
 </svelte:head>
 
 <ModeWatcher />

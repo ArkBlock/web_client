@@ -8,7 +8,7 @@ export const load: PageLoad = async ({ data, fetch, url }) => {
   const project = projectId ? await getProject(projectId, fetch) : undefined;
 
   if (projectId && !project) {
-    redirect(307, "/test/ui/login");
+    redirect(307, "/login");
   }
 
   const models = await getModels(fetch);

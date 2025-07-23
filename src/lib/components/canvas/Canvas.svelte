@@ -457,7 +457,36 @@
       saveCanvasState("new_project");
       copiedBlocks = [];
     }
-    // 키다운 이벤트는 <svelte:window on:keydown={handleKeyDown}/>로만 처리
+
+    // 주기적인 임시 저장 기능
+    setInterval(() => {
+      let blockList, connectionList, canvas;
+      blocks.subscribe((v) => (blockList = v))();
+      connections.subscribe((v) => (connectionList = v))();
+      canvasView.subscribe((v) => (canvas = v))();
+
+      const compile = {
+        optimizer: "adam",
+        loss: "sparse_categorical_crossentropy",
+        metrics: ["accuracy"]
+      };
+      const fit = {
+        epochs: trainingEpochs,
+        batch_size: trainingBatchSize
+      };
+
+      const projectData = convertToServerFormat(
+        blockList,
+        connectionList,
+        canvas,
+        "임시 저장",
+        "임시 저장 프로젝트입니다.",
+        compile,
+        fit
+      );
+
+      localStorage.setItem("temp.project", JSON.stringify(projectData));
+    }, 1000);
   });
 
   function handleBlockFocus(blockId) {

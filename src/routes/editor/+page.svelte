@@ -1,5 +1,4 @@
 <script lang="ts">
-  // 메인페이지 (블럭 편집기)
   import Header from "$lib/components/canvas/Header.svelte";
   import SidebarLeft from "$lib/components/canvas/SidebarLeft.svelte";
   import Canvas from "$lib/components/canvas/Canvas.svelte";

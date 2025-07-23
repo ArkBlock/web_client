@@ -1,4 +1,4 @@
-import type { AuthUser } from "$lib/scripts/test/ui/auth";
+import type { AuthUser } from "$lib/api/auth";
 
 declare global {
   namespace App {

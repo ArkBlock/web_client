@@ -2,8 +2,8 @@
   //
 </script>
 
-<h1 class="mb-8 text-3xl">Bit41 AI 블록 코딩 프로젝트</h1>
+<h1 class="mb-8 text-3xl">ArkBlock 프로젝트</h1>
 
 <ul>
-  <li><a class="underline" href="/test">테스트 페이지 목록</a></li>
+  <li><a class="underline" href="/editor">시작하기</a></li>
 </ul>

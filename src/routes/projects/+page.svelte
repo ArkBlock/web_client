@@ -81,7 +81,7 @@
       showCreateModal = false;
       if (created) {
         // 생성된 프로젝트로 이동
-        goto(`/test/ui?project=${created}`);
+        goto(`/editor?project=${created}`);
       } else {
         alert("프로젝트 생성에 실패했습니다. 다시 시도해주세요.");
       }
@@ -93,7 +93,7 @@
 
   // 프로젝트 열기 (카드 클릭 시 해당 프로젝트로 이동)
   function openProject(projectId) {
-    goto(`/test/ui?project=${projectId}`);
+    goto(`/editor?project=${projectId}`);
   }
 
   // 개별 프로젝트 삭제 핸들러
@@ -178,22 +178,22 @@
       <nav>
         <ul>
           <li>
-            <a href="/test/ui/project" class="nav-item active">
+            <a href="/projects" class="nav-item active">
               <Folder size={30} /><span>프로젝트</span>
             </a>
           </li>
           <li>
-            <a href="/test/ui" class="nav-item">
+            <a href="/projects" class="nav-item">
               <Database size={30} /><span>데이터</span>
             </a>
           </li>
           <li>
-            <a href="/test/ui" class="nav-item">
+            <a href="/projects" class="nav-item">
               <Settings size={30} /><span>설정</span>
             </a>
           </li>
           <li>
-            <a href="/test/ui" class="nav-item">
+            <a href="/projects" class="nav-item">
               <MessageSquare size={30} /><span>커뮤니티</span>
             </a>
           </li>
