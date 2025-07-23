@@ -469,12 +469,14 @@
 
   function handleDrop(e) {
     e.preventDefault();
+
     const data = e.dataTransfer.getData("application/json");
     if (!data) return;
     let dragData;
     try {
       dragData = JSON.parse(data);
-    } catch {
+    } catch (err) {
+      console.error("handleDrop JSON parse 오류 발생했습니다.", err);
       return;
     }
 

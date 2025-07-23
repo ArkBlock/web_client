@@ -20,6 +20,7 @@
   import { uploadCustomDataset, deleteCustomDataset, getCustomDatasets } from "$lib/api/dataset";
   import { browser } from "$app/environment";
   import Cookies from "js-cookie";
+  import { getModelById } from "$lib/api/model";
 
   // 카테고리 목록 정의
   const mainCategories = [
@@ -81,11 +82,6 @@
       type: "model",
       modelId: model.id
     }));
-
-    // 모델 상세 데이터 미리 받아서 map에 저장
-    for (const model of models) {
-      modelDataMap[model.id] = model.data;
-    }
   } catch (err) {
     console.error("모델 목록 불러오기 실패:", err);
   }
@@ -134,6 +130,11 @@
         console.error("Failed to load uploaded datasets:", err);
       }
     }
+
+    // 모델 상세 데이터 미리 받아서 map에 저장
+    Promise.all(models.map((m) => getModelById(m.id))).then((r) =>
+      r.forEach((m) => (modelDataMap[m.id] = m))
+    );
   });
 
   $: if (searchTerm.trim() !== "") {
