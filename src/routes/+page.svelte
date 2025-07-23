@@ -36,12 +36,8 @@
       <a href="#testimonials" class="hover:text-primary text-sm font-medium transition-colors">
         문서
       </a>
-      <a href="#models" class="hover:text-primary text-sm font-medium transition-colors">
-        모델
-      </a>
-      <a href="#contact" class="hover:text-primary text-sm font-medium transition-colors">
-        문의
-      </a>
+      <a href="#models" class="hover:text-primary text-sm font-medium transition-colors"> 모델 </a>
+      <a href="#contact" class="hover:text-primary text-sm font-medium transition-colors"> 문의 </a>
     </nav>
 
     <div class="flex items-center space-x-4">
@@ -120,7 +116,8 @@
             <h3 class="text-xl font-bold">시각적인 모델 편집</h3>
           </div>
           <p class="text-muted-foreground">
-            드래그 앤 드롭으로 레이어를 이동시켜 복잡한 AI 모델을 구축하세요. 코딩이 필요 없습니다. 단순히 노드를 연결하고 매개변수를 시각적으로 설정하면 됩니다.
+            드래그 앤 드롭으로 레이어를 이동시켜 복잡한 AI 모델을 구축하세요. 코딩이 필요 없습니다.
+            단순히 노드를 연결하고 매개변수를 시각적으로 설정하면 됩니다.
           </p>
         </div>
         <div class="grid gap-1">
