@@ -476,7 +476,7 @@
     try {
       dragData = JSON.parse(data);
     } catch (err) {
-      console.error("handleDrop JSON parse 오류 발생했습니다.", err)
+      console.error("handleDrop JSON parse 오류 발생했습니다.", err);
       return;
     }
 
