@@ -2001,7 +2001,7 @@
     const dragData = {
       type: "model",
       modelId: modelBlock.modelId,
-      modelData: modelData
+      modelData: modelData.data
     };
     e.dataTransfer.setData("application/json", JSON.stringify(dragData));
     e.dataTransfer.effectAllowed = "copy";

@@ -39,10 +39,10 @@
   import CodeLineNumbers from "$lib/components/external/CodeLineNumbers.svelte";
   import { mode } from "mode-watcher";
   import { createProject, deleteProject, updateProject } from "$lib/api/project.js";
+  import { goto } from "$app/navigation";
 
   import github from "svelte-highlight/styles/github";
   import githubDark from "svelte-highlight/styles/github-dark";
-  import { goto } from "$app/navigation";
 
   export let blocks = writable([]);
   export const canvasView = writable({
@@ -2437,14 +2437,14 @@
         {#if isTrainingDisabled && errorBlockIds.size === 0}
           <span
             role="presentation"
-            class="training-alert-icon-left"
+            class="training-alert-icon-left bg-orange-400 hover:-translate-y-1 hover:brightness-115"
             on:mouseenter={() => (showTrainingDisabledText = true)}
             on:mouseleave={() => (showTrainingDisabledText = false)}
           >
             <AlertCircle size={28} color="white" />
             {#if showTrainingDisabledText}
               <div
-                class="training-disabled-tooltip rounded-2xl border border-orange-400 bg-white/30 p-4 text-center text-base text-orange-400 shadow-xl backdrop-blur-md"
+                class="training-disabled-tooltip bg-muted/50 rounded-2xl border border-orange-500 p-4 text-center text-base text-orange-500 shadow-xl brightness-85 backdrop-blur-md dark:border-orange-400 dark:text-orange-400"
               >
                 블록 구성이 완료되지 않았습니다.<br />블록을 추가하여 연결해 주세요.
               </div>
@@ -2998,7 +2998,6 @@
     height: 48px;
     bottom: -55px;
     cursor: pointer;
-    background: orange;
     border-radius: 50%;
     padding: 2px;
     border: 2px solid orange;

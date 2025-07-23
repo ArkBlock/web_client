@@ -1,7 +1,7 @@
 {
-  "name": "bit41-web",
+  "name": "arkblock-web",
   "version": "0.1.0",
-  "description": "비트 고급 41기 1조 프로젝트의 웹 서버입니다.",
+  "description": "ArkBlock 프로젝트의 웹 서버입니다.",
   "homepage": "https://www.bit41.net",
   "license": "UNLICENSED",
   "repository": {
@@ -31,7 +31,6 @@
     "@tailwindcss/vite": "^4.0.0",
     "@types/js-cookie": "^3.0.6",
     "@types/node": "^24.0.14",
-    "@xyflow/svelte": "^1.1.1",
     "bits-ui": "^2.8.6",
     "chart.js": "^4.5.0",
     "clsx": "^2.1.1",
