@@ -2220,6 +2220,98 @@
   let showTrainingDisabledIcon = false;
   let showTrainingDisabledText = false;
   let trainingDisabledTextTimeout;
+
+  // 레이어 최적화 핸들러
+  async function handleOptimizeClick() {
+    if (isTraining || isTrainingDisabled) return;
+    let blockList, connectionList, canvas;
+    blocks.subscribe((v) => (blockList = v))();
+    connections.subscribe((v) => (connectionList = v))();
+    canvasView.subscribe((v) => (canvas = v))();
+
+    const compile = {
+      optimizer: "adam",
+      loss: "sparse_categorical_crossentropy",
+      metrics: ["accuracy"]
+    };
+    const fit = {
+      epochs: trainingEpochs,
+      batch_size: trainingBatchSize
+    };
+
+    const projectData = convertToServerFormat(
+      blockList,
+      connectionList,
+      canvas,
+      currentProjectName || "최적화",
+      currentProjectDescription || "최적화 프로젝트",
+      compile,
+      fit
+    );
+
+    // 서버 명세에 맞게 metadata 제거
+    if (projectData.metadata) delete projectData.metadata;
+    // SSE 요청
+    const url = "/api/v1/train/optimize";
+    const eventSource = new EventSourcePolyfill(url, {
+      headers: { "Content-Type": "application/json" },
+      payload: JSON.stringify({ ...projectData })
+    });
+
+    let optimizedProject = null;
+    eventSource.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data && data.inputs && data.layers) {
+          optimizedProject = data;
+        }
+      } catch (e) {}
+    };
+    eventSource.onerror = (err) => {
+      eventSource.close();
+      if (optimizedProject) {
+        // 블록/연결 갱신
+        const newBlocks = restoreBlocksFromServer(optimizedProject);
+        const newConnections = restoreConnectionsFromServer(optimizedProject);
+        blocks.set(newBlocks);
+        connections.set(newConnections);
+        showToastMessage("레이어 최적화가 완료되었습니다.", "success");
+        saveCanvasState("optimize");
+      } else {
+        showToastMessage("최적화에 실패했습니다.", "error");
+      }
+    };
+  }
+
+  // EventSource Polyfill (POST 지원)
+  class EventSourcePolyfill {
+    constructor(url, { headers, payload }) {
+      this.xhr = new XMLHttpRequest();
+      this.xhr.open("POST", url);
+      if (headers) {
+        Object.entries(headers).forEach(([k, v]) => this.xhr.setRequestHeader(k, v));
+      }
+      this.listeners = {};
+      this.xhr.onreadystatechange = () => {
+        if (this.xhr.readyState === 3 || this.xhr.readyState === 4) {
+          const lines = this.xhr.responseText.split(/\r?\n/);
+          for (const line of lines) {
+            if (line.startsWith("data:")) {
+              const data = line.slice(5).trim();
+              if (this.onmessage) this.onmessage({ data });
+            }
+          }
+          if (this.xhr.readyState === 4) {
+            if (this.onerror) this.onerror();
+          }
+        }
+      };
+      this.xhr.send(payload);
+    }
+    close() {
+      this.xhr.abort();
+    }
+  }
 </script>
 
 <svelte:head>
@@ -2480,6 +2572,7 @@
           style="position: absolute; right: 0; bottom: 70px; width: 180px; height: 48px; border-radius: 1rem; font-size: 20px; font-weight: bold; color: white; border: none; cursor: pointer; box-shadow: 0 6px 16px rgba(0,0,0,0.12);"
           disabled={isTraining || isTrainingDisabled}
           class:disabled-btn={isTrainingDisabled}
+          on:click={handleOptimizeClick}
         >
           레이어 최적화
         </button>
