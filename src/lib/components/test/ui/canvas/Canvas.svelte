@@ -2446,26 +2446,20 @@
               <div
                 class="training-disabled-tooltip rounded-2xl border border-orange-400 bg-white/30 p-4 text-center text-base text-orange-400 shadow-xl backdrop-blur-md"
               >
-                {#if !authUser}
-                  학습하기 기능을 사용하실려면<br /> 로그인을 해주세요.
-                {:else}
-                  블록 구성이 완료되지 않았습니다.<br />블록을 추가하여 연결해 주세요.
-                {/if}
+                블록 구성이 완료되지 않았습니다.<br />블록을 추가하여 연결해 주세요.
               </div>
             {/if}
           </span>
         {/if}
 
-        <div class="training-btn-wrapper">
-          <button
-            class="training-button bg-primary"
-            on:click={startTraining}
-            disabled={isTraining || isTrainingDisabled}
-            class:disabled-btn={isTrainingDisabled}
-          >
-            학습하기
-          </button>
-        </div>
+        <button
+          class="training-button bg-primary"
+          on:click={startTraining}
+          disabled={isTraining || isTrainingDisabled}
+          class:disabled-btn={isTrainingDisabled}
+        >
+          학습하기
+        </button>
       </div>
     </div>
 
@@ -2699,15 +2693,13 @@
   .bottom-right-controls {
     position: absolute;
     right: 15px;
-    top: 85%;
+    bottom: 10px;
     z-index: 1000;
     display: flex;
     align-items: center;
     gap: 15px;
   }
   .training-button {
-    position: relative;
-    bottom: -55px;
     padding: 12px 24px;
     border: none;
     border-radius: 1rem;
@@ -3000,13 +2992,8 @@
     cursor: not-allowed !important;
     position: relative;
   }
-  .training-btn-wrapper {
-    position: relative;
-    display: inline-block;
-  }
 
   .training-alert-icon-left {
-    position: relative;
     width: 48px;
     height: 48px;
     bottom: -55px;
@@ -3025,7 +3012,7 @@
   }
   .training-disabled-tooltip {
     position: absolute;
-    left: 40%;
+    left: 10%;
     top: -95px;
     width: 300px;
     transform: translate(-50%);

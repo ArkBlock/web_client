@@ -154,7 +154,6 @@ function getBlockTitleFromType(type) {
     cifar100: "CIFAR100",
     fashion_mnist: "Fashion MNIST",
     california_housing_price: "California Housing Price",
-    //custom: "Custom",
 
     // 기반
     dense: "Dense",
