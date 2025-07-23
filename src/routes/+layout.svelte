@@ -10,7 +10,7 @@
   <title>ArkBlock</title>
 </svelte:head>
 
-<ModeWatcher modeStorageKey="theme-mode" themeStorageKey="theme-theme" />
+<ModeWatcher />
 
 <main class="flex flex-col">
   {@render children()}
