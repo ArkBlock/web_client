@@ -276,9 +276,11 @@
     z-index: 2000;
   }
   .modal-content {
-    width: 90%;
+    width: min(98vw, 1200px);
     max-width: 1200px;
-    height: 90%;
+    min-width: 320px;
+    height: min(95vh, 900px);
+    min-height: 320px;
     border-radius: 12px;
     box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
     display: flex;
@@ -311,6 +313,8 @@
     display: flex;
     flex-direction: column;
     gap: 20px;
+    min-width: 0;
+    min-height: 0;
   }
   .status-header {
     padding: 12px;
@@ -375,22 +379,28 @@
     display: flex;
     gap: 20px;
     flex-wrap: wrap;
+    min-width: 0;
   }
   .chart-wrapper {
-    flex: 1 1 45%;
-    min-height: 300px;
+    flex: 1 1 320px;
+    min-width: 220px;
+    min-height: 220px;
+    max-width: 100%;
     position: relative;
+    overflow-x: auto;
   }
   .table-container {
     max-height: 250px;
     overflow-y: auto;
     border: 1px solid var(--border);
     border-radius: 8px;
+    min-width: 0;
   }
   table {
     width: 100%;
     border-collapse: collapse;
     font-size: 0.9rem;
+    min-width: 500px;
   }
   th,
   td {
@@ -408,5 +418,82 @@
   }
   tbody tr:hover {
     background-color: var(--muted-foreground);
+  }
+  @media (max-width: 900px) {
+    .modal-content {
+      width: 98vw;
+      max-width: 98vw;
+      height: 98vh;
+      max-height: 98vh;
+      min-width: 0;
+      min-height: 0;
+    }
+    .modal-body {
+      padding: 12px;
+      gap: 10px;
+    }
+    .charts-container {
+      flex-direction: column;
+      gap: 10px;
+    }
+    .chart-wrapper {
+      min-height: 180px;
+      min-width: 0;
+    }
+    .table-container {
+      max-height: 150px;
+    }
+    table {
+      font-size: 0.8rem;
+      min-width: 350px;
+    }
+    .summary {
+      gap: 10px;
+      padding: 8px;
+      font-size: 0.95rem;
+    }
+    .modal-header {
+      padding: 10px 12px;
+    }
+    .modal-header h2 {
+      font-size: 1.1rem;
+    }
+  }
+  @media (max-width: 600px) {
+    .modal-content {
+      width: 100vw;
+      max-width: 100vw;
+      height: 100vh;
+      max-height: 100vh;
+      border-radius: 0;
+    }
+    .modal-body {
+      padding: 4px;
+      gap: 6px;
+    }
+    .charts-container {
+      gap: 4px;
+    }
+    .chart-wrapper {
+      min-height: 120px;
+    }
+    .table-container {
+      max-height: 90px;
+    }
+    table {
+      font-size: 0.7rem;
+      min-width: 220px;
+    }
+    .summary {
+      gap: 4px;
+      padding: 4px;
+      font-size: 0.85rem;
+    }
+    .modal-header {
+      padding: 6px 6px;
+    }
+    .modal-header h2 {
+      font-size: 1rem;
+    }
   }
 </style>
