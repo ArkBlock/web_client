@@ -12,6 +12,6 @@
 
 <ModeWatcher />
 
-<main class="flex flex-col items-stretch">
+<main class="flex flex-col items-center">
   {@render children()}
 </main>

@@ -6,6 +6,7 @@
   import ThemeToggle from "$lib/components/layout/settings/ThemeToggle.svelte";
   import { goto } from "$app/navigation";
 
+  export let logoHref = "/editor";
   export let userEmail;
   export let userName;
 
@@ -57,7 +58,7 @@
 
 <header class="top-header bg-[#3c5bb2] dark:bg-[#283761]">
   <div class="header-left text-white">
-    <HeaderLogo />
+    <HeaderLogo href={logoHref} />
   </div>
 
   <div class="header-right">
