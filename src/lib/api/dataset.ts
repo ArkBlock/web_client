@@ -8,18 +8,83 @@ export interface DatasetUploadInitResponse {
   id: string;
 }
 
+// Presign URL 발급
 export interface DatasetUploadPresignRequest {
   id: string;
+  part_number: number;
 }
-
 export interface DatasetUploadPresignResponse {
   url: string;
 }
+export const getDatasetPresignedUrl = async (
+  req: DatasetUploadPresignRequest
+): Promise<DatasetUploadPresignResponse> => {
+  const res = await fetch(`/api/v1/datasets/upload/presign`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(req)
+  });
+  if (!res.ok) throw new Error(`Presign response status code: ${res.status}`);
+  return await res.json();
+};
 
+// 업로드 완료
 export interface DatasetUploadCompleteRequest {
   id: string;
   parts: DatasetUploadCompletePartRequest[];
 }
+export const completeDatasetUpload = async (req: DatasetUploadCompleteRequest): Promise<void> => {
+  const res = await fetch(`/api/v1/datasets/upload/complete`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(req)
+  });
+  if (!res.ok) throw new Error(`Complete response status code: ${res.status}`);
+};
+
+// 업로드 중단
+export interface DatasetUploadAbortRequest {
+  id: string;
+}
+export const abortDatasetUpload = async (req: DatasetUploadAbortRequest): Promise<void> => {
+  const res = await fetch(`/api/v1/datasets/upload/abort`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(req)
+  });
+  if (!res.ok) throw new Error(`Abort response status code: ${res.status}`);
+};
+
+// 단일 데이터셋 조회
+export const getDatasetById = async (id: string): Promise<DatasetInfo> => {
+  const res = await fetch(`/api/v1/datasets/${id}`, {
+    method: "GET",
+    credentials: "include"
+  });
+  if (!res.ok) throw new Error(`Get dataset response status code: ${res.status}`);
+  return await res.json();
+};
+
+// 데이터셋 수정
+export interface UpdateDatasetRequest {
+  name: string;
+}
+export const updateDataset = async (
+  id: string,
+  req: UpdateDatasetRequest
+): Promise<DatasetInfo> => {
+  const res = await fetch(`/api/v1/datasets/${id}`, {
+    method: "PATCH",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(req)
+  });
+  if (!res.ok) throw new Error(`Update dataset response status code: ${res.status}`);
+  return await res.json();
+};
 
 export interface DatasetUploadCompletePartRequest {
   part_number: number;

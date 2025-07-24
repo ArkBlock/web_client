@@ -27,7 +27,7 @@
 
       showProfileMenu = false;
 
-      goto("/", { invalidateAll: true });
+      goto("/login", { invalidateAll: true });
     } catch (e) {
       alert("로그아웃 요청 실패: " + e.message);
     }
