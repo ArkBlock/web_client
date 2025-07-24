@@ -1,6 +1,7 @@
 // 서버에 저장할 JSON 포맷으로 변환하는 함수
 /* eslint-disable */
 //@ts-nocheck
+import { availableBlocks } from "$lib/constants/blocks.js";
 
 export function convertToServerFormat(
   blocks,
@@ -214,6 +215,11 @@ function getBlockTitleFromType(type) {
 // blocks 복원: inputs+layers를 모두 합쳐서 blocks로 변환
 export function restoreBlocksFromServer(data) {
   const blocks = [];
+  // 블록 타입별 옵션 템플릿 맵 생성
+  const blockOptionTemplateMap = {};
+  for (const block of availableBlocks) {
+    blockOptionTemplateMap[block.type] = block.apiDataTemplate.options;
+  }
   if (data.inputs && Array.isArray(data.inputs)) {
     data.inputs.forEach((b) => {
       const xRaw = data.metadata?.block_pos?.find(
@@ -235,10 +241,18 @@ export function restoreBlocksFromServer(data) {
         color = "#848284";
       } else {
         blockType = "dataset";
-        // title = b.type || "unknown";
         title = getBlockTitleFromType(b.type || "unknown");
         color = "#848284";
       }
+      // 옵션 병합
+      let templateOptions = blockOptionTemplateMap[blockType] || [];
+      let serverOptions = b.options || {};
+      let mergedOptions = templateOptions.map((opt) => {
+        return {
+          ...opt,
+          value: serverOptions[opt.key] !== undefined ? serverOptions[opt.key] : opt.value
+        };
+      });
       blocks.push({
         id: typeof b.id === "number" ? b.id : parseInt(b.id, 10),
         type: blockType,
@@ -249,14 +263,7 @@ export function restoreBlocksFromServer(data) {
         category: "input",
         apiData: {
           type: blockType,
-          options: b.options
-            ? Object.entries(b.options).map(([key, value]) => ({
-                key,
-                value,
-                type: typeof value,
-                label: key
-              }))
-            : []
+          options: mergedOptions
         },
         parameterChild: null,
         isSelected: false,
@@ -283,6 +290,15 @@ export function restoreBlocksFromServer(data) {
       const x = isNaN(Number(xRaw)) ? 0 : Number(xRaw);
       const y = isNaN(Number(yRaw)) ? 0 : Number(yRaw);
       let title = getBlockTitleFromType(b.type || "unknown");
+      // 옵션 병합
+      let templateOptions = blockOptionTemplateMap[b.type] || [];
+      let serverOptions = b.options || {};
+      let mergedOptions = templateOptions.map((opt) => {
+        return {
+          ...opt,
+          value: serverOptions[opt.key] !== undefined ? serverOptions[opt.key] : opt.value
+        };
+      });
       blocks.push({
         id: typeof b.id === "number" ? b.id : parseInt(b.id, 10),
         type: b.type ?? "unknown",
@@ -292,14 +308,7 @@ export function restoreBlocksFromServer(data) {
         category: "layer",
         apiData: {
           type: b.type ?? "unknown",
-          options: b.options
-            ? Object.entries(b.options).map(([key, value]) => ({
-                key,
-                value,
-                type: typeof value,
-                label: key
-              }))
-            : []
+          options: mergedOptions
         },
         parameterChild: null,
         isSelected: false,
