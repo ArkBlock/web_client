@@ -1093,6 +1093,9 @@
     showResultModal = false;
     liveTrainingData = null;
     isTraining = false;
+    // 오류 상태 초기화 추가
+    clearErrorHighlights();
+
     if (
       socket &&
       (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)
@@ -1765,8 +1768,6 @@
     selectedBlocks.set(new Set());
     errorBlockIds = new Set(); // 전체 삭제 시에만 오류 표시도 초기화
     clearErrorHighlights(); // 오류 표시와 구성 정보 모두 초기화
-    errorBlockIds = new Set(); // 전체 삭제 시에만 오류 표시도 초기화
-    clearErrorHighlights(); // 오류 표시와 구성 정보 모두 초기화
     errorMessages = [];
     copiedBlocks = []; // 캔버스 전체 삭제 시 복사 버퍼 초기화
     showConfirmClearModal = false; // 모달닫음.
@@ -2422,7 +2423,10 @@
   <RuntimeErrorModal
     open={showRuntimeErrorModal}
     errorMessage={runtimeErrorMessage}
-    on:close={() => (showRuntimeErrorModal = false)}
+    on:close={() => {
+      showRuntimeErrorModal = false;
+      clearErrorHighlights();
+    }}
   />
 
   <!-- splitter-container를 {:else} 블록 안으로 이동 -->
@@ -2611,7 +2615,7 @@
           </span>
         {/if}
 
-        <!-- 레이어 최적화 버튼 추가 -->
+        <!-- 레이어 최적화 버튼 -->
         <button
           class="optimize-button bg-green-500 {isOptimizeDisabled ? 'disabled-btn' : ''}"
           style="position: absolute; right: 0; bottom: 70px; width: 180px; height: 48px; border-radius: 1rem; font-size: 20px; font-weight: bold; color: white; border: none; cursor: pointer; box-shadow: 0 6px 16px rgba(0,0,0,0.12);"
