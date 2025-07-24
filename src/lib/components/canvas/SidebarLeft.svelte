@@ -1968,12 +1968,8 @@
         uploadedFiles = uploadedFiles.filter((f) => f.title !== pendingDeleteBlock.title);
         console.log("사용자 데이터셋 삭제 ㅇㅋ");
       } catch (err) {
-        // 더 자세한 에러 메시지 표시
-        let errorMessage = "서버에서 데이터셋 삭제에 실패했습니다.";
-        if (err instanceof Error) {
-          errorMessage += `\n\n에러 상세: ${err.message}`;
-        }
-        alert(errorMessage);
+        // 404 에러는 이미 dataset.ts에서 처리되므로 여기서는 무시
+        console.log("Dataset deletion error:", err);
       }
     } else {
       console.log("사용자 데이터셋 삭제 실패: No datasetId found, removing from local list only");
@@ -2083,7 +2079,7 @@
       {/if}
 
       <div class="block-list-container">
-        {#each allBlocks as blockInfo (blockInfo.title)}
+        {#each allBlocks as blockInfo, index (blockInfo.title + "_" + index + "_" + (blockInfo.datasetId || blockInfo.modelId || blockInfo.type))}
           {#if selectedMainCategory === "모델"}
             <div
               role="presentation"
