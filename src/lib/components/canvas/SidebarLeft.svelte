@@ -69,6 +69,9 @@
   let modelBlocks = [];
   let modelDataMap = {};
 
+  // 빈 검색창 목록 되돌아가기 관련 변수
+  let lastSelectedCategory = selectedMainCategory;
+
   // 언더바를 띄어쓰기로 변환하는 함수
   function formatBlockTitle(title) {
     return title.replace(/_/g, " ");
@@ -140,6 +143,11 @@
   $: if (searchTerm.trim() !== "") {
     isPanelOpen = true;
     selectedMainCategory = null;
+  } else {
+    // 검색창이 비어질 때, 마지막으로 선택한 카테고리로 복귀귀
+    if (lastSelectedCategory) {
+      selectedMainCategory = lastSelectedCategory;
+    }
   }
 
   // 활성화 함수 옵션 목록
@@ -1760,6 +1768,7 @@
   });
 
   function handleCategoryClick(categoryName) {
+    lastSelectedCategory = categoryName;
     if (isPanelOpen && selectedMainCategory === categoryName) {
       isPanelOpen = false;
       selectedMainCategory = null;

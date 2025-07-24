@@ -206,7 +206,11 @@
       <div class="content-header">
         <Folder size={18} />
         <h2>내 프로젝트</h2>
-        <Button variant="destructive" class="ml-auto" onclick={handleDeleteAllProjects}>
+        <Button
+          variant="destructive"
+          class="ml-auto shadow-lg/10 hover:scale-115 hover:bg-red-600 hover:text-white hover:brightness-105"
+          onclick={handleDeleteAllProjects}
+        >
           <LucideTrash2 />
           프로젝트 전체 삭제
         </Button>

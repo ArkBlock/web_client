@@ -2201,9 +2201,25 @@
   }
 
   $: isTrainingDisabled = (() => {
-    // 로그인하지 않았으면 무조건 비활성화
-    if (!authUser) return true;
-    // 블록이 없거나 연결선이 하나도 없으면 비활성화
+    // 로그인하지 않아도 학습하기 버튼은 조건만 맞으면 활성화
+    // if (!authUser) return true; // 이 줄 완전히 제거
+    if ($blocks.length === 0 || $connections.length === 0) return true;
+    if (
+      errorConfiguration?.type === "input_output_count" ||
+      errorBlockIds.size > 0 ||
+      errorMessages.length > 0
+    )
+      return true;
+    const orderResult = getTopologicalOrder();
+    if (orderResult.error) return true;
+    if (orderResult.sortedBlocks && orderResult.sortedBlocks.length < 2) return true;
+    return false;
+  })();
+
+  // 레이어 최적화 버튼은 로그인 필요
+  $: isOptimizeDisabled = (() => {
+    if (!authUser) return true; // 로그인 안했으면 비활성화
+    // 나머지 조건은 학습하기와 동일
     if ($blocks.length === 0 || $connections.length === 0) return true;
     if (
       errorConfiguration?.type === "input_output_count" ||
@@ -2588,20 +2604,18 @@
 
         <!-- 레이어 최적화 버튼 추가 -->
         <button
-          class="optimize-button bg-green-500"
+          class="optimize-button bg-green-500 {isOptimizeDisabled ? 'disabled-btn' : ''}"
           style="position: absolute; right: 0; bottom: 70px; width: 180px; height: 48px; border-radius: 1rem; font-size: 20px; font-weight: bold; color: white; border: none; cursor: pointer; box-shadow: 0 6px 16px rgba(0,0,0,0.12);"
-          disabled={isTraining || isTrainingDisabled}
-          class:disabled-btn={isTrainingDisabled}
+          disabled={isTraining || isOptimizeDisabled}
           on:click={handleOptimizeClick}
         >
           레이어 최적화
         </button>
 
         <button
-          class="training-button bg-primary"
+          class="training-button bg-primary {isTrainingDisabled ? 'disabled-btn' : ''}"
           on:click={startTraining}
           disabled={isTraining || isTrainingDisabled}
-          class:disabled-btn={isTrainingDisabled}
         >
           학습하기
         </button>
