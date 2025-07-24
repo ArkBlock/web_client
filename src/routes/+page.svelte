@@ -5,7 +5,6 @@
   import profileMichaelImage from "$lib/assets/images/home/profile/michael.jpg";
   import profileSarahImage from "$lib/assets/images/home/profile/sarah.jpg";
   import modelDenseImage from "$lib/assets/images/home/model/dense.png";
-  import HeaderLogo from "$lib/components/layout/HeaderLogo.svelte";
   import { Badge } from "$lib/components/ui/badge/index.js";
   import { Button } from "$lib/components/ui/button/index.js";
   import * as Card from "$lib/components/ui/card/index.js";
@@ -14,16 +13,12 @@
     LucideChartSpline,
     LucideCodeXml,
     LucideCpu,
-    LucideGithub,
-    LucideLayers,
-    LucideLinkedin,
-    LucideMail,
-    LucideRoute,
+    LucideSplinePointer,
     LucideStar,
-    LucideTwitter,
     LucideUsers
   } from "@lucide/svelte";
   import Header from "$lib/components/layout/Header.svelte";
+  import Footer from "$lib/components/layout/Footer.svelte";
 </script>
 
 {#snippet startNowButton()}
@@ -64,7 +59,7 @@
         </div>
         <div class="text-muted-foreground flex items-center space-x-4 text-sm">
           <div class="flex items-center space-x-1">
-            <LucideRoute class="text-primary h-4 w-4" />
+            <LucideSplinePointer class="text-primary h-4 w-4" />
             <span>시각적인 AI 레이어 편집기</span>
           </div>
           <div class="flex items-center space-x-1">
@@ -122,7 +117,7 @@
         <div class="grid gap-1">
           <div class="flex items-center space-x-3">
             <div class="bg-primary flex h-10 w-10 items-center justify-center rounded-lg">
-              <LucideLayers class="h-5 w-5 text-white" />
+              <LucideSplinePointer class="h-5 w-5 text-white" />
             </div>
             <h3 class="text-xl font-bold">시각적인 모델 편집</h3>
           </div>
@@ -387,7 +382,7 @@
       </div>
       <div class="text-muted-foreground flex items-center space-x-4 text-sm">
         <div class="flex items-center space-x-1">
-          <LucideRoute class="text-primary h-4 w-4" />
+          <LucideSplinePointer class="text-primary h-4 w-4" />
           <span>시각적인 레이어 편집</span>
         </div>
         <div class="flex items-center space-x-1">
@@ -403,86 +398,4 @@
   </div>
 </section>
 
-<footer id="contact" class="bg-muted flex w-full justify-center border-t">
-  <div class="container px-4 py-12 md:px-6">
-    <div class="grid gap-8 lg:grid-cols-4">
-      <div class="space-y-4">
-        <div class="flex items-center space-x-2">
-          <HeaderLogo />
-        </div>
-        <p class="text-muted-foreground text-sm">
-          AI 모델을 시각적으로 구축 및 훈련하세요. 학습자를 위한 가장 직관적인 AI 모델 편집기입니다.
-        </p>
-        <div class="flex space-x-4">
-          <a href="#x" class="text-muted-foreground hover:text-primary">
-            <LucideTwitter class="h-5 w-5" />
-          </a>
-          <a href="#l" class="text-muted-foreground hover:text-primary">
-            <LucideLinkedin class="h-5 w-5" />
-          </a>
-          <a href="#g" class="text-muted-foreground hover:text-primary">
-            <LucideGithub class="h-5 w-5" />
-          </a>
-          <a href="#m" class="text-muted-foreground hover:text-primary">
-            <LucideMail class="h-5 w-5" />
-          </a>
-        </div>
-      </div>
-      <div class="space-y-4">
-        <h4 class="text-sm font-semibold">제품</h4>
-        <ul class="space-y-2 text-sm">
-          <li>
-            <a href="/editor" class="text-muted-foreground hover:text-primary">모델 편집기</a>
-          </li>
-          <li>
-            <a href="#/" class="text-muted-foreground hover:text-primary">학습 도구</a>
-          </li>
-          <li>
-            <a href="#/" class="text-muted-foreground hover:text-primary">배포</a>
-          </li>
-          <li>
-            <a href="#/" class="text-muted-foreground hover:text-primary">템플릿</a>
-          </li>
-        </ul>
-      </div>
-      <div class="space-y-4">
-        <h4 class="text-sm font-semibold">리소스</h4>
-        <ul class="space-y-2 text-sm">
-          <li>
-            <a href="/docs" class="text-muted-foreground hover:text-primary">문서</a>
-          </li>
-          <li>
-            <a href="#/" class="text-muted-foreground hover:text-primary">튜토리얼</a>
-          </li>
-          <li>
-            <a href="#/" class="text-muted-foreground hover:text-primary">논문</a>
-          </li>
-          <li>
-            <a href="#/" class="text-muted-foreground hover:text-primary">커뮤니티</a>
-          </li>
-        </ul>
-      </div>
-      <div class="space-y-4">
-        <h4 class="text-sm font-semibold">지원</h4>
-        <ul class="space-y-2 text-sm">
-          <li>
-            <a href="/contact" class="text-muted-foreground hover:text-primary">문의</a>
-          </li>
-          <li>
-            <a href="/docs/api" class="text-muted-foreground hover:text-primary">API 문서</a>
-          </li>
-          <li>
-            <a href="#/" class="text-muted-foreground hover:text-primary">서버 상태</a>
-          </li>
-          <li>
-            <a href="/privacy" class="text-muted-foreground hover:text-primary">개인정보 이용약관</a
-            >
-          </li>
-        </ul>
-      </div>
-    </div>
-    <div class="text-muted-foreground mt-8 border-t pt-8 text-center text-sm">
-      <p>&copy; 2025 ArkBlock(아크 블록). All rights reserved.</p>
-    </div>
-  </div>
-</footer>
+<Footer />
