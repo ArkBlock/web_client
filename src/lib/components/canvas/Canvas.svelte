@@ -1881,6 +1881,7 @@
   function clearErrorHighlights() {
     errorBlockIds = new Set();
     errorConfiguration = null;
+    errorMessages = [];
   }
 
   // 블록 구성 변경을 감지하고 오류 표시를 해제하는 함수
@@ -2284,7 +2285,9 @@
         if (data && data.inputs && data.layers) {
           optimizedProject = data;
         }
-      } catch (e) {}
+      } catch (e) {
+        console.error("최적화 실패:", e);
+      }
     };
     eventSource.onerror = (err) => {
       eventSource.close();
@@ -2897,12 +2900,12 @@
     font-size: 20px;
     font-weight: bold;
     cursor: pointer;
-    transition: all 0.2s ease;
   }
   .training-button:hover {
     transform: translateY(-2px);
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
     background: linear-gradient(45deg, #4ea8e1, #3498db);
+    transition: all 0.2s ease;
   }
 
   /* 스플리터 관련 CSS 스타일 */
