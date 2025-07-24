@@ -2283,8 +2283,22 @@
     eventSource.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
-        if (data && data.inputs && data.layers) {
-          optimizedProject = data;
+
+        switch (data.id) {
+          case "InitAck":
+            // TODO: 시작되었다는 것을 알린다.
+            break;
+          case "EndAck":
+            const project = data.project;
+            if (project && project.inputs && project.layers) {
+              optimizedProject = project;
+            }
+
+            break;
+          case "RuntimeErrorAck":
+            // TODO: 오류창 표시
+            console.error(data.message);
+            break;
         }
       } catch (e) {
         console.error("최적화 실패:", e);
