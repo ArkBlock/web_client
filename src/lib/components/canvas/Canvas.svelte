@@ -2270,10 +2270,30 @@
     eventSource.onerror = (err) => {
       eventSource.close();
       if (optimizedProject) {
-        // 블록/연결 갱신
-        const newBlocks = restoreBlocksFromServer(optimizedProject);
+        // 기존 블록 정보 가져오기
+        let oldBlocks;
+        blocks.subscribe((v) => (oldBlocks = v))();
+
+        // 서버에서 받은 최적화 블록
+        const optimizedBlocks = restoreBlocksFromServer(optimizedProject);
+
+        // id 기준으로 기존 위치/배치 유지, 옵션만 덮어쓰기
+        const mergedBlocks = oldBlocks.map((oldBlock) => {
+          const optBlock = optimizedBlocks.find((b) => b.id === oldBlock.id);
+          if (optBlock) {
+            return {
+              ...oldBlock,
+              apiData: optBlock.apiData, // 옵션만 덮어씀
+              parameterChild: optBlock.parameterChild // 필요시
+            };
+          }
+          return oldBlock;
+        });
+
+        // 연결 정보는 서버 응답 그대로 사용
         const newConnections = restoreConnectionsFromServer(optimizedProject);
-        blocks.set(newBlocks);
+
+        blocks.set(mergedBlocks);
         connections.set(newConnections);
         showToastMessage("레이어 최적화가 완료되었습니다.", "success");
         saveCanvasState("optimize");
