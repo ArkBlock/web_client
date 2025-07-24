@@ -7,6 +7,7 @@
   export let x = 0; // x 좌표
   export let y = 0; // y 좌표
   export let modalDivRef = null;
+  export let categoryColor = "#2980b9"; // 기본 파랑, 부모에서 전달받음
   let modalDivEl;
 
   onMount(() => {
@@ -62,29 +63,38 @@
   </div>
   <div class="modal-body">
     {#if blockInfo.details}
-      <div class="detail-section">
-        <h4 style="display: flex; align-items: center; gap: 8px;">
+      <div
+        class="detail-section"
+        style="border-left: 4px solid {categoryColor}; background: {categoryColor}10;"
+      >
+        <h4 style="display: flex; align-items: center; gap: 8px; color: #222;">
           <Wand />어떤 블록인가요?
         </h4>
         <p>{blockInfo.details.description}</p>
       </div>
 
-      <div class="detail-section">
-        <h4 style="display: flex; align-items: center; gap: 8px;">
+      <div
+        class="detail-section"
+        style="border-left: 4px solid {categoryColor}; background: {categoryColor}10;"
+      >
+        <h4 style="display: flex; align-items: center; gap: 8px; color: #222;">
           <Lightbulb />언제 사용하나요 ?
         </h4>
         <p>{blockInfo.details.usage}</p>
       </div>
 
       {#if blockInfo.details.parameters && blockInfo.details.parameters.length > 0}
-        <div class="detail-section">
-          <h4 style="display: flex; align-items: center; gap: 8px;">
+        <div
+          class="detail-section"
+          style="border-left: 4px solid {categoryColor}; background: {categoryColor}10;"
+        >
+          <h4 style="display: flex; align-items: center; gap: 8px; color: #222;">
             <CheckCheck /> 주요 설정값
           </h4>
           <ul>
             {#each blockInfo.details.parameters as param (param.name)}
               <li>
-                <strong>{param.name}:</strong>
+                <strong style="color: #222">{param.name}:</strong>
                 <span>{param.explanation}</span>
               </li>
             {/each}
@@ -92,25 +102,34 @@
         </div>
       {/if}
     {:else}
-      <div class="detail-section">
-        <h4 style="display: flex; align-items: center; gap: 8px;">
+      <div
+        class="detail-section"
+        style="border-left: 4px solid {categoryColor}; background: {categoryColor}10;"
+      >
+        <h4 style="display: flex; align-items: center; gap: 8px; color: #222;">
           <Wand />어떤 레이어인가요?
         </h4>
         <p>내 맘대로 만든 레이어다.</p>
       </div>
-      <div class="detail-section">
-        <h4 style="display: flex; align-items: center; gap: 8px;">
+      <div
+        class="detail-section"
+        style="border-left: 4px solid {categoryColor}; background: {categoryColor}10;"
+      >
+        <h4 style="display: flex; align-items: center; gap: 8px; color: #222;">
           <Lightbulb />언제 사용하나요 ?
         </h4>
         <p>심심하면 그냥 써본다.</p>
       </div>
-      <div class="detail-section">
-        <h4 style="display: flex; align-items: center; gap: 8px;">
+      <div
+        class="detail-section"
+        style="border-left: 4px solid {categoryColor}; background: {categoryColor}10;"
+      >
+        <h4 style="display: flex; align-items: center; gap: 8px; color: #222;">
           <CheckCheck /> 주요 설정값
         </h4>
         <ul>
           <li>
-            <strong>설정 없음</strong>
+            <strong style="color: #222">설정 없음</strong>
             <span>설정은 내가 다 해놨다.</span>
           </li>
         </ul>
@@ -169,8 +188,8 @@
   .detail-section h4 {
     margin-top: 0;
     margin-bottom: 8px;
-    color: var(--muted-foreground);
-    border-left: 4px solid var(--primary);
+    color: #222;
+    /* border-left: 4px solid var(--primary); */
     padding-left: 10px;
     font-size: 1em;
   }
@@ -192,7 +211,7 @@
     font-size: 0.9em;
   }
   .detail-section li strong {
-    color: var(--primary);
+    color: #222;
     display: block;
     margin-bottom: 4px;
   }

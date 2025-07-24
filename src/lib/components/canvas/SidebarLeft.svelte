@@ -262,6 +262,7 @@
     e.dataTransfer.effectAllowed = "copy";
   }
 
+  // BlockDetailModal 열기 함수에서 색상 추출
   function openDetailModal(event, blockInfo) {
     event.preventDefault();
     event.stopPropagation();
@@ -304,11 +305,15 @@
       x = 420; // 사이드바 너비 + 여백
     }
 
+    // 카테고리 색상 추출 (모델 카테고리도 정확히 처리)
+    let categoryName = blockInfo.category || (blockInfo.modelId ? "모델" : "");
+    let color = mainCategories.find((c) => c.name === categoryName)?.color || "#2980b9";
     detailModalState = {
       show: true,
       blockInfo: blockInfo,
       x: x,
-      y: y
+      y: y,
+      color: color
     };
   }
 
@@ -596,6 +601,7 @@
     blockInfo={detailModalState.blockInfo}
     x={detailModalState.x}
     y={detailModalState.y}
+    categoryColor={detailModalState.color}
     on:close={closeDetailModal}
   />
 {/if}
