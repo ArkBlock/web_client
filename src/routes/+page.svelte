@@ -210,8 +210,7 @@
         </Card.Header>
         <Card.Content>
           <p class="text-muted-foreground">
-            "ArkBlock은 신경망 프로토타이핑 방식을 완전히 혁신했습니다. 과거에는 며칠이 걸리던 코딩
-            작업이 시각적 편집기를 사용하면 이제 몇 분 만에 완료할 수 있습니다."
+            "알짜배기 기능들만 탑재한 차세대 AI모델 편집기입니다. 열심히 만들었습니다 즐겨주세요!"
           </p>
         </Card.Content>
         <Card.Footer>
@@ -224,8 +223,8 @@
               class="rounded-full"
             />
             <div>
-              <p class="text-sm font-medium">Sarah Chan 박사</p>
-              <p class="text-muted-foreground text-xs">AI 연구 책임자, NIT</p>
+              <p class="text-sm font-medium">Hojun Chun 박사</p>
+              <p class="text-muted-foreground text-xs">UI 연구 책임자, WSU</p>
             </div>
           </div>
         </Card.Footer>
