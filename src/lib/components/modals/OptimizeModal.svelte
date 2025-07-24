@@ -6,7 +6,7 @@
   <div class="optmodal-backdrop" role="presentation">
     <div class="optmodal" role="dialog" aria-modal="true" tabindex="0">
       <div class="spinner"></div>
-      <div class="optmodal-title">레이어 최적화중입니다</div>
+      <div class="optmodal-title">레이어 최적화 중입니다...</div>
     </div>
   </div>
 {/if}
