@@ -44,6 +44,8 @@
   import github from "svelte-highlight/styles/github";
   import githubDark from "svelte-highlight/styles/github-dark";
 
+  import OptimizeModal from "../modals/OptimizeModal.svelte";
+
   export let blocks = writable([]);
   export const canvasView = writable({
     x: 0,
@@ -2240,6 +2242,7 @@
   // 레이어 최적화 핸들러
   async function handleOptimizeClick() {
     if (isTraining || isTrainingDisabled) return;
+    showOptimizeModal = true;
     let blockList, connectionList, canvas;
     blocks.subscribe((v) => (blockList = v))();
     connections.subscribe((v) => (connectionList = v))();
@@ -2285,6 +2288,7 @@
     };
     eventSource.onerror = (err) => {
       eventSource.close();
+      showOptimizeModal = false;
       if (optimizedProject) {
         // 기존 블록 정보 가져오기
         let oldBlocks;
@@ -2348,6 +2352,8 @@
       this.xhr.abort();
     }
   }
+
+  let showOptimizeModal = false;
 </script>
 
 <svelte:head>
@@ -2705,6 +2711,8 @@
 </div>
 
 <svelte:window on:keydown={handleKeyDown} />
+
+<OptimizeModal open={showOptimizeModal} />
 
 <style>
   .canvas-wrapper {

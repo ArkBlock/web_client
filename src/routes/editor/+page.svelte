@@ -7,10 +7,10 @@
   let { data }: PageProps = $props();
 </script>
 
-<Header userEmail={data.authUser?.email} userName={data.authUser?.username} />
+<Header logoHref="/" userEmail={data.authUser?.email} userName={data.authUser?.username} />
 
 <!-- 헤더가 fixed이므로 padding-top: 60px; 추가 -->
-<div style="display: flex; height: 100vh; padding-top: 60px;">
+<div class="w-full" style="display: flex; height: 100vh; padding-top: 60px;">
   <SidebarLeft
     isLoggedIn={!!data.authUser}
     sidebarOpen={data.editorSidebarOpen}
