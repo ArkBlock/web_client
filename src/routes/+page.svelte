@@ -6,50 +6,27 @@
   import profileSarahImage from "$lib/assets/images/home/profile/sarah.jpg";
   import modelDenseImage from "$lib/assets/images/home/model/dense.png";
   import HeaderLogo from "$lib/components/layout/HeaderLogo.svelte";
-  import ThemeToggle from "$lib/components/layout/settings/ThemeToggle.svelte";
   import { Badge } from "$lib/components/ui/badge/index.js";
   import { Button } from "$lib/components/ui/button/index.js";
   import * as Card from "$lib/components/ui/card/index.js";
   import {
     LucideArrowRight,
-    LucideBarChart3,
-    LucideBrain,
-    LucideCode,
+    LucideChartSpline,
+    LucideCodeXml,
     LucideCpu,
     LucideGithub,
     LucideLayers,
     LucideLinkedin,
     LucideMail,
-    LucideMenu,
+    LucideRoute,
     LucideStar,
     LucideTwitter,
     LucideUsers
   } from "@lucide/svelte";
+  import Header from "$lib/components/layout/Header.svelte";
 </script>
 
-<header class="bg-muted/60 sticky top-0 z-50 flex w-full justify-center border-b backdrop-blur">
-  <div class="container flex h-16 w-full items-center justify-between px-4 md:px-6">
-    <div class="flex items-center space-x-2">
-      <HeaderLogo href="/" />
-    </div>
-
-    <nav class="hidden items-center space-x-6 md:flex">
-      <a href="/about" class="hover:text-primary text-sm font-medium transition-colors">소개</a>
-      <a href="/docs" class="hover:text-primary text-sm font-medium transition-colors">문서</a>
-      <a href="/models" class="hover:text-primary text-sm font-medium transition-colors">모델</a>
-      <a href="/contact" class="hover:text-primary text-sm font-medium transition-colors">문의</a>
-    </nav>
-
-    <div class="flex items-center space-x-4">
-      <ThemeToggle />
-
-      <Button href="/editor">시작하기</Button>
-      <Button variant="ghost" size="sm" class="md:hidden">
-        <LucideMenu class="h-5 w-5" />
-      </Button>
-    </div>
-  </div>
-</header>
+<Header />
 
 <section class="py-20 md:py-32">
   <div class="container px-4 md:px-6">
@@ -59,7 +36,7 @@
           <h1 class="text-3xl font-bold tracking-tighter break-keep sm:text-5xl xl:text-6xl/none">
             AI 모델을 블록을 조립해서 만드세요!
           </h1>
-          <p class="text-muted-foreground max-w-[600px] md:text-xl">
+          <p class="text-muted-foreground max-w-[600px] break-keep md:text-xl">
             AI를 만들고 싶지만, 파이썬 코드 작성이 어려우신 분, AI 학습자에게 적극 추천합니다.
           </p>
         </div>
@@ -71,11 +48,11 @@
         </div>
         <div class="text-muted-foreground flex items-center space-x-4 text-sm">
           <div class="flex items-center space-x-1">
-            <LucideBrain class="text-primary h-4 w-4" />
+            <LucideRoute class="text-primary h-4 w-4" />
             <span>시각적인 AI 레이어 편집기</span>
           </div>
           <div class="flex items-center space-x-1">
-            <LucideCode class="text-primary h-4 w-4" />
+            <LucideCodeXml class="text-primary h-4 w-4" />
             <span>Keras 파이썬 코드로 변환</span>
           </div>
         </div>
@@ -110,7 +87,7 @@
 </section>
 
 <section id="features" class="bg-muted/80 rounded-2xl py-20">
-  <div class="container px-4 md:px-6">
+  <div class="container px-4 break-keep md:px-6">
     <div class="flex flex-col items-center justify-center space-y-4 text-center">
       <div class="space-y-2">
         <Badge variant="secondary">기능</Badge>
@@ -135,9 +112,7 @@
           </div>
           <p class="text-muted-foreground">
             드래그 앤 드롭으로 레이어를 이동시켜 복잡한 AI 모델을 구축하세요. 코딩이 필요 없습니다.
-            단순히 노드를 연결하고 매개변수를 시각적으로 설정하면 됩니다. 드래그 앤 드롭으로
-            레이어를 이동시켜 복잡한 AI 모델을 구축하세요. 코딩이 필요 없습니다. 단순히 노드를
-            연결하고 매개변수를 시각적으로 설정하면 됩니다.
+            단순히 노드를 연결하고 매개변수를 시각적으로 설정하면 됩니다.
           </p>
         </div>
         <div class="grid gap-1">
@@ -155,7 +130,7 @@
         <div class="grid gap-1">
           <div class="flex items-center space-x-3">
             <div class="bg-primary flex h-10 w-10 items-center justify-center rounded-lg">
-              <LucideUsers class="h-5 w-5 text-white" />
+              <LucideCodeXml class="h-5 w-5 text-white" />
             </div>
             <h3 class="text-xl font-bold">코드 변환</h3>
           </div>
@@ -166,7 +141,7 @@
         <div class="grid gap-1">
           <div class="flex items-center space-x-3">
             <div class="bg-primary flex h-10 w-10 items-center justify-center rounded-lg">
-              <LucideBarChart3 class="h-5 w-5 text-white" />
+              <LucideChartSpline class="h-5 w-5 text-white" />
             </div>
             <h3 class="text-xl font-bold">모델 분석</h3>
           </div>
@@ -212,8 +187,8 @@
           </div>
         </Card.Header>
         <Card.Content>
-          <p class="text-muted-foreground">
-            "알짜배기 기능들만 탑재한 차세대 AI모델 편집기입니다. 열심히 만들었습니다 즐겨주세요!"
+          <p class="text-muted-foreground break-keep">
+            "알짜배기 기능들만 탑재한 차세대 AI모델 편집기입니다. 열심히 만들었습니다. 즐겨주세요!"
           </p>
         </Card.Content>
         <Card.Footer>
@@ -241,7 +216,7 @@
           </div>
         </Card.Header>
         <Card.Content>
-          <p class="text-muted-foreground">
+          <p class="text-muted-foreground break-keep">
             "파이썬 코드 변환 기능은 정말 놀랍습니다. 우리 머신러닝 팀 전체가 모델을 동시에 작업할
             수 있으며, 통합도 원활합니다."
           </p>
@@ -271,7 +246,7 @@
           </div>
         </Card.Header>
         <Card.Content>
-          <p class="text-muted-foreground">
+          <p class="text-muted-foreground break-keep">
             "딥러닝에 처음 접하는 사람으로서, ArkBlock은 코드에 휩쓸리지 않고 복잡한 모델을 구축하고
             이해할 수 있도록 해주었습니다."
           </p>
@@ -303,7 +278,7 @@
         <Badge variant="secondary">모델 커뮤니티</Badge>
         <h2 class="text-3xl font-bold tracking-tighter sm:text-5xl">사전 구축된 모델 템플릿</h2>
         <p
-          class="text-muted-foreground max-w-[900px] md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed"
+          class="text-muted-foreground max-w-[900px] break-keep md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed"
         >
           검증된 아키텍처를 기반으로 시작하고, 특정 요구사항에 맞게 맞춤화하세요. 컴퓨터 비전부터
           자연어 처리(NLP)까지!
@@ -385,7 +360,7 @@
           AI로 미래를 만들어갈 준비가 되었나요?
         </h2>
         <p
-          class="text-muted-foreground max-w-[600px] text-center md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed"
+          class="text-muted-foreground max-w-[600px] text-center break-keep md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed"
         >
           수천 명의 연구자와 개발자들이 이미 ArkBlock을 사용하여 차세대 AI 모델을 개발하고 있습니다.
           함께 참여하세요!
@@ -399,11 +374,11 @@
       </div>
       <div class="text-muted-foreground flex items-center space-x-4 text-sm">
         <div class="flex items-center space-x-1">
-          <LucideBrain class="text-primary h-4 w-4" />
+          <LucideRoute class="text-primary h-4 w-4" />
           <span>시각적인 레이어 편집</span>
         </div>
         <div class="flex items-center space-x-1">
-          <LucideCode class="text-primary h-4 w-4" />
+          <LucideCodeXml class="text-primary h-4 w-4" />
           <span>Keras 파이썬 코드로 변환</span>
         </div>
         <div class="flex items-center space-x-1">
