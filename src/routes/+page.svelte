@@ -16,32 +16,29 @@
     LucideMail,
     LucideMenu,
     LucideShield,
+    LucideStar,
     LucideTwitter,
     LucideUsers
   } from "@lucide/svelte";
 </script>
 
 <header
-  class="sticky top-0 z-50 w-full border-b bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/60"
+  class="supports-[backdrop-filter]:bg-muted/60 sticky top-0 z-50 w-full border-b bg-white/95 backdrop-blur"
 >
-  <div class="container flex h-16 items-center justify-between px-4 md:px-6">
+  <div class="container flex h-16 w-full items-center justify-between px-4 md:px-6">
     <div class="flex items-center space-x-2">
-      <HeaderLogo />
+      <HeaderLogo href="/" />
     </div>
 
     <nav class="hidden items-center space-x-6 md:flex">
-      <a href="#features" class="hover:text-primary text-sm font-medium transition-colors">
-        소개
-      </a>
-      <a href="#testimonials" class="hover:text-primary text-sm font-medium transition-colors">
-        문서
-      </a>
-      <a href="#models" class="hover:text-primary text-sm font-medium transition-colors"> 모델 </a>
-      <a href="#contact" class="hover:text-primary text-sm font-medium transition-colors"> 문의 </a>
+      <a href="/about" class="hover:text-primary text-sm font-medium transition-colors">소개</a>
+      <a href="/docs" class="hover:text-primary text-sm font-medium transition-colors">문서</a>
+      <a href="/models" class="hover:text-primary text-sm font-medium transition-colors">모델</a>
+      <a href="/contact" class="hover:text-primary text-sm font-medium transition-colors">문의</a>
     </nav>
 
     <div class="flex items-center space-x-4">
-      <Button>시작하기</Button>
+      <Button href="/editor">시작하기</Button>
       <Button variant="ghost" size="sm" class="md:hidden">
         <LucideMenu class="h-5 w-5" />
       </Button>
@@ -62,7 +59,7 @@
           </p>
         </div>
         <div class="flex flex-col gap-2 min-[400px]:flex-row">
-          <Button size="lg" class="h-12 px-8">
+          <Button size="lg" class="h-12 px-8" href="/editor">
             지금 시작하기
             <LucideArrowRight class="ml-2 h-4 w-4" />
           </Button>
@@ -84,7 +81,7 @@
           alt="편집기 미리보기"
           width={1336}
           height={920}
-          class="aspect-video overflow-hidden rounded-xl object-cover shadow-2xl"
+          class="aspect-video overflow-hidden object-cover shadow-2xl"
         />
       </div>
     </div>
@@ -117,7 +114,9 @@
           </div>
           <p class="text-muted-foreground">
             드래그 앤 드롭으로 레이어를 이동시켜 복잡한 AI 모델을 구축하세요. 코딩이 필요 없습니다.
-            단순히 노드를 연결하고 매개변수를 시각적으로 설정하면 됩니다.
+            단순히 노드를 연결하고 매개변수를 시각적으로 설정하면 됩니다. 드래그 앤 드롭으로
+            레이어를 이동시켜 복잡한 AI 모델을 구축하세요. 코딩이 필요 없습니다. 단순히 노드를
+            연결하고 매개변수를 시각적으로 설정하면 됩니다.
           </p>
         </div>
         <div class="grid gap-1">
@@ -125,11 +124,11 @@
             <div class="bg-primary flex h-10 w-10 items-center justify-center rounded-lg">
               <LucideCpu class="h-5 w-5 text-white" />
             </div>
-            <h3 class="text-xl font-bold">Smart Training</h3>
+            <h3 class="text-xl font-bold">스마트한 최적화</h3>
           </div>
           <p class="text-muted-foreground">
-            Automated hyperparameter tuning, distributed training, and real-time performance
-            monitoring to optimize your models.
+            자동화된 하이퍼파라미터 조정, 분산 훈련, 및 실시간 성능 모니터링을 통해 모델을
+            최적화합니다.
           </p>
         </div>
         <div class="grid gap-1">
@@ -149,7 +148,7 @@
             <div class="bg-primary flex h-10 w-10 items-center justify-center rounded-lg">
               <LucideBarChart3 class="h-5 w-5 text-white" />
             </div>
-            <h3 class="text-xl font-bold">Model Analytics</h3>
+            <h3 class="text-xl font-bold">모델 분석</h3>
           </div>
           <p class="text-muted-foreground">
             Comprehensive metrics, performance tracking, and experiment comparison tools to
@@ -174,14 +173,15 @@
   <div class="container px-4 md:px-6">
     <div class="flex flex-col items-center justify-center space-y-4 text-center">
       <div class="space-y-2">
-        <Badge variant="secondary">Testimonials</Badge>
+        <Badge variant="secondary">후기</Badge>
         <h2 class="text-3xl font-bold tracking-tighter sm:text-5xl">
-          Trusted by AI researchers worldwide
+          전세계 AI 연구자들로부터 신뢰받고 있습니다.
         </h2>
         <p
           class="text-muted-foreground max-w-[900px] md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed"
         >
-          See what AI researchers, data scientists, and ML engineers have to say about StreamLine.
+          AI 연구자, 데이터 과학자, 및 머신러닝 엔지니어들이 ArkBlock에 대해 어떻게 말하는지 확인해
+          보세요.
         </p>
       </div>
     </div>
@@ -189,15 +189,15 @@
       <Card.Root>
         <Card.Header>
           <div class="flex items-center space-x-1">
-            <!-- {[...Array(5)].map((_, i) => (
-                    <Star key={i} class="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                  ))} -->
+            {#each [...Array(5).keys()] as i (i)}
+              <LucideStar class="h-4 w-4 fill-yellow-400 text-yellow-400" />
+            {/each}
           </div>
         </Card.Header>
         <Card.Content>
           <p class="text-muted-foreground">
-            "StreamLine has completely transformed how we prototype neural networks. What used to
-            take days of coding now takes minutes with the visual editor."
+            "ArkBlock은 신경망 프로토타이핑 방식을 완전히 혁신했습니다. 과거에는 며칠이 걸리던 코딩
+            작업이 시각적 편집기를 사용하면 이제 몇 분 만에 완료할 수 있습니다."
           </p>
         </Card.Content>
         <Card.Footer>
@@ -219,15 +219,15 @@
       <Card.Root>
         <Card.Header>
           <div class="flex items-center space-x-1">
-            <!-- {[...Array(5)].map((_, i) => (
-                    <Star key={i} class="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                  ))} -->
+            {#each [...Array(5).keys()] as i (i)}
+              <LucideStar class="h-4 w-4 fill-yellow-400 text-yellow-400" />
+            {/each}
           </div>
         </Card.Header>
         <Card.Content>
           <p class="text-muted-foreground">
-            "The collaborative features are incredible. Our entire ML team can work on the same
-            model simultaneously, and the version control is seamless."
+            "협업 기능은 정말 놀랍습니다. 우리 머신러닝 팀 전체가 동일한 모델을 동시에 작업할 수
+            있으며, 버전 관리도 원활합니다."
           </p>
         </Card.Content>
         <Card.Footer>
@@ -249,15 +249,15 @@
       <Card.Root>
         <Card.Header>
           <div class="flex items-center space-x-1">
-            <!-- {[...Array(5)].map((_, i) => (
-                    <Star key={i} class="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                  ))} -->
+            {#each [...Array(5).keys()] as i (i)}
+              <LucideStar class="h-4 w-4 fill-yellow-400 text-yellow-400" />
+            {/each}
           </div>
         </Card.Header>
         <Card.Content>
           <p class="text-muted-foreground">
-            "As someone new to deep learning, StreamLine made it possible for me to build and
-            understand complex models without getting lost in code."
+            "딥러닝에 처음 접하는 사람으로서, ArkBlock은 코드에 휩쓸리지 않고 복잡한 모델을 구축하고
+            이해할 수 있도록 해주었습니다."
           </p>
         </Card.Content>
         <Card.Footer>
@@ -284,7 +284,7 @@
   <div class="container px-4 md:px-6">
     <div class="flex flex-col items-center justify-center space-y-4 text-center">
       <div class="space-y-2">
-        <Badge variant="secondary">Model Gallery</Badge>
+        <Badge variant="secondary">모델 커뮤니티</Badge>
         <h2 class="text-3xl font-bold tracking-tighter sm:text-5xl">Pre-built model templates</h2>
         <p
           class="text-muted-foreground max-w-[900px] md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed"
@@ -358,7 +358,7 @@
     <div class="flex flex-col items-center justify-center space-y-4 text-center">
       <div class="space-y-2">
         <h2 class="text-3xl font-bold tracking-tighter sm:text-5xl">
-          Ready to build the future of AI?
+          AI로 미래를 만들어갈 준비가 되었나요?
         </h2>
         <p
           class="text-muted-foreground max-w-[600px] md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed"
@@ -368,16 +368,15 @@
         </p>
       </div>
       <div class="flex flex-col gap-2 min-[400px]:flex-row">
-        <Button size="lg" class="h-12 px-8">
-          Start Now
+        <Button size="lg" class="h-12 px-8" href="/editor">
+          지금 시작하기
           <LucideArrowRight class="ml-2 h-4 w-4" />
         </Button>
-        <Button variant="outline" size="lg" class="h-12 bg-transparent px-8">Schedule Demo</Button>
       </div>
       <div class="text-muted-foreground flex items-center space-x-4 text-sm">
         <div class="flex items-center space-x-1">
           <LucideBrain class="text-primary h-4 w-4" />
-          <span>Visual model builder</span>
+          <span>시각적인 레이어 편집</span>
         </div>
         <div class="flex items-center space-x-1">
           <LucideShield class="text-primary h-4 w-4" />
@@ -397,14 +396,10 @@
     <div class="grid gap-8 lg:grid-cols-4">
       <div class="space-y-4">
         <div class="flex items-center space-x-2">
-          <div class="bg-primary flex h-8 w-8 items-center justify-center rounded-lg">
-            <LucideBrain class="h-5 w-5 text-white" />
-          </div>
-          <span class="text-xl font-bold">StreamLine</span>
+          <HeaderLogo />
         </div>
         <p class="text-muted-foreground text-sm">
-          Build, train, and deploy AI models visually. The most intuitive AI model editor for modern
-          teams.
+          AI 모델을 시각적으로 구축 및 훈련하세요. 학습자를 위한 가장 직관적인 AI 모델 편집기입니다.
         </p>
         <div class="flex space-x-4">
           <a href="#x" class="text-muted-foreground hover:text-primary">
@@ -474,7 +469,7 @@
       </div>
     </div>
     <div class="text-muted-foreground mt-8 border-t pt-8 text-center text-sm">
-      <p>&copy; {new Date().getFullYear()} StreamLine. All rights reserved.</p>
+      <p>&copy; 2025 ArkBlock(아크 블록). All rights reserved.</p>
     </div>
   </div>
 </footer>
