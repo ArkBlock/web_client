@@ -25,6 +25,7 @@
   } from "$lib/api/project.js";
   import { flip } from "svelte/animate";
   import Toast from "$lib/components/canvas/Toast.svelte";
+  import SEO from "$lib/components/layout/SEO.svelte";
 
   // 새 프로젝트 생성 모달 표시 여부
   let showCreateModal = $state(false);
@@ -167,6 +168,8 @@
     showConfirmDeleteModal = false;
   }
 </script>
+
+<SEO title="내 프로젝트" description="편집할 프로젝트를 선택해 주세요." />
 
 <div class="page-container bg-muted">
   <!-- 상단 헤더 -->

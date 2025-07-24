@@ -7,6 +7,7 @@
   import modelDenseImage from "$lib/assets/images/home/model/dense.png";
   import Footer from "$lib/components/layout/Footer.svelte";
   import Header from "$lib/components/layout/Header.svelte";
+  import SEO from "$lib/components/layout/SEO.svelte";
   import { Badge } from "$lib/components/ui/badge/index.js";
   import { Button } from "$lib/components/ui/button/index.js";
   import * as Card from "$lib/components/ui/card/index.js";
@@ -39,6 +40,8 @@
     <span class="invisible relative">지금 시작하기</span>
   </a>
 {/snippet}
+
+<SEO />
 
 <Header />
 

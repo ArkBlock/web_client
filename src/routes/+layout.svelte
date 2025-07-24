@@ -6,10 +6,6 @@
   let { children } = $props();
 </script>
 
-<svelte:head>
-  <title>ArkBlock - 아크 블록</title>
-</svelte:head>
-
 <ModeWatcher />
 
 <main class="flex flex-col items-center">
