@@ -122,7 +122,7 @@
       {/each}
     </div>
     <div class="text-muted-foreground mt-8 border-t pt-8 text-center text-sm">
-      <p>&copy; 2025 ArkBlock(아크 블록). All rights reserved.</p>
+      <p>&copy; 2025 ArkBlock(아크블록). All rights reserved.</p>
     </div>
   </div>
 </footer>

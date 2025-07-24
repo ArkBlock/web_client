@@ -1,8 +1,9 @@
 <script>
   // @ts-nocheck
+  import { goto } from "$app/navigation";
+  import SEO from "$lib/components/layout/SEO.svelte";
   import { createEventDispatcher } from "svelte";
   import { Eye, EyeOff, Loader2 } from "@lucide/svelte";
-  import { goto } from "$app/navigation";
 
   const dispatch = createEventDispatcher();
 
@@ -343,7 +344,10 @@
   }
 </script>
 
-<!-- ///////////////////////////////////////////////////////////////////////////////////////////// -->
+<SEO
+  title={mode === "login" ? "로그인" : "회원가입"}
+  description="로그인하여 더 많은 기능을 이용해 보세요."
+/>
 
 <div class="auth-container">
   <div class="auth-content">
