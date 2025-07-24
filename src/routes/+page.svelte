@@ -5,6 +5,8 @@
   import profileMichaelImage from "$lib/assets/images/home/profile/michael.jpg";
   import profileSarahImage from "$lib/assets/images/home/profile/sarah.jpg";
   import modelDenseImage from "$lib/assets/images/home/model/dense.png";
+  import Footer from "$lib/components/layout/Footer.svelte";
+  import Header from "$lib/components/layout/Header.svelte";
   import { Badge } from "$lib/components/ui/badge/index.js";
   import { Button } from "$lib/components/ui/button/index.js";
   import * as Card from "$lib/components/ui/card/index.js";
@@ -17,8 +19,6 @@
     LucideStar,
     LucideUsers
   } from "@lucide/svelte";
-  import Header from "$lib/components/layout/Header.svelte";
-  import Footer from "$lib/components/layout/Footer.svelte";
 </script>
 
 {#snippet startNowButton()}
@@ -42,7 +42,7 @@
 
 <Header />
 
-<section class="py-20 md:py-32">
+<section class="py-20 md:py-40">
   <div class="animate-slidein container px-4 md:px-6">
     <div class="grid gap-6 lg:grid-cols-[1fr_400px] lg:gap-12 xl:grid-cols-[1fr_600px]">
       <div class="flex flex-col justify-center space-y-4">
@@ -97,8 +97,8 @@
   </div>
 </section>
 
-<section id="features" class="bg-muted/80 rounded-2xl py-20">
-  <div class="container px-4 break-keep md:px-6">
+<section id="features" class="py-40">
+  <div class="bg-muted/80 container rounded-2xl px-4 py-8 break-keep md:px-6">
     <div class="flex flex-col items-center justify-center space-y-4 text-center">
       <div class="space-y-2">
         <Badge variant="secondary">기능</Badge>
@@ -172,7 +172,7 @@
   </div>
 </section>
 
-<section id="testimonials" class="py-20">
+<section id="testimonials" class="py-40">
   <div class="container px-4 md:px-6">
     <div class="flex flex-col items-center justify-center space-y-4 text-center">
       <div class="space-y-2">
@@ -282,8 +282,8 @@
   </div>
 </section>
 
-<section id="models" class="bg-muted/80 rounded-2xl py-20">
-  <div class="container px-4 md:px-6">
+<section id="models" class="py-40">
+  <div class="bg-muted/80 container rounded-2xl px-4 py-8 md:px-6">
     <div class="flex flex-col items-center justify-center space-y-4 text-center">
       <div class="space-y-2">
         <Badge variant="secondary">모델 커뮤니티</Badge>
@@ -363,7 +363,7 @@
   </div>
 </section>
 
-<section class="py-20">
+<section class="pt-40 pb-60">
   <div class="container px-4 md:px-6">
     <div class="flex flex-col items-center justify-center space-y-4 text-center">
       <div class="flex flex-col items-center space-y-2">
