@@ -26,10 +26,29 @@
   import Header from "$lib/components/layout/Header.svelte";
 </script>
 
+{#snippet startNowButton()}
+  <a
+    href="/editor"
+    class="group border-primary text-primary relative inline-flex items-center justify-center overflow-hidden rounded-full border-2 p-4 px-6 py-3 font-medium shadow-md transition duration-300 ease-out"
+  >
+    <span
+      class="ease bg-primary absolute inset-0 flex h-full w-full -translate-x-full items-center justify-center text-white duration-300 group-hover:translate-x-0"
+    >
+      <LucideArrowRight class="size-6" />
+    </span>
+    <span
+      class="ease text-primary absolute flex h-full w-full transform items-center justify-center font-bold transition-all duration-300 group-hover:translate-x-full"
+    >
+      지금 시작하기
+    </span>
+    <span class="invisible relative">지금 시작하기</span>
+  </a>
+{/snippet}
+
 <Header />
 
 <section class="py-20 md:py-32">
-  <div class="container px-4 md:px-6">
+  <div class="animate-slidein container px-4 md:px-6">
     <div class="grid gap-6 lg:grid-cols-[1fr_400px] lg:gap-12 xl:grid-cols-[1fr_600px]">
       <div class="flex flex-col justify-center space-y-4">
         <div class="space-y-2">
@@ -41,10 +60,7 @@
           </p>
         </div>
         <div class="flex flex-col gap-2 min-[400px]:flex-row">
-          <Button size="lg" class="h-12 px-8" href="/editor">
-            지금 시작하기
-            <LucideArrowRight class="ml-2 h-4 w-4" />
-          </Button>
+          {@render startNowButton()}
         </div>
         <div class="text-muted-foreground flex items-center space-x-4 text-sm">
           <div class="flex items-center space-x-1">
@@ -367,10 +383,7 @@
         </p>
       </div>
       <div class="flex flex-col gap-2 min-[400px]:flex-row">
-        <Button size="lg" class="h-12 px-8" href="/editor">
-          지금 시작하기
-          <LucideArrowRight class="ml-2 h-4 w-4" />
-        </Button>
+        {@render startNowButton()}
       </div>
       <div class="text-muted-foreground flex items-center space-x-4 text-sm">
         <div class="flex items-center space-x-1">

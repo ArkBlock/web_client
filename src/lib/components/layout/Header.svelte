@@ -46,7 +46,15 @@
     <div class="flex items-center space-x-4">
       <ThemeToggle />
 
-      <Button href="/editor">시작하기</Button>
+      <a
+        href="/editor"
+        class="group bg-primary hover:from-primary hover:to-primary/70 hover:ring-primary/80 relative overflow-hidden rounded-lg px-5 py-2.5 text-white transition-all duration-300 ease-out hover:bg-gradient-to-r hover:ring-2 hover:ring-offset-2"
+      >
+        <span
+          class="ease absolute right-0 -mt-12 h-32 w-8 translate-x-12 rotate-12 transform bg-white opacity-10 transition-all duration-1000 group-hover:-translate-x-40"
+        ></span>
+        <span class="relative">시작하기</span>
+      </a>
 
       <Button variant="ghost" size="sm" class="md:hidden">
         <LucideMenu class="h-5 w-5" />
