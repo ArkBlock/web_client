@@ -6,6 +6,7 @@
   import profileSarahImage from "$lib/assets/images/home/profile/sarah.jpg";
   import modelDenseImage from "$lib/assets/images/home/model/dense.png";
   import HeaderLogo from "$lib/components/layout/HeaderLogo.svelte";
+  import ThemeToggle from "$lib/components/layout/settings/ThemeToggle.svelte";
   import { Badge } from "$lib/components/ui/badge/index.js";
   import { Button } from "$lib/components/ui/button/index.js";
   import * as Card from "$lib/components/ui/card/index.js";
@@ -40,6 +41,8 @@
     </nav>
 
     <div class="flex items-center space-x-4">
+      <ThemeToggle />
+
       <Button href="/editor">시작하기</Button>
       <Button variant="ghost" size="sm" class="md:hidden">
         <LucideMenu class="h-5 w-5" />
@@ -106,7 +109,7 @@
   </div>
 </section>
 
-<section id="features" class="bg-muted/50 py-20">
+<section id="features" class="bg-muted/80 rounded-2xl py-20">
   <div class="container px-4 md:px-6">
     <div class="flex flex-col items-center justify-center space-y-4 text-center">
       <div class="space-y-2">
@@ -293,7 +296,7 @@
   </div>
 </section>
 
-<section id="models" class="bg-muted/50 py-20">
+<section id="models" class="bg-muted/80 rounded-2xl py-20">
   <div class="container px-4 md:px-6">
     <div class="flex flex-col items-center justify-center space-y-4 text-center">
       <div class="space-y-2">
@@ -319,13 +322,13 @@
             alt="ResNet-50 Architecture"
             width={600}
             height={400}
-            class="w-full rounded-lg"
+            class="aspect-video w-full rounded-lg"
           />
         </Card.Content>
         <Card.Footer>
-          <Button class="w-full bg-transparent" variant="outline" href="/editor?template=resnet-50"
-            >사용하기</Button
-          >
+          <Button class="w-full bg-transparent" variant="outline" href="/editor?template=resnet-50">
+            사용하기
+          </Button>
         </Card.Footer>
       </Card.Root>
       <Card.Root>
@@ -339,7 +342,7 @@
             alt="Transformer Architecture"
             width={600}
             height={400}
-            class="w-full rounded-lg"
+            class="aspect-video w-full rounded-lg"
           />
         </Card.Content>
         <Card.Footer>
@@ -361,13 +364,13 @@
             alt="GAN Architecture"
             width={600}
             height={400}
-            class="w-full rounded-lg"
+            class="aspect-video w-full rounded-lg"
           />
         </Card.Content>
         <Card.Footer>
-          <Button class="w-full bg-transparent" variant="outline" href="/editor?template=gan"
-            >사용하기</Button
-          >
+          <Button class="w-full bg-transparent" variant="outline" href="/editor?template=gan">
+            사용하기
+          </Button>
         </Card.Footer>
       </Card.Root>
     </div>
@@ -377,12 +380,12 @@
 <section class="py-20">
   <div class="container px-4 md:px-6">
     <div class="flex flex-col items-center justify-center space-y-4 text-center">
-      <div class="space-y-2">
+      <div class="flex flex-col items-center space-y-2">
         <h2 class="text-3xl font-bold tracking-tighter sm:text-5xl">
           AI로 미래를 만들어갈 준비가 되었나요?
         </h2>
         <p
-          class="text-muted-foreground max-w-[600px] md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed"
+          class="text-muted-foreground max-w-[600px] text-center md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed"
         >
           수천 명의 연구자와 개발자들이 이미 ArkBlock을 사용하여 차세대 AI 모델을 개발하고 있습니다.
           함께 참여하세요!
@@ -412,7 +415,7 @@
   </div>
 </section>
 
-<footer id="contact" class="bg-muted/50 border-t">
+<footer id="contact" class="bg-muted flex w-full justify-center border-t">
   <div class="container px-4 py-12 md:px-6">
     <div class="grid gap-8 lg:grid-cols-4">
       <div class="space-y-4">
