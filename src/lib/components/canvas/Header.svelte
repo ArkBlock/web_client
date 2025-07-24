@@ -62,7 +62,7 @@
   </div>
 
   <div class="header-right">
-    <ThemeToggle />
+    <ThemeToggle class="text-white" />
 
     {#if userEmail}
       <!-- 로그인 상태: 프로필 드롭다운 -->
