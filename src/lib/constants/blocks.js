@@ -300,13 +300,6 @@ const _availableBlocks = [
           type: "select",
           value: "relu",
           choices: activationFunctionChoices
-        },
-        {
-          key: "use_bias",
-          label: "Use Bias",
-          type: "select",
-          value: false,
-          choices: isUseBiasChoices
         }
       ]
     },
@@ -365,13 +358,6 @@ const _availableBlocks = [
           type: "select",
           value: "relu",
           choices: activationFunctionChoices
-        },
-        {
-          key: "use_bias",
-          label: "Use Bias",
-          type: "select",
-          value: false,
-          choices: isUseBiasChoices
         }
       ]
     },
@@ -430,13 +416,6 @@ const _availableBlocks = [
           type: "select",
           value: "relu",
           choices: activationFunctionChoices
-        },
-        {
-          key: "use_bias",
-          label: "Use Bias",
-          type: "select",
-          value: false,
-          choices: isUseBiasChoices
         }
       ]
     },
@@ -490,13 +469,6 @@ const _availableBlocks = [
           type: "select",
           value: "relu",
           choices: activationFunctionChoices
-        },
-        {
-          key: "use_bias",
-          label: "Use Bias",
-          type: "select",
-          value: false,
-          choices: isUseBiasChoices
         }
       ]
     },
@@ -550,13 +522,6 @@ const _availableBlocks = [
           type: "select",
           value: "relu",
           choices: activationFunctionChoices
-        },
-        {
-          key: "use_bias",
-          label: "Use Bias",
-          type: "select",
-          value: false,
-          choices: isUseBiasChoices
         }
       ]
     },
@@ -604,13 +569,6 @@ const _availableBlocks = [
           type: "select",
           value: "relu",
           choices: activationFunctionChoices
-        },
-        {
-          key: "use_bias",
-          label: "Use Bias",
-          type: "select",
-          value: false,
-          choices: isUseBiasChoices
         }
       ]
     },
@@ -658,13 +616,6 @@ const _availableBlocks = [
           type: "select",
           value: "relu",
           choices: activationFunctionChoices
-        },
-        {
-          key: "use_bias",
-          label: "Use Bias",
-          type: "select",
-          value: false,
-          choices: isUseBiasChoices
         }
       ]
     },
@@ -717,13 +668,6 @@ const _availableBlocks = [
           type: "select",
           value: "relu",
           choices: activationFunctionChoices
-        },
-        {
-          key: "use_bias",
-          label: "Use Bias",
-          type: "select",
-          value: false,
-          choices: isUseBiasChoices
         }
       ]
     },
@@ -776,13 +720,6 @@ const _availableBlocks = [
           type: "select",
           value: "relu",
           choices: activationFunctionChoices
-        },
-        {
-          key: "use_bias",
-          label: "Use Bias",
-          type: "select",
-          value: false,
-          choices: isUseBiasChoices
         }
       ]
     },
@@ -835,13 +772,6 @@ const _availableBlocks = [
           type: "select",
           value: "relu",
           choices: activationFunctionChoices
-        },
-        {
-          key: "use_bias",
-          label: "Use Bias",
-          type: "select",
-          value: false,
-          choices: isUseBiasChoices
         }
       ]
     },
