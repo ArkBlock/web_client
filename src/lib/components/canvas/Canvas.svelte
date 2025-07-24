@@ -2280,48 +2280,60 @@
     });
 
     let optimizedProject = null;
+    let errorMessage = null;
     eventSource.onmessage = (event) => {
+      console.log("SSE RAW:", event.data); // 실제 서버 응답 패킷 확인용
       try {
         const data = JSON.parse(event.data);
-        if (data && data.inputs && data.layers) {
-          optimizedProject = data;
+        if (data.id === "InitAck") {
+          // 초기화 패킷, 대기
+        } else if (data.id === "EndAck" && data.project) {
+          optimizedProject = data.project;
+          eventSource.close();
+          showOptimizeModal = false;
+          // 기존 블록 정보 가져오기
+          let oldBlocks;
+          blocks.subscribe((v) => (oldBlocks = v))();
+
+          // 서버에서 받은 최적화 블록
+          const optimizedBlocks = restoreBlocksFromServer(optimizedProject);
+
+          // id 기준으로 기존 위치/배치 유지, 옵션만 덮어쓰기
+          const mergedBlocks = oldBlocks.map((oldBlock) => {
+            const optBlock = optimizedBlocks.find((b) => b.id === oldBlock.id);
+            if (optBlock) {
+              return {
+                ...oldBlock,
+                apiData: optBlock.apiData, // 옵션만 덮어씀
+                parameterChild: optBlock.parameterChild // 필요시
+              };
+            }
+            return oldBlock;
+          });
+
+          // 연결 정보는 서버 응답 그대로 사용
+          const newConnections = restoreConnectionsFromServer(optimizedProject);
+
+          blocks.set(mergedBlocks);
+          connections.set(newConnections);
+          showToastMessage("레이어 최적화가 완료되었습니다.", "success");
+          saveCanvasState("optimize");
+        } else if (data.id === "RuntimeErrorAck") {
+          errorMessage = data.message || "최적화 중 서버 오류 발생";
+          eventSource.close();
+          showOptimizeModal = false;
+          showToastMessage("최적화에 실패했습니다.", "error"); // 토스트에는 고정 메시지
+          showRuntimeErrorModal = true;
+          runtimeErrorMessage = errorMessage; // 모달에는 상세 메시지
         }
       } catch (e) {
-        console.error("최적화 실패:", e);
+        console.error("최적화 패킷 파싱 실패:", e);
       }
     };
     eventSource.onerror = (err) => {
       eventSource.close();
       showOptimizeModal = false;
-      if (optimizedProject) {
-        // 기존 블록 정보 가져오기
-        let oldBlocks;
-        blocks.subscribe((v) => (oldBlocks = v))();
-
-        // 서버에서 받은 최적화 블록
-        const optimizedBlocks = restoreBlocksFromServer(optimizedProject);
-
-        // id 기준으로 기존 위치/배치 유지, 옵션만 덮어쓰기
-        const mergedBlocks = oldBlocks.map((oldBlock) => {
-          const optBlock = optimizedBlocks.find((b) => b.id === oldBlock.id);
-          if (optBlock) {
-            return {
-              ...oldBlock,
-              apiData: optBlock.apiData, // 옵션만 덮어씀
-              parameterChild: optBlock.parameterChild // 필요시
-            };
-          }
-          return oldBlock;
-        });
-
-        // 연결 정보는 서버 응답 그대로 사용
-        const newConnections = restoreConnectionsFromServer(optimizedProject);
-
-        blocks.set(mergedBlocks);
-        connections.set(newConnections);
-        showToastMessage("레이어 최적화가 완료되었습니다.", "success");
-        saveCanvasState("optimize");
-      } else {
+      if (!optimizedProject && !errorMessage) {
         showToastMessage("최적화에 실패했습니다.", "error");
       }
     };
