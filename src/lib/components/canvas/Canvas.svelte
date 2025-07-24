@@ -45,6 +45,7 @@
   import githubDark from "svelte-highlight/styles/github-dark";
 
   import OptimizeModal from "../modals/OptimizeModal.svelte";
+  import { optimizeProjectSSE, checkProjectErrorsAPI, generateTrainCodeAPI } from "$lib/api/train";
 
   export let blocks = writable([]);
   export const canvasView = writable({
@@ -2269,107 +2270,63 @@
       compile,
       fit
     );
-
-    // 서버 명세에 맞게 metadata 제거
     if (projectData.metadata) delete projectData.metadata;
-    // SSE 요청
-    const url = "/api/v1/train/optimize";
-    const eventSource = new EventSourcePolyfill(url, {
-      headers: { "Content-Type": "application/json" },
-      payload: JSON.stringify({ ...projectData })
-    });
 
-    let optimizedProject = null;
-    let errorMessage = null;
-    eventSource.onmessage = (event) => {
-      console.log("SSE RAW:", event.data); // 실제 서버 응답 패킷 확인용
-      try {
-        const data = JSON.parse(event.data);
-        if (data.id === "InitAck") {
-          // 초기화 패킷, 대기
-        } else if (data.id === "EndAck" && data.project) {
-          optimizedProject = data.project;
-          eventSource.close();
-          showOptimizeModal = false;
-          // 기존 블록 정보 가져오기
-          let oldBlocks;
-          blocks.subscribe((v) => (oldBlocks = v))();
-
-          // 서버에서 받은 최적화 블록
-          const optimizedBlocks = restoreBlocksFromServer(optimizedProject);
-
-          // id 기준으로 기존 위치/배치 유지, 옵션만 덮어쓰기
-          const mergedBlocks = oldBlocks.map((oldBlock) => {
-            const optBlock = optimizedBlocks.find((b) => b.id === oldBlock.id);
-            if (optBlock) {
-              return {
-                ...oldBlock,
-                apiData: optBlock.apiData, // 옵션만 덮어씀
-                parameterChild: optBlock.parameterChild // 필요시
-              };
-            }
-            return oldBlock;
-          });
-
-          // 연결 정보는 서버 응답 그대로 사용
-          const newConnections = restoreConnectionsFromServer(optimizedProject);
-
-          blocks.set(mergedBlocks);
-          connections.set(newConnections);
-          showToastMessage("레이어 최적화가 완료되었습니다.", "success");
-          saveCanvasState("optimize");
-        } else if (data.id === "RuntimeErrorAck") {
-          errorMessage = data.message || "최적화 중 서버 오류 발생";
-          eventSource.close();
-          showOptimizeModal = false;
-          showToastMessage("최적화에 실패했습니다.", "error"); // 토스트에는 고정 메시지
-          showRuntimeErrorModal = true;
-          runtimeErrorMessage = errorMessage; // 모달에는 상세 메시지
-        }
-      } catch (e) {
-        console.error("최적화 패킷 파싱 실패:", e);
+    optimizeEventSource = optimizeProjectSSE(
+      projectData,
+      () => {}, // onInit: 대기
+      (optimizedProject) => {
+        if (!showOptimizeModal || !optimizeEventSource) return;
+        let oldBlocks;
+        blocks.subscribe((v) => (oldBlocks = v))();
+        const optimizedBlocks = restoreBlocksFromServer(optimizedProject);
+        const mergedBlocks = oldBlocks.map((oldBlock) => {
+          const optBlock = optimizedBlocks.find((b) => b.id === oldBlock.id);
+          if (optBlock) {
+            return {
+              ...oldBlock,
+              apiData: optBlock.apiData,
+              parameterChild: optBlock.parameterChild
+            };
+          }
+          return oldBlock;
+        });
+        const newConnections = restoreConnectionsFromServer(optimizedProject);
+        blocks.set(mergedBlocks);
+        connections.set(newConnections);
+        showToastMessage("레이어 최적화가 완료되었습니다.", "success");
+        saveCanvasState("optimize");
+        showOptimizeModal = false;
+        optimizeEventSource = null;
+      },
+      (errorMessage) => {
+        if (!showOptimizeModal || !optimizeEventSource) return;
+        showOptimizeModal = false;
+        showToastMessage(
+          "최적화 중 오류가 발생했습니다. 상세 내용은 아래 오류창을 확인하세요.",
+          "error"
+        );
+        showRuntimeErrorModal = true;
+        runtimeErrorMessage = errorMessage;
+        optimizeEventSource = null;
       }
-    };
-    eventSource.onerror = (err) => {
-      eventSource.close();
-      showOptimizeModal = false;
-      if (!optimizedProject && !errorMessage) {
-        showToastMessage("최적화에 실패했습니다.", "error");
-      }
-    };
+    );
   }
 
-  // EventSource Polyfill (POST 지원)
-  class EventSourcePolyfill {
-    constructor(url, { headers, payload }) {
-      this.xhr = new XMLHttpRequest();
-      this.xhr.open("POST", url);
-      if (headers) {
-        Object.entries(headers).forEach(([k, v]) => this.xhr.setRequestHeader(k, v));
+  function handleCancelOptimize() {
+    showOptimizeModal = false;
+    if (optimizeEventSource) {
+      if (typeof optimizeEventSource.cancel === "function") {
+        optimizeEventSource.cancel();
+      } else if (typeof optimizeEventSource.close === "function") {
+        optimizeEventSource.close();
       }
-      this.listeners = {};
-      this.xhr.onreadystatechange = () => {
-        if (this.xhr.readyState === 3 || this.xhr.readyState === 4) {
-          const lines = this.xhr.responseText.split(/\r?\n/);
-          for (const line of lines) {
-            if (line.startsWith("data:")) {
-              const data = line.slice(5).trim();
-              if (this.onmessage) this.onmessage({ data });
-            }
-          }
-          if (this.xhr.readyState === 4) {
-            if (this.onerror) this.onerror();
-          }
-        }
-      };
-      this.xhr.send(payload);
-    }
-    close() {
-      this.xhr.abort();
+      optimizeEventSource = null;
     }
   }
 
   let showOptimizeModal = false;
+  let optimizeEventSource = null;
 </script>
 
 <svelte:head>
@@ -2731,7 +2688,7 @@
 
 <svelte:window on:keydown={handleKeyDown} />
 
-<OptimizeModal open={showOptimizeModal} />
+<OptimizeModal open={showOptimizeModal} on:cancel={handleCancelOptimize} />
 
 <style>
   .canvas-wrapper {

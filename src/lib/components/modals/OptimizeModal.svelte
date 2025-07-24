@@ -1,12 +1,18 @@
 <script lang="ts">
   export let open = false;
+  import { createEventDispatcher } from "svelte";
+  const dispatch = createEventDispatcher();
+  function handleCancel() {
+    dispatch("cancel");
+  }
 </script>
 
 {#if open}
   <div class="optmodal-backdrop" role="presentation">
     <div class="optmodal" role="dialog" aria-modal="true" tabindex="0">
+      <button class="optmodal-close" title="중단" on:click={handleCancel}>&times;</button>
       <div class="spinner"></div>
-      <div class="optmodal-title">레이어 최적화 중입니다...</div>
+      <div class="optmodal-title">레이어 최적화중입니다</div>
     </div>
   </div>
 {/if}
@@ -34,6 +40,7 @@
     flex-direction: column;
     align-items: center;
     background: var(--muted, #fff);
+    position: relative;
   }
   .optmodal-title {
     font-size: 1.15rem;
@@ -49,6 +56,25 @@
     border-radius: 50%;
     animation: spin 1s linear infinite;
     margin-bottom: 0;
+  }
+  .optmodal-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: none;
+    border: none;
+    font-size: 2.1em;
+    color: #888;
+    cursor: pointer;
+    z-index: 2;
+    padding: 0 6px;
+    line-height: 1;
+    border-radius: 50%;
+    transition: background 0.15s;
+  }
+  .optmodal-close:hover {
+    background: #f2f2f2;
+    color: #222;
   }
   @keyframes spin {
     0% {
