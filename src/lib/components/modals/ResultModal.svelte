@@ -154,8 +154,7 @@
             acc: data.acc[i] !== null ? data.acc[i]?.toFixed(4) : "N/A",
             val_loss: data.val_loss[i] !== null ? data.val_loss[i]?.toFixed(4) : "N/A",
             val_acc: data.val_acc[i] !== null ? data.val_acc[i]?.toFixed(4) : "N/A",
-            epoch_time:
-              epoch_times[i] != null ? formatDuration(getTotalTimeSeconds(epoch_times[i])) : "N/A"
+            epoch_time: epoch_times[i] != null ? formatDuration(epoch_times[i]) : "N/A"
           }))
         : [];
   }
@@ -165,15 +164,20 @@
     tableData = [];
   }
 
-  function getTotalTimeSeconds(raw) {
-    if (raw == null) return null;
-    return raw / 1000; // 무조건 ms → 초로 변환
+  // 총 학습 시간 표시 함수 (분, 초 단위)
+  function getTotalTimeSeconds(totalSec) {
+    if (typeof totalSec !== "number" || isNaN(totalSec)) return "N/A";
+    let secRaw = totalSec / 1000;
+    let minutes = Math.floor(secRaw / 60);
+    let seconds = Math.floor(secRaw % 60);
+    return `${minutes}분 ${seconds}초`;
   }
 
+  // 에포크별 소요시간 표시 함수 (초 단위)
   function formatDuration(seconds) {
     if (seconds == null) return "N/A";
-    if (seconds < 1) return `${(seconds * 1000).toFixed(2)}ms`; // 1초 미만이면 ms 단위
-    return `${seconds.toFixed(3)}초`; // 1초 이상이면 초 단위
+    let secRaw = seconds / 1000;
+    return `${secRaw}초`;
   }
 
   function getProgressPercent(liveData) {
@@ -206,14 +210,22 @@
             <div class="summary">
               <p>
                 <strong>총 학습 시간:</strong>
-                {formatDuration(getTotalTimeSeconds(liveData.total_time))}
+                {getTotalTimeSeconds(liveData.total_time)}
               </p>
               <p>
-                <strong>최종 정확도:</strong>
+                <strong>최종 학습 정확도:</strong>
                 {liveData.acc &&
                 liveData.acc.length > 0 &&
                 liveData.acc[liveData.acc.length - 1] !== null
                   ? liveData.acc[liveData.acc.length - 1]?.toFixed(4)
+                  : "N/A"}
+              </p>
+              <p>
+                <strong>최종 검증 정확도:</strong>
+                {liveData.val_acc &&
+                liveData.val_acc.length > 0 &&
+                liveData.val_acc[liveData.val_acc.length - 1] !== null
+                  ? liveData.val_acc[liveData.val_acc.length - 1]?.toFixed(4)
                   : "N/A"}
               </p>
             </div>
