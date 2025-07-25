@@ -342,7 +342,6 @@
       0 0 100px rgba(231, 76, 60, 0.8),
       0 0 170px rgba(231, 76, 60, 0.4);
     animation: errorGlow 0.5s ease-in-out infinite;
-    color: #495057;
   }
 
   @keyframes errorGlow {
