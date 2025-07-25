@@ -532,4 +532,9 @@
     pointer-events: none;
     background: transparent;
   }
+
+  :global(.dark) .option-row input,
+  :global(.dark) .option-row select {
+    background: #333;
+  }
 </style>

@@ -2571,7 +2571,7 @@
             {#if showErrorblocks}
               <div class="error-tooltip-inline">
                 <div class="tooltip-content">
-                  <h4 class="mb-2 font-bold">차원 에러 발생</h4>
+                  <h4 class="mb-2 font-bold">에러 발생</h4>
                   <p>다음 블록들에서 차원 불일치 오류가 발생했습니다:</p>
                   <ul class="mb-2">
                     {#each errorBlockInfoList as info}
