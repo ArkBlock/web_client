@@ -210,6 +210,7 @@
           class="settings-btn"
           on:click={() => (isSettingsOpen = !isSettingsOpen)}
           title="블록 설정"
+          disabled={block.apiData.type === "flatten"}
         >
           <Settings size={18} />
         </button>

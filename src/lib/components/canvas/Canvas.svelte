@@ -1252,12 +1252,12 @@
       delete codeRequestData.metadata;
 
       // 코드보기때 실제로 서버한테 어떤 데이터가 가는지 궁금하면 주석을 해제하세용
-      if (typeof window !== "undefined" && window.console) {
-        window.console.log(
-          "[코드생성] 서버로 전달되는 projectData:",
-          JSON.stringify(codeRequestData, null, 2)
-        );
-      }
+      //if (typeof window !== "undefined" && window.console) {
+      //  window.console.log(
+      //   "[코드생성] 서버로 전달되는 projectData:",
+      //    JSON.stringify(codeRequestData, null, 2)
+      //  );
+      //}
 
       if (!codeRequestData.fit) codeRequestData.fit = {};
       codeRequestData.fit.epochs = trainingEpochs;
