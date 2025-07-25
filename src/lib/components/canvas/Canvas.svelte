@@ -259,7 +259,7 @@
       e.preventDefault();
     }
 
-    // 전체 선택 Ctrl+A 
+    // 전체 선택 Ctrl+A
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
       const allBlockIds = get(blocks).map((b) => b.id);
       if (allBlockIds.length > 0) {
@@ -801,7 +801,7 @@
   }
 
   let isTraining = false;
-  // 학습 시작 
+  // 학습 시작
   async function startTraining() {
     if (isTraining) return; // 중복 클릭 방지
     isTraining = true;
@@ -1720,7 +1720,7 @@
     window.removeEventListener("mouseup", handleCanvasMouseUp);
   }
 
-  //드래그 싹 
+  //드래그 싹
   function handleSelectionMove(e) {
     if (!isSelecting) return;
     const rect = document.getElementById("canvas-container").getBoundingClientRect();
