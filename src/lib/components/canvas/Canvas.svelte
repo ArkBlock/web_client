@@ -1289,33 +1289,36 @@
       if (result.code) {
         generatedCode = result.code;
 
+        // --- 블록별 라인 매핑 생성 ---
+        // block_id 주석이 # block_id:123 형태로 각 블록 코드 앞에 삽입되어 있다고 가정
+        const blockLineMap = {};
+        const codeLines = generatedCode.split("\n");
+        let currentBlockId = null;
+        for (let i = 0; i < codeLines.length; i++) {
+          const match = codeLines[i].match(/#\s*block_id:(\d+)/);
+          if (match) {
+            currentBlockId = parseInt(match[1], 10);
+            blockLineMap[currentBlockId] = { start: i + 1, end: i + 1 };
+          } else if (currentBlockId) {
+            blockLineMap[currentBlockId].end = i + 1;
+          }
+        }
+        // ---
+
         // 코드 생성 후 에러 체크하여 에러 라인 표시
         const errors = await checkProjectErrors();
         if (errors.length > 0) {
           // codeErrors를 객체 배열로 저장 (line, message 등)
           codeErrors = errors.map((err) => {
-            if (typeof err === "string") return { message: err };
-            if (typeof err === "object" && err !== null) {
-              const errType = (err.type || "").toLowerCase();
-              const blockId = err.block_id !== undefined ? err.block_id : "Unknown";
-              let msg = "";
-              if (errType === "dimensionerror" && err.data) {
-                msg = `레이어를 확인해주세요`;
-                //msg = `블록 #${blockId} 블럭아이디 오류: 출력 블럭 [${err.data.output_tensor}] => 입력 블럭 [${err.data.input_tensor}] 불일치`;
-              } else if (err.message) {
-                msg = `블록 #${blockId} 오류: ${err.message.replace(/\n/g, " ").trim()}`;
-              } else if (err.type) {
-                msg = `블록 #${blockId} 오류: ${err.type}`;
-              } else {
-                msg = `블록 #${blockId} 오류: ${JSON.stringify(err)}`;
-              }
-              return {
-                ...err,
-                message: msg,
-                line: err.line
-              };
+            let line = err.line;
+            if (err.block_id && blockLineMap[err.block_id]) {
+              line = blockLineMap[err.block_id].end; // 항상 마지막 줄에 표시
             }
-            return { message: String(err) };
+            return {
+              ...err,
+              message: err.message, // 서버 메시지 그대로
+              line
+            };
           });
         }
       } else {
