@@ -730,8 +730,10 @@
                 .map((s) => parseInt(s.trim(), 10))
                 .filter((n) => !isNaN(n));
             }
+            // 무조건 옵션에 포함 (비어있으면 원래 값 그대로)
             if (parsedValue.length > 0)
               optionsObject[key] = parsedValue.length === 1 ? parsedValue[0] : parsedValue;
+            else optionsObject[key] = value;
           } else {
             optionsObject[key] = value;
           }
@@ -1248,6 +1250,14 @@
       // 코드 생성 요청 시에도 metadata를 제거
       const codeRequestData = { ...projectData };
       delete codeRequestData.metadata;
+
+      // 코드보기때 실제로 서버한테 어떤 데이터가 가는지 궁금하면 주석을 해제하세용
+      if (typeof window !== "undefined" && window.console) {
+        window.console.log(
+          "[코드생성] 서버로 전달되는 projectData:",
+          JSON.stringify(codeRequestData, null, 2)
+        );
+      }
 
       if (!codeRequestData.fit) codeRequestData.fit = {};
       codeRequestData.fit.epochs = trainingEpochs;
