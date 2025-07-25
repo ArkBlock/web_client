@@ -2881,7 +2881,7 @@
     z-index: 1001;
     max-width: 350px;
     min-width: 300px;
-    background: rgba(255, 255, 255, 0.95);
+    background: var(--error-tooltip-bg, rgba(255, 255, 255, 0.95));
     border: 2px solid #e74c3c;
     border-radius: 18px;
     box-shadow: 0 8px 32px rgba(231, 76, 60, 0.18);
@@ -2889,6 +2889,12 @@
     color: #e74c3c;
     font-size: 16px;
     animation: tooltipFadeIn 0.2s ease-out;
+  }
+  /* 다크 모드 대응 */
+  :global(.dark) .error-tooltip-inline {
+    background: var(--error-tooltip-bg-dark, rgba(30, 30, 30, 0.98));
+    color: #ffb4a9;
+    border-color: #ff6f61;
   }
   .training-button {
     padding: 12px 24px;
