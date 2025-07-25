@@ -146,7 +146,7 @@
     history.push(currentState);
     historyIndex++;
 
-    // 최대 히스토리 개수 제한
+    // 최대 히스토리 개수 제한 (50개 까지임임)
     if (history.length > MAX_HISTORY) {
       history.shift();
       historyIndex--;
@@ -259,7 +259,7 @@
       e.preventDefault();
     }
 
-    // 전체 선택 (Ctrl+A or Cmd+A)
+    // 전체 선택 Ctrl+A
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
       const allBlockIds = get(blocks).map((b) => b.id);
       if (allBlockIds.length > 0) {
@@ -268,7 +268,7 @@
       e.preventDefault();
     }
 
-    // 붙여넣기 (마우스 위치 기준)
+    // 붙여넣기 (마우스 위치 기준으로함함)
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v") {
       if (isPasting) return;
       if (copiedBlocks.length > 0) {
@@ -332,7 +332,7 @@
         selectedBlocks.set(new Set(pasted.map((b) => b.id)));
         getNextBlockId([...get(blocks), ...pasted]);
         checkAndClearErrorsOnConfigChange();
-        // 붙여넣기 후 copiedBlocks를 비우지 않는다.
+        // 붙여넣기 하고 나서 복사배열을 안지움(계속 붙여넣기 ㅆㄱㄴㄴ)
         setTimeout(() => {
           isPasting = false;
         }, 150);
@@ -357,13 +357,13 @@
       e.preventDefault();
     }
 
-    // 실행 취소 (Ctrl+Z)
+    // Ctrl+Z
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
       undo();
       e.preventDefault();
     }
 
-    // 다시 실행 (Ctrl+Y 또는 Ctrl+Shift+Z)
+    // Ctrl+Y , Ctrl+Shift+Z 둘다 가능
     if (
       (e.ctrlKey || e.metaKey) &&
       (e.key.toLowerCase() === "y" || (e.key.toLowerCase() === "z" && e.shiftKey))
@@ -499,6 +499,7 @@
     selectedBlocks.set(new Set([blockId]));
   }
 
+  // 블록 드래그 떨어트리면 호출됨!!!!
   function handleDrop(e) {
     e.preventDefault();
 
@@ -800,6 +801,7 @@
   }
 
   let isTraining = false;
+  // 학습 시작
   async function startTraining() {
     if (isTraining) return; // 중복 클릭 방지
     isTraining = true;
@@ -813,7 +815,7 @@
       errorMessages = [];
       // clearErrorHighlights(); // 오류 표시와 구성 정보 모두 초기화 (제거)
 
-      // 1. 전체 데이터(metadata 포함)를 생성합니다.
+      // 1. 전체 데이터(metadata 포함해서) 생성
       const fullProjectData = generateTrainingJSON();
       if (!fullProjectData) {
         showResultModal = false;
@@ -821,7 +823,7 @@
         return;
       }
 
-      // 1.5. 서버에 요청 전, 차원 등 오류를 미리 체크
+      // 1.5. 서버에 요청 전에에 차원 등 오류를 미리 체크
       const errors = await checkProjectErrors();
       if (errors && errors.length > 0) {
         errorMessages = errors.map((err) => {
@@ -864,14 +866,14 @@
       //블럭 다시깔면 에러아이콘 지워야하니까 블럭 그리기 전에 지워줌
       clearErrorHighlights();
 
-      // ✅ 정상 블록 구성 + 서버 오류 없음 => 모달을 바로 띄운다
+      // 정상 블록 구성 + 서버 오류 없음 -> 모달을 바로 띄운다
       showResultModal = true;
 
       // 2. 학습에 불필요한 metadata는 제외하고 복사본을 만듭니다.
       const trainingData = { ...fullProjectData };
       delete trainingData.metadata;
 
-      // 3. 웹소켓으로 trainingData를 전송합니다.
+      // 3. 웹소켓으로 trainingData를 전송
       liveTrainingData = {
         status: "connecting",
         message: "서버에 연결 중입니다...",
@@ -932,7 +934,7 @@
       };
       socket.onmessage = (event) => {
         try {
-          handleWebSocketMessage(JSON.parse(event.data));
+          handleWebSocketMessage(JSON.parse(event.data)); //진행, 완료, 에러메세지 처리
         } catch (e) {
           const msg = "수신된 데이터 파싱 실패";
           if (liveTrainingData)
@@ -1168,6 +1170,8 @@
   }
 
   // 클라이언트 내에 코드보기 기능 오류 체크
+  //지금 깔린 블럭의 오류를 서버한ㄴ테 요청하고 검사함
+  // 코드 생성 전에, 학습전에 오류 체크 함
   async function checkProjectErrors() {
     const projectData = generateTrainingJSON(false);
     if (!projectData) {
@@ -1603,7 +1607,7 @@
 
   const SNAP_DISTANCE = 40;
   function handleStartConnection(e) {
-    // input/output 드래그 방향 모두 지원
+    // 이제 핸들 위아래 둘다 연결 ㄱㄴ
     if (e.detail.direction === "input") {
       connecting = {
         toBlockId: e.detail.toBlockId,
@@ -1716,6 +1720,7 @@
     window.removeEventListener("mouseup", handleCanvasMouseUp);
   }
 
+  //드래그 싹
   function handleSelectionMove(e) {
     if (!isSelecting) return;
     const rect = document.getElementById("canvas-container").getBoundingClientRect();
@@ -2251,7 +2256,7 @@
   let showTrainingDisabledText = false;
   let trainingDisabledTextTimeout;
 
-  // 레이어 최적화 핸들러
+  // 레이어 최적화버튼 딸깍시 호출
   async function handleOptimizeClick() {
     if (isTraining || isTrainingDisabled) return;
     showOptimizeModal = true;
@@ -2322,6 +2327,7 @@
     );
   }
 
+  //최적화 중간에 X버튼을 눌러서 모달 닫아버리면 최적화 끊어버림
   function handleCancelOptimize() {
     showOptimizeModal = false;
     if (optimizeEventSource) {
