@@ -8,6 +8,7 @@
   import Footer from "$lib/components/layout/Footer.svelte";
   import Header from "$lib/components/layout/Header.svelte";
   import SEO from "$lib/components/layout/SEO.svelte";
+  import SplashModal from "$lib/components/modals/SplashModal.svelte";
   import { Badge } from "$lib/components/ui/badge/index.js";
   import { Button } from "$lib/components/ui/button/index.js";
   import * as Card from "$lib/components/ui/card/index.js";
@@ -20,11 +21,13 @@
     LucideStar,
     LucideUsers
   } from "@lucide/svelte";
+
+  let isSplashOpen = $state(false);
 </script>
 
 {#snippet startNowButton()}
-  <a
-    href="/editor"
+  <button
+    onclick={() => (isSplashOpen = true)}
     class="group border-primary text-primary relative inline-flex items-center justify-center overflow-hidden rounded-full border-2 p-4 px-6 py-3 font-medium shadow-md transition duration-300 ease-out"
   >
     <span
@@ -38,12 +41,16 @@
       지금 시작하기
     </span>
     <span class="invisible relative">지금 시작하기</span>
-  </a>
+  </button>
 {/snippet}
 
 <SEO />
 
 <Header />
+
+{#if isSplashOpen}
+  <SplashModal />
+{/if}
 
 <section class="py-20 md:py-40">
   <div class="animate-slidein container px-4 md:px-6">
