@@ -697,13 +697,13 @@
           // fileInfo는 무조건 제외
           if (key === "fileInfo") return;
 
-          // 값이 null/undefined/빈문자열이어도 select/number/number[]/boolean 타입은 기본값 포함
+          // 값이 null/undefined/빈문자열이어도 select/number/number[]/boolean/text 타입은 기본값 포함
           if (
             value === null ||
             value === undefined ||
             (typeof value === "string" && value.trim() === "")
           ) {
-            if (["select", "number", "number[]", "boolean"].includes(opt.type)) {
+            if (["select", "number", "number[]", "boolean", "text"].includes(opt.type)) {
               optionsObject[key] = value;
               return;
             } else {
