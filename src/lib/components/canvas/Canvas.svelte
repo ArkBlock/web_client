@@ -1022,7 +1022,7 @@
         liveTrainingData = {
           ...liveTrainingData,
           status: "training",
-          message: "학습이 시작되었습니다."
+          message: "학습 연결이 시작되었습니다."
         };
         showResultModal = true;
         break;

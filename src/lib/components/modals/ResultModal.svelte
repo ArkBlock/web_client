@@ -24,6 +24,9 @@
   export let open = false;
   export let liveData = null;
 
+  // 마지막 학습 결과를 캐싱해서 학습이 끝난 후에도 표가 사라지지 않게
+  let lastLiveData = null;
+
   const dispatch = createEventDispatcher();
 
   let lossCanvas;
@@ -129,6 +132,7 @@
 
   $: if (liveData) {
     updateChartsAndTable(liveData);
+    lastLiveData = liveData;
   }
 
   function updateChartsAndTable(data) {
@@ -161,7 +165,6 @@
 
   function handleClose() {
     dispatch("close");
-    tableData = [];
   }
 
   // 총 학습 시간 표시 함수 (분, 초 단위)
@@ -198,34 +201,34 @@
         <button class="close-button" on:click={handleClose}><X /></button>
       </div>
       <div class="modal-body">
-        {#if liveData}
+        {#if lastLiveData}
           <div class="status-header">
-            <div class="status-indicator {liveData.status}"></div>
-            <p>{liveData.message}</p>
+            <div class="status-indicator {lastLiveData.status}"></div>
+            <p>{lastLiveData.message}</p>
             <div class="progress-bar-container">
-              <div class="progress-bar" style="width: {getProgressPercent(liveData)}%;"></div>
+              <div class="progress-bar" style="width: {getProgressPercent(lastLiveData)}%;"></div>
             </div>
           </div>
-          {#if liveData.status === "complete"}
+          {#if lastLiveData.status === "complete"}
             <div class="summary">
               <p>
                 <strong>총 학습 시간:</strong>
-                {getTotalTimeSeconds(liveData.total_time)}
+                {getTotalTimeSeconds(lastLiveData.total_time)}
               </p>
               <p>
                 <strong>최종 학습 정확도:</strong>
-                {liveData.acc &&
-                liveData.acc.length > 0 &&
-                liveData.acc[liveData.acc.length - 1] !== null
-                  ? liveData.acc[liveData.acc.length - 1]?.toFixed(4)
+                {lastLiveData.acc &&
+                lastLiveData.acc.length > 0 &&
+                lastLiveData.acc[lastLiveData.acc.length - 1] !== null
+                  ? lastLiveData.acc[lastLiveData.acc.length - 1]?.toFixed(4)
                   : "N/A"}
               </p>
               <p>
                 <strong>최종 검증 정확도:</strong>
-                {liveData.val_acc &&
-                liveData.val_acc.length > 0 &&
-                liveData.val_acc[liveData.val_acc.length - 1] !== null
-                  ? liveData.val_acc[liveData.val_acc.length - 1]?.toFixed(4)
+                {lastLiveData.val_acc &&
+                lastLiveData.val_acc.length > 0 &&
+                lastLiveData.val_acc[lastLiveData.val_acc.length - 1] !== null
+                  ? lastLiveData.val_acc[lastLiveData.val_acc.length - 1]?.toFixed(4)
                   : "N/A"}
               </p>
             </div>
@@ -389,24 +392,26 @@
   }
   .charts-container {
     display: flex;
-    gap: 20px;
-    flex-wrap: wrap;
+    flex-direction: column;
+    gap: 24px;
     min-width: 0;
   }
   .chart-wrapper {
-    flex: 1 1 320px;
-    min-width: 220px;
-    min-height: 220px;
+    width: 100%;
+    min-width: 0;
+    min-height: 260px;
     max-width: 100%;
     position: relative;
     overflow-x: auto;
   }
   .table-container {
-    max-height: 250px;
+    max-height: 500px;
+    min-height: 200px;
     overflow-y: auto;
     border: 1px solid var(--border);
     border-radius: 8px;
     min-width: 0;
+    margin-top: 12px;
   }
   table {
     width: 100%;
@@ -446,11 +451,12 @@
     }
     .charts-container {
       flex-direction: column;
-      gap: 10px;
+      gap: 16px;
     }
     .chart-wrapper {
       min-height: 180px;
       min-width: 0;
+      width: 100%;
     }
     .table-container {
       max-height: 150px;
@@ -484,10 +490,12 @@
       gap: 6px;
     }
     .charts-container {
-      gap: 4px;
+      gap: 8px;
+      flex-direction: column;
     }
     .chart-wrapper {
       min-height: 120px;
+      width: 100%;
     }
     .table-container {
       max-height: 90px;
