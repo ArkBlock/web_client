@@ -806,6 +806,23 @@
   // 학습 시작
   async function startTraining() {
     if (isTraining) return; // 중복 클릭 방지
+
+    // 먼저 학습 설정 모달을 띄움
+    isEpochModalOpen = true;
+  }
+
+  // 학습 설정 모달에서 저장 버튼을 눌렀을 때 호출되는 함수
+  async function handleEpochSaveAndStartTraining(event) {
+    trainingEpochs = event.detail.epochs;
+    trainingBatchSize = event.detail.batchSize;
+    isEpochModalOpen = false;
+
+    // 설정 저장 후 실제 학습 시작
+    await startActualTraining();
+  }
+
+  // 실제 학습 시작 함수
+  async function startActualTraining() {
     isTraining = true;
     try {
       checkInputOutputCount();
@@ -1806,16 +1823,6 @@
     await generateCodeFromAPI();
   }
 
-  function openEpochModal() {
-    isEpochModalOpen = true;
-  }
-
-  function handleEpochSave(event) {
-    trainingEpochs = event.detail.epochs;
-    trainingBatchSize = event.detail.batchSize;
-    isEpochModalOpen = false;
-  }
-
   function openSaveModal() {
     showSaveModal = true;
   }
@@ -2383,7 +2390,7 @@
     <EpochControlModal
       epochs={trainingEpochs}
       batchSize={trainingBatchSize}
-      on:save={handleEpochSave}
+      on:save={handleEpochSaveAndStartTraining}
       on:close={() => (isEpochModalOpen = false)}
     />
   {/if}
@@ -2521,9 +2528,6 @@
           {:else}
             <CodeXml size={30} />
           {/if}
-        </button>
-        <button class="toolbar-button" on:click={openEpochModal} title="학습 설정">
-          <Cog size={30} />
         </button>
       </div>
 

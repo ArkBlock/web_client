@@ -1,7 +1,7 @@
 dev.bit41.net:3000
 
 메인창
-dev.bit41.net:3000/editor
+dev.bit41.net/editor
 
 
 홈페이지
