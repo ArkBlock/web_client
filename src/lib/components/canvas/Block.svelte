@@ -172,7 +172,11 @@
             if (opt.key === option.key) {
               const value = event.target.value;
               let finalValue = value;
-              if (option.type === "number") {
+              if (
+                option.type === "number" ||
+                (option.type === "text" &&
+                  (option.filter === "numbers" || option.filter === "numbersAndDot"))
+              ) {
                 finalValue = value === "" ? null : Number(value);
               } else if (
                 option.type === "select" &&
@@ -189,6 +193,87 @@
         return b;
       });
     });
+  }
+
+  // 숫자만 입력 가능하도록 필터링
+  function filterNumbersOnly(value) {
+    return value.replace(/[^0-9]/g, "");
+  }
+  // 영문자만 입력 가능하도록 필터링
+  function filterEnglishOnly(value) {
+    return value.replace(/[^a-zA-Z]/g, "");
+  }
+
+  // 숫자와 소수점만 입력 가능하도록 필터링
+  function filterNumbersAndDot(value) {
+    return value.replace(/[^0-9.]/g, "");
+  }
+  // 숫자와 콤마만 입력 가능하도록 필터링
+  function filterNumbersAndComma(value) {
+    return value.replace(/[^0-9,]/g, "");
+  }
+
+  // "none" 또는 숫자만 입력 가능하도록 필터링
+  function filterNoneNumbersComma(value) {
+    const lowerValue = value.toLowerCase();
+    // "none" 입력 완성
+    if (lowerValue.startsWith("n")) {
+      if (lowerValue.startsWith("no")) {
+        if (lowerValue.startsWith("non")) {
+          if (lowerValue.startsWith("none")) {
+            return "none";
+          } else {
+            return "non";
+          }
+        } else {
+          return "no";
+        }
+      } else {
+        return "n";
+      }
+    }
+
+    // 사용자가 콤마를 누르면 ,입력 가능
+    if (value.includes(",")) {
+      return value.replace(/[^0-9,]/g, "");
+    } else {
+      return value.replace(/[^0-9]/g, "");
+    }
+  }
+
+  // 영문자와 기호만 입력 가능하도록 필터링
+  function filterEnglishAndSymbols(value) {
+    return value.replace(/[^a-zA-Z0-9,\-<>]/g, "");
+  }
+
+  // 실시간 입력 필터링 처리
+  function handleInputFilter(option, event) {
+    let value = event.target.value;
+
+    // 필터 적용
+    if (option.filter === "onlyNumbers") {
+      value = filterNumbersOnly(value);
+    } else if (option.filter === "onlyEnglish") {
+      value = filterEnglishOnly(value);
+    } else if (option.filter === "numbersAndDot") {
+      value = filterNumbersAndDot(value);
+    } else if (option.filter === "numbersAndComma") {
+      value = filterNumbersAndComma(value);
+    } else if (option.filter === "noneNumbersComma") {
+      value = filterNoneNumbersComma(value);
+      // MaxPooling1D에서만 strides 옵션에서 콤마 제거
+      if (block.apiData.type === "max_pooling_1d" && option.key === "strides") {
+        value = value.replace(/,/g, "");
+      }
+    } else if (option.filter === "englishAndSymbols") {
+      value = filterEnglishAndSymbols(value);
+    }
+
+    // 필터링된 값으로 input 업데이트
+    event.target.value = value;
+
+    // 옵션 변경 처리
+    handleOptionChange(option, event);
   }
 </script>
 
@@ -251,7 +336,7 @@
                   type="text"
                   id={option.key}
                   value={option.value}
-                  on:input={(e) => handleOptionChange(option, e)}
+                  on:input={(e) => handleInputFilter(option, e)}
                 />
               {/if}
             </div>
