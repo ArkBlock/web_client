@@ -204,14 +204,19 @@
     return value.replace(/[^a-zA-Z]/g, "");
   }
 
-  // 숫자와 소수점만 입력 가능하도록 필터링
+  // 숫자, 소수점
   function filterNumbersAndDot(value) {
     return value.replace(/[^0-9.]/g, "");
   }
-  // 숫자와 콤마만 입력 가능하도록 필터링
+  // 숫자, 콤마
   function filterNumbersAndComma(value) {
     return value.replace(/[^0-9,]/g, "");
   }
+
+  // 숫자, 콤마, 대괄호_임시 주석 처리
+  // function filterNumbersCommaBrackets(value) {
+  //   return value.replace(/[^0-9,\[\]]/g, "");
+  // }
 
   // "none" 또는 숫자만 입력 가능하도록 필터링
   function filterNoneNumbersComma(value) {
@@ -268,6 +273,9 @@
     } else if (option.filter === "englishAndSymbols") {
       value = filterEnglishAndSymbols(value);
     }
+    // else if (option.filter === "numbersCommaBrackets") {
+    //   value = filterNumbersCommaBrackets(value);
+    // }
 
     // 필터링된 값으로 input 업데이트
     event.target.value = value;
