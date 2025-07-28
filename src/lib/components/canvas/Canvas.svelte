@@ -1050,7 +1050,24 @@
           isTraining = false;
           // 학습 완료 시 로그 저장
           console.log("학습 완료 - 저장할 데이터:", liveTrainingData);
-          saveTrainingLog(liveTrainingData);
+
+          // 모델 구조 정보 추가 (연결 순서대로)
+          const sortedBlocks = getBlocksInOrder();
+
+          const trainingDataWithModel = {
+            ...liveTrainingData,
+            model_summary: {
+              layers: sortedBlocks.map((block) => ({
+                name: block.title || block.type,
+                type: block.apiData?.type || block.type,
+                config: block.apiData?.options || {}
+              })),
+              total_params: sortedBlocks.length
+            }
+          };
+
+          console.log("모델 구조 정보:", trainingDataWithModel.model_summary);
+          saveTrainingLog(trainingDataWithModel);
         }
         break;
       }
@@ -1072,7 +1089,21 @@
         if (socket?.readyState === WebSocket.OPEN) socket.close(1000, "Runtime error");
         // 런타임 오류 발생 시에도 로그 저장
         if (liveTrainingData) {
-          saveTrainingLog({ ...liveTrainingData, isComplete: false });
+          const sortedBlocks = getBlocksInOrder();
+
+          const trainingDataWithModel = {
+            ...liveTrainingData,
+            isComplete: false,
+            model_summary: {
+              layers: sortedBlocks.map((block) => ({
+                name: block.title || block.type,
+                type: block.apiData?.type || block.type,
+                config: block.apiData?.options || {}
+              })),
+              total_params: sortedBlocks.length
+            }
+          };
+          saveTrainingLog(trainingDataWithModel);
         }
         break;
       case "BlockErrorAck": {
@@ -1125,7 +1156,21 @@
         if (socket?.readyState === WebSocket.OPEN) socket.close(4000, "Block error");
         // 블록 오류 발생 시에도 로그 저장
         if (liveTrainingData) {
-          saveTrainingLog({ ...liveTrainingData, isComplete: false });
+          const sortedBlocks = getBlocksInOrder();
+
+          const trainingDataWithModel = {
+            ...liveTrainingData,
+            isComplete: false,
+            model_summary: {
+              layers: sortedBlocks.map((block) => ({
+                name: block.title || block.type,
+                type: block.apiData?.type || block.type,
+                config: block.apiData?.options || {}
+              })),
+              total_params: sortedBlocks.length
+            }
+          };
+          saveTrainingLog(trainingDataWithModel);
         }
         break;
       }
@@ -1190,6 +1235,54 @@
     showResultModal = true;
   }
 
+  // 블록들을 연결 순서대로 정렬하는 함수
+  function getBlocksInOrder() {
+    const allBlocks = get(blocks);
+    const allConnections = get(connections);
+
+    if (allBlocks.length === 0) return [];
+
+    // 시작 블록 찾기 (입력이 없는 블록)
+    const startBlocks = allBlocks.filter((block) => {
+      return !allConnections.some((conn) => conn.to === block.id);
+    });
+
+    if (startBlocks.length === 0) {
+      // 시작 블록이 없으면 첫 번째 블록을 시작으로
+      return allBlocks;
+    }
+
+    const orderedBlocks = [];
+    const visited = new Set();
+
+    // 각 시작 블록에서부터 순회
+    for (const startBlock of startBlocks) {
+      let currentBlock = startBlock;
+
+      while (currentBlock && !visited.has(currentBlock.id)) {
+        visited.add(currentBlock.id);
+        orderedBlocks.push(currentBlock);
+
+        // 다음 블록 찾기
+        const nextConnection = allConnections.find((conn) => conn.from === currentBlock.id);
+        if (nextConnection) {
+          currentBlock = allBlocks.find((block) => block.id === nextConnection.to);
+        } else {
+          currentBlock = null;
+        }
+      }
+    }
+
+    // 방문하지 않은 블록들 추가
+    allBlocks.forEach((block) => {
+      if (!visited.has(block.id)) {
+        orderedBlocks.push(block);
+      }
+    });
+
+    return orderedBlocks;
+  }
+
   // 학습 완료 시 로그 저장
   function saveTrainingLog(data) {
     if (!authUser?.email) return;
@@ -1238,7 +1331,9 @@
           total_time: totalTimeSeconds,
           isComplete: data.isComplete,
           status: data.status,
-          message: data.message
+          message: data.message,
+          // 모델 구조 정보 추가
+          model_summary: data.model_summary || null
         }
       };
 

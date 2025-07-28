@@ -2,13 +2,17 @@
   // @ts-nocheck
   import { onMount } from "svelte";
   import { createEventDispatcher } from "svelte";
-  import { X, Folder, FileText, Calendar, Clock, Trash2, RefreshCw } from "@lucide/svelte";
+  import { X, Folder, FileText, Calendar, Clock, Trash2, RefreshCw, Layers } from "@lucide/svelte";
   import { browser } from "$app/environment";
+  import LayerHistory from "./LayerHistory.svelte";
 
   export let open = false;
   export let userId = "";
 
   const dispatch = createEventDispatcher();
+
+  let showLayerHistoryModal = false;
+  let selectedLayerData = null;
 
   let savedLogs = [];
   let selectedLog = null;
@@ -67,6 +71,19 @@
         }
       }
     }
+  }
+
+  function handleLayerHistory(event, log) {
+    event.stopPropagation();
+    console.log("레이어 히스토리 요청:", log);
+    console.log("모델 요약 데이터:", log.data?.model_summary);
+    selectedLayerData = log.data?.model_summary || null;
+    showLayerHistoryModal = true;
+  }
+
+  function handleLayerHistoryClose() {
+    showLayerHistoryModal = false;
+    selectedLayerData = null;
   }
 
   function formatDate(timestamp) {
@@ -192,6 +209,14 @@
 
                 <div class="log-actions">
                   <button
+                    class="action-button layer-button"
+                    on:click={(e) => handleLayerHistory(e, log)}
+                    title="레이어 구성 보기"
+                  >
+                    <Layers size={16} />
+                  </button>
+
+                  <button
                     class="action-button delete-button"
                     on:click={(e) => handleDeleteLog(e, log.id)}
                     title="삭제"
@@ -206,6 +231,11 @@
       </div>
     </div>
   </div>
+
+  <!-- 레이어 히스토리 모달 -->
+  {#if showLayerHistoryModal}
+    <LayerHistory open={true} layerData={selectedLayerData} on:close={handleLayerHistoryClose} />
+  {/if}
 {/if}
 
 <style>
@@ -416,6 +446,11 @@
   .action-button:hover {
     background-color: var(--muted);
     color: var(--foreground);
+  }
+
+  .layer-button:hover {
+    background-color: var(--primary);
+    color: white;
   }
 
   .delete-button:hover {
