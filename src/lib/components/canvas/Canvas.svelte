@@ -1049,6 +1049,7 @@
           socket.close(1000, "Training completed");
           isTraining = false;
           // 학습 완료 시 로그 저장
+          console.log("학습 완료 - 저장할 데이터:", liveTrainingData);
           saveTrainingLog(liveTrainingData);
         }
         break;
@@ -1159,6 +1160,8 @@
 
   function handleLogSelect(event) {
     const { log } = event.detail;
+    console.log("로그 선택됨:", log);
+
     showLogListModal = false;
 
     // 저장된 데이터를 ResultModal에서 사용할 수 있는 형태로 변환
@@ -1171,9 +1174,17 @@
           : "학습 중 오류가 발생했습니다.",
       isComplete: log.status === "completed",
       total_time: log.totalTime,
-      epochs: log.epochs || [],
-      total_epochs: log.totalEpochs || 0
+      epochs: log.data.epochs || log.epochs || [],
+      total_epochs: log.data.total_epochs || log.totalEpochs || 0,
+      // 그래프 데이터가 확실히 포함되도록 보장
+      loss: log.data.loss || [],
+      acc: log.data.acc || [],
+      val_loss: log.data.val_loss || [],
+      val_acc: log.data.val_acc || [],
+      epoch_time: log.data.epoch_time || []
     };
+
+    console.log("ResultModal용 데이터:", resultData);
 
     liveTrainingData = resultData;
     showResultModal = true;
@@ -1183,12 +1194,29 @@
   function saveTrainingLog(data) {
     if (!authUser?.email) return;
 
+    console.log("로그 저장 시작:", data);
+
     try {
       // total_time을 초 단위로 변환 (밀리초인 경우)
       let totalTimeSeconds = data.total_time;
       if (totalTimeSeconds && totalTimeSeconds > 1000) {
         totalTimeSeconds = totalTimeSeconds / 1000;
       }
+
+      // 그래프 데이터가 완전한지 확인
+      const hasGraphData =
+        data.epochs &&
+        data.epochs.length > 0 &&
+        (data.loss || data.acc || data.val_loss || data.val_acc);
+
+      console.log("그래프 데이터 확인:", {
+        epochs: data.epochs,
+        loss: data.loss,
+        acc: data.acc,
+        val_loss: data.val_loss,
+        val_acc: data.val_acc,
+        hasGraphData
+      });
 
       const logEntry = {
         id: `log_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
@@ -1198,7 +1226,20 @@
         totalTime: totalTimeSeconds,
         epochs: data.epochs || [],
         totalEpochs: data.total_epochs || 0,
-        data: data
+        data: {
+          ...data,
+          // 그래프 데이터가 확실히 포함되도록 보장
+          epochs: data.epochs || [],
+          loss: data.loss || [],
+          acc: data.acc || [],
+          val_loss: data.val_loss || [],
+          val_acc: data.val_acc || [],
+          epoch_time: data.epoch_time || [],
+          total_time: totalTimeSeconds,
+          isComplete: data.isComplete,
+          status: data.status,
+          message: data.message
+        }
       };
 
       const key = `training_logs_${authUser.email}`;
@@ -1212,6 +1253,7 @@
       }
 
       localStorage.setItem(key, JSON.stringify(logs));
+      console.log("로그 저장 완료:", logEntry);
     } catch (error) {
       console.error("로그 저장 실패:", error);
     }
