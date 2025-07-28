@@ -808,30 +808,32 @@
   let isTraining = false;
   // 학습 시작
   async function startTraining() {
+    console.log("[DEBUG] startTraining 진입");
     if (isTraining) return; // 중복 클릭 방지
-
     // 먼저 학습 설정 모달을 띄움
     isEpochModalOpen = true;
   }
 
   // 학습 설정 모달에서 저장 버튼을 눌렀을 때 호출되는 함수
   async function handleEpochSaveAndStartTraining(event) {
+    console.log("[DEBUG] handleEpochSaveAndStartTraining 진입", event);
     trainingEpochs = event.detail.epochs;
     trainingBatchSize = event.detail.batchSize;
     isEpochModalOpen = false;
-
     // 설정 저장 후 실제 학습 시작
     await startActualTraining();
   }
 
   // 실제 학습 시작 함수
   async function startActualTraining() {
+    console.log("[DEBUG] startActualTraining 진입");
     isTraining = true;
     try {
       checkInputOutputCount();
       if (errorConfiguration?.type === "input_output_count") {
         isTraining = false;
         // 에러가 있으면 학습 진행하지 않음
+        console.log("[DEBUG] 입력/출력 개수 에러로 중단");
         return;
       }
       errorMessages = [];
@@ -842,12 +844,21 @@
       if (!fullProjectData) {
         showResultModal = false;
         isTraining = false;
+        console.log("[DEBUG] fullProjectData 생성 실패");
         return;
       }
 
       // 1.5. 서버에 요청 전에에 차원 등 오류를 미리 체크
-      const errors = await checkProjectErrors();
+      let errors;
+      try {
+        errors = await checkProjectErrors();
+      } catch (e) {
+        console.log("[DEBUG] checkProjectErrors 예외 발생", e);
+        isTraining = false;
+        return;
+      }
       if (errors && errors.length > 0) {
+        console.log("[DEBUG] 사전 오류 체크 실패", errors);
         errorMessages = errors.map((err) => {
           if (typeof err === "string") return err;
           if (typeof err === "object" && err !== null) {
@@ -917,22 +928,29 @@
         ) {
           // 이미 연결 중이면 재연결하지 않음
           isTraining = false;
+          console.log("[DEBUG] 이미 WebSocket 연결 중");
           return;
         }
+        console.log("[DEBUG] WebSocket 연결 시도");
         await connectWebSocket();
+        console.log("[DEBUG] WebSocket 연결 성공");
       } catch (error) {
-        console.log("WebSocket 연결 실패:", error);
+        console.log("[DEBUG] WebSocket 연결 실패:", error);
         isTraining = false;
       }
 
       if (socket && socket.readyState === WebSocket.OPEN) {
         try {
+          console.log("[DEBUG] WebSocket OPEN, Init 패킷 전송");
           const initPacket = { id: "Init", code_lang: "keras", project: trainingData };
           socket.send(JSON.stringify(initPacket));
+          console.log("[DEBUG] Init 패킷 전송 완료");
           apiResponse = "블록 데이터 전송됨 - 학습 시작 요청 전송";
         } catch (error) {
-          console.log("블록 데이터 전송 실패:", error);
+          console.log("[DEBUG] 블록 데이터 전송 실패:", error);
         }
+      } else {
+        console.log("[DEBUG] WebSocket이 OPEN 상태가 아님", socket?.readyState);
       }
     } finally {
       // 학습이 끝나면(모달 닫힘 등) isTraining을 false로 돌려야 함
@@ -2525,14 +2543,37 @@
     );
     if (projectData.metadata) delete projectData.metadata;
 
-    optimizeEventSource = optimizeProjectSSE(
-      projectData,
-      () => {}, // onInit: 대기
-      (optimizedProject) => {
-        if (!showOptimizeModal || !optimizeEventSource) return;
+    // WebSocket 연결
+    if (optimizeSocket && optimizeSocket.readyState === WebSocket.OPEN) {
+      optimizeSocket.close(1000, "새로운 최적화 요청");
+    }
+    optimizeSocket = new WebSocket("/api/v1/ws/optimize");
+
+    optimizeSocket.onopen = () => {
+      // Init 패킷 전송
+      const initPacket = {
+        id: "Init",
+        code_lang: "keras",
+        project: projectData
+      };
+      optimizeSocket.send(JSON.stringify(initPacket));
+    };
+
+    optimizeSocket.onmessage = (event) => {
+      let data;
+      try {
+        data = JSON.parse(event.data);
+      } catch (e) {
+        showToastMessage("최적화 패킷 파싱 오류", "error");
+        return;
+      }
+      if (data.id === "InitAck") {
+        // 최적화 시작됨 (로딩 유지)
+      } else if (data.id === "EndAck" && data.project) {
+        // 최적화 완료: 기존 프로젝트 덮어쓰기
         let oldBlocks;
         blocks.subscribe((v) => (oldBlocks = v))();
-        const optimizedBlocks = restoreBlocksFromServer(optimizedProject);
+        const optimizedBlocks = restoreBlocksFromServer(data.project);
         const mergedBlocks = oldBlocks.map((oldBlock) => {
           const optBlock = optimizedBlocks.find((b) => b.id === oldBlock.id);
           if (optBlock) {
@@ -2544,43 +2585,53 @@
           }
           return oldBlock;
         });
-        const newConnections = restoreConnectionsFromServer(optimizedProject);
+        const newConnections = restoreConnectionsFromServer(data.project);
         blocks.set(mergedBlocks);
         connections.set(newConnections);
         showToastMessage("레이어 최적화가 완료되었습니다.", "success");
         saveCanvasState("optimize");
         showOptimizeModal = false;
-        optimizeEventSource = null;
-      },
-      (errorMessage) => {
-        if (!showOptimizeModal || !optimizeEventSource) return;
+        if (optimizeSocket) optimizeSocket.close();
+        optimizeSocket = null;
+      } else if (data.id === "RuntimeErrorAck") {
         showOptimizeModal = false;
         showToastMessage(
           "최적화 중 오류가 발생했습니다. 상세 내용은 아래 오류창을 확인하세요.",
           "error"
         );
         showRuntimeErrorModal = true;
-        runtimeErrorMessage = errorMessage;
-        optimizeEventSource = null;
+        runtimeErrorMessage = data.message || "최적화 중 서버 오류 발생";
+        if (optimizeSocket) optimizeSocket.close();
+        optimizeSocket = null;
       }
-    );
+    };
+
+    optimizeSocket.onerror = (err) => {
+      showOptimizeModal = false;
+      showToastMessage("최적화 중 네트워크 오류가 발생했습니다.", "error");
+      showRuntimeErrorModal = true;
+      runtimeErrorMessage = "최적화 중 네트워크 오류가 발생했습니다.";
+      if (optimizeSocket) optimizeSocket.close();
+      optimizeSocket = null;
+    };
+
+    optimizeSocket.onclose = () => {
+      optimizeSocket = null;
+    };
   }
 
-  //최적화 중간에 X버튼을 눌러서 모달 닫아버리면 최적화 끊어버림
   function handleCancelOptimize() {
     showOptimizeModal = false;
-    if (optimizeEventSource) {
-      if (typeof optimizeEventSource.cancel === "function") {
-        optimizeEventSource.cancel();
-      } else if (typeof optimizeEventSource.close === "function") {
-        optimizeEventSource.close();
-      }
-      optimizeEventSource = null;
+    if (optimizeSocket) {
+      optimizeSocket.close();
+      optimizeSocket = null;
     }
   }
 
   let showOptimizeModal = false;
-  let optimizeEventSource = null;
+  // ... existing code ...
+
+  let optimizeSocket = null;
 </script>
 
 <svelte:head>
