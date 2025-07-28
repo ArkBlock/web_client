@@ -1355,7 +1355,7 @@
         }
       };
 
-      const key = `training_logs_${authUser.email}`;
+      const key = `training_logs_${authUser.email}_${currentProjectId}`;
       const existingLogs = localStorage.getItem(key);
       let logs = existingLogs ? JSON.parse(existingLogs) : [];
 
@@ -2708,6 +2708,7 @@
     <LogListModal
       open={true}
       userId={authUser?.email || ""}
+      projectId={currentProjectId}
       on:close={handleLogListClose}
       on:selectLog={handleLogSelect}
     />

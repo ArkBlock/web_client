@@ -8,6 +8,7 @@
 
   export let open = false;
   export let userId = "";
+  export let projectId = "";
 
   const dispatch = createEventDispatcher();
 
@@ -24,10 +25,10 @@
   });
 
   function loadSavedLogs() {
-    if (!userId) return;
+    if (!userId || !projectId) return;
 
     try {
-      const key = `training_logs_${userId}`;
+      const key = `training_logs_${userId}_${projectId}`;
       const stored = localStorage.getItem(key);
       if (stored) {
         savedLogs = JSON.parse(stored);
@@ -43,7 +44,7 @@
   }
 
   // 모달이 열릴 때마다 로그 새로고침
-  $: if (open && userId) {
+  $: if (open && userId && projectId) {
     loadSavedLogs();
   }
 
@@ -64,7 +65,7 @@
 
       if (browser) {
         try {
-          const key = `training_logs_${userId}`;
+          const key = `training_logs_${userId}_${projectId}`;
           localStorage.setItem(key, JSON.stringify(savedLogs));
         } catch (error) {
           console.error("로그 삭제 실패:", error);
