@@ -26,7 +26,8 @@
     Copy,
     Download,
     Cog,
-    AlertCircle
+    AlertCircle,
+    FileText
   } from "@lucide/svelte";
   import {
     convertToServerFormat,
@@ -45,6 +46,7 @@
   import githubDark from "svelte-highlight/styles/github-dark";
 
   import OptimizeModal from "../modals/OptimizeModal.svelte";
+  import LogListModal from "../modals/LogListModal.svelte";
   import { optimizeProjectSSE, checkProjectErrorsAPI, generateTrainCodeAPI } from "$lib/api/train";
 
   export let blocks = writable([]);
@@ -83,6 +85,7 @@
   let showResultModal = false;
   let liveTrainingData = null;
   let showHelpModal = false;
+  let showLogListModal = false;
   let errorMessages = [];
   let showConfirmClearModal = false;
   let isEpochModalOpen = false;
@@ -1045,6 +1048,8 @@
         if (isComplete && socket?.readyState === WebSocket.OPEN) {
           socket.close(1000, "Training completed");
           isTraining = false;
+          // 학습 완료 시 로그 저장
+          saveTrainingLog(liveTrainingData);
         }
         break;
       }
@@ -1064,6 +1069,10 @@
         showResultModal = false;
         isTraining = false;
         if (socket?.readyState === WebSocket.OPEN) socket.close(1000, "Runtime error");
+        // 런타임 오류 발생 시에도 로그 저장
+        if (liveTrainingData) {
+          saveTrainingLog({ ...liveTrainingData, isComplete: false });
+        }
         break;
       case "BlockErrorAck": {
         if (data.errors && Array.isArray(data.errors)) {
@@ -1113,6 +1122,10 @@
         showResultModal = false;
         isTraining = false;
         if (socket?.readyState === WebSocket.OPEN) socket.close(4000, "Block error");
+        // 블록 오류 발생 시에도 로그 저장
+        if (liveTrainingData) {
+          saveTrainingLog({ ...liveTrainingData, isComplete: false });
+        }
         break;
       }
       default:
@@ -1132,6 +1145,75 @@
       (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)
     ) {
       socket.close(1000, "User closed modal");
+    }
+
+    // ResultModal이 닫히면 LogListModal을 다시 열기
+    if (showLogListModal) {
+      showLogListModal = true;
+    }
+  }
+
+  function handleLogListClose() {
+    showLogListModal = false;
+  }
+
+  function handleLogSelect(event) {
+    const { log } = event.detail;
+    showLogListModal = false;
+
+    // 저장된 데이터를 ResultModal에서 사용할 수 있는 형태로 변환
+    const resultData = {
+      ...log.data,
+      status: log.status === "completed" ? "complete" : "error",
+      message:
+        log.status === "completed"
+          ? "학습이 성공적으로 완료되었습니다."
+          : "학습 중 오류가 발생했습니다.",
+      isComplete: log.status === "completed",
+      total_time: log.totalTime,
+      epochs: log.epochs || [],
+      total_epochs: log.totalEpochs || 0
+    };
+
+    liveTrainingData = resultData;
+    showResultModal = true;
+  }
+
+  // 학습 완료 시 로그 저장
+  function saveTrainingLog(data) {
+    if (!authUser?.email) return;
+
+    try {
+      // total_time을 초 단위로 변환 (밀리초인 경우)
+      let totalTimeSeconds = data.total_time;
+      if (totalTimeSeconds && totalTimeSeconds > 1000) {
+        totalTimeSeconds = totalTimeSeconds / 1000;
+      }
+
+      const logEntry = {
+        id: `log_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        timestamp: new Date().toISOString(),
+        projectName: currentProjectName || "무제 프로젝트",
+        status: data.isComplete ? "completed" : "failed",
+        totalTime: totalTimeSeconds,
+        epochs: data.epochs || [],
+        totalEpochs: data.total_epochs || 0,
+        data: data
+      };
+
+      const key = `training_logs_${authUser.email}`;
+      const existingLogs = localStorage.getItem(key);
+      let logs = existingLogs ? JSON.parse(existingLogs) : [];
+
+      // 최대 50개까지만 저장
+      logs.unshift(logEntry);
+      if (logs.length > 50) {
+        logs = logs.slice(0, 50);
+      }
+
+      localStorage.setItem(key, JSON.stringify(logs));
+    } catch (error) {
+      console.error("로그 저장 실패:", error);
     }
   }
 
@@ -2433,6 +2515,16 @@
     }}
   />
 
+  <!-- 로그 목록 모달 -->
+  {#if showLogListModal}
+    <LogListModal
+      open={true}
+      userId={authUser?.email || ""}
+      on:close={handleLogListClose}
+      on:selectLog={handleLogSelect}
+    />
+  {/if}
+
   <!-- splitter-container를 {:else} 블록 안으로 이동 -->
   <div class="flex size-full flex-row">
     <div class="left-panel" style="width: {isCodeView ? splitterPosition : 100}%;">
@@ -2529,6 +2621,12 @@
             <CodeXml size={30} />
           {/if}
         </button>
+
+        {#if authUser}
+          <button class="toolbar-button" on:click={() => (showLogListModal = true)} title="로그">
+            <FileText size={30} />
+          </button>
+        {/if}
       </div>
 
       <!-- 오른쪽 툴바 (배율만 있음)-->

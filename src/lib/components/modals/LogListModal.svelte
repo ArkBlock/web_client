@@ -1,0 +1,469 @@
+<script>
+  // @ts-nocheck
+  import { onMount } from "svelte";
+  import { createEventDispatcher } from "svelte";
+  import { X, Folder, FileText, Calendar, Clock, Trash2, RefreshCw } from "@lucide/svelte";
+  import { browser } from "$app/environment";
+
+  export let open = false;
+  export let userId = "";
+
+  const dispatch = createEventDispatcher();
+
+  let savedLogs = [];
+  let selectedLog = null;
+
+  onMount(() => {
+    if (browser) {
+      loadSavedLogs();
+    }
+  });
+
+  function loadSavedLogs() {
+    if (!userId) return;
+
+    try {
+      const key = `training_logs_${userId}`;
+      const stored = localStorage.getItem(key);
+      if (stored) {
+        savedLogs = JSON.parse(stored);
+        // 최신 순으로 정렬
+        savedLogs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+      } else {
+        savedLogs = [];
+      }
+    } catch (error) {
+      console.error("로그 로드 실패:", error);
+      savedLogs = [];
+    }
+  }
+
+  // 모달이 열릴 때마다 로그 새로고침
+  $: if (open && userId) {
+    loadSavedLogs();
+  }
+
+  function handleClose() {
+    dispatch("close");
+  }
+
+  function handleLogClick(log) {
+    selectedLog = log;
+    dispatch("selectLog", { log });
+  }
+
+  function handleDeleteLog(event, logId) {
+    event.stopPropagation();
+
+    if (confirm("이 로그를 삭제하시겠습니까?")) {
+      savedLogs = savedLogs.filter((log) => log.id !== logId);
+
+      if (browser) {
+        try {
+          const key = `training_logs_${userId}`;
+          localStorage.setItem(key, JSON.stringify(savedLogs));
+        } catch (error) {
+          console.error("로그 삭제 실패:", error);
+        }
+      }
+    }
+  }
+
+  function formatDate(timestamp) {
+    const date = new Date(timestamp);
+    return date.toLocaleDateString("ko-KR", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  }
+
+  function formatDuration(seconds) {
+    if (!seconds) return "N/A";
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = Math.floor(seconds % 60);
+    return `${minutes}분 ${remainingSeconds}초`;
+  }
+
+  function getStatusColor(status) {
+    switch (status) {
+      case "completed":
+        return "text-green-600";
+      case "failed":
+        return "text-red-600";
+      case "running":
+        return "text-blue-600";
+      default:
+        return "text-gray-600";
+    }
+  }
+
+  function getStatusText(status) {
+    switch (status) {
+      case "completed":
+        return "완료";
+      case "failed":
+        return "실패";
+      case "running":
+        return "진행중";
+      default:
+        return "알 수 없음";
+    }
+  }
+</script>
+
+{#if open}
+  <div class="modal-backdrop">
+    <div class="modal-content bg-background border-border border" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <div class="header-left">
+          <Folder size={24} class="text-primary" />
+          <h2>학습 로그</h2>
+        </div>
+        <div class="header-actions">
+          <button class="action-button" on:click={loadSavedLogs} title="새로고침">
+            <RefreshCw size={20} />
+          </button>
+          <button class="close-button" on:click={handleClose} title="닫기">
+            <X size={20} />
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        {#if savedLogs.length === 0}
+          <div class="empty-state">
+            <FileText size={48} class="text-muted-foreground" />
+            <h3>저장된 로그가 없습니다</h3>
+            <p>학습을 완료하면 여기에 로그가 저장됩니다.</p>
+          </div>
+        {:else}
+          <div class="logs-container">
+            {#each savedLogs as log (log.id)}
+              <div
+                class="log-item"
+                class:selected={selectedLog?.id === log.id}
+                on:click={() => handleLogClick(log)}
+                on:keydown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleLogClick(log);
+                  }
+                }}
+                role="button"
+                tabindex="0"
+              >
+                <div class="log-icon">
+                  <FileText size={20} class="text-primary" />
+                </div>
+
+                <div class="log-content">
+                  <div class="log-header">
+                    <h4 class="log-title">{log.projectName || "무제 프로젝트"}</h4>
+                    <span class="log-status {getStatusColor(log.status)}">
+                      {getStatusText(log.status)}
+                    </span>
+                  </div>
+
+                  <div class="log-details">
+                    <div class="detail-item">
+                      <Calendar size={14} />
+                      <span>{formatDate(log.timestamp)}</span>
+                    </div>
+
+                    {#if log.totalTime}
+                      <div class="detail-item">
+                        <Clock size={14} />
+                        <span>{formatDuration(log.totalTime)}</span>
+                      </div>
+                    {/if}
+
+                    {#if log.epochs}
+                      <div class="detail-item">
+                        <span
+                          >에포크: {log.epochs.length}/{log.totalEpochs || log.epochs.length}</span
+                        >
+                      </div>
+                    {/if}
+                  </div>
+                </div>
+
+                <div class="log-actions">
+                  <button
+                    class="action-button delete-button"
+                    on:click={(e) => handleDeleteLog(e, log.id)}
+                    title="삭제"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              </div>
+            {/each}
+          </div>
+        {/if}
+      </div>
+    </div>
+  </div>
+{/if}
+
+<style>
+  .modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    backdrop-filter: blur(4px);
+  }
+
+  .modal-content {
+    width: 90vw;
+    max-width: 800px;
+    max-height: 80vh;
+    border-radius: 12px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    background-color: var(--background);
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .header-left h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--foreground);
+  }
+
+  .close-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted-foreground);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .close-button:hover {
+    background-color: var(--muted);
+    color: var(--foreground);
+  }
+
+  .modal-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0;
+  }
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 20px;
+    text-align: center;
+    color: var(--muted-foreground);
+  }
+
+  .empty-state h3 {
+    margin: 16px 0 8px 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+
+  .empty-state p {
+    margin: 0;
+    font-size: 0.875rem;
+  }
+
+  .logs-container {
+    padding: 16px;
+  }
+
+  .log-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background-color: var(--background);
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 8px;
+  }
+
+  .log-item:hover {
+    background-color: var(--muted);
+    border-color: var(--primary);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  }
+
+  .log-item.selected {
+    background-color: var(--primary);
+    border-color: var(--primary);
+    color: white;
+  }
+
+  .log-item.selected .log-title,
+  .log-item.selected .detail-item span {
+    color: white;
+  }
+
+  .log-icon {
+    flex-shrink: 0;
+  }
+
+  .log-content {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .log-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .log-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--foreground);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .log-status {
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 12px;
+    background-color: var(--muted);
+  }
+
+  .log-details {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .detail-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.875rem;
+    color: var(--muted-foreground);
+  }
+
+  .log-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .action-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted-foreground);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .action-button:hover {
+    background-color: var(--muted);
+    color: var(--foreground);
+  }
+
+  .delete-button:hover {
+    background-color: var(--destructive);
+    color: white;
+  }
+
+  .text-green-600 {
+    color: #059669;
+  }
+
+  .text-red-600 {
+    color: #dc2626;
+  }
+
+  .text-blue-600 {
+    color: #2563eb;
+  }
+
+  .text-gray-600 {
+    color: #4b5563;
+  }
+
+  .text-primary {
+    color: var(--primary);
+  }
+
+  .text-muted-foreground {
+    color: var(--muted-foreground);
+  }
+
+  .bg-background {
+    background-color: var(--background);
+  }
+
+  .bg-muted {
+    background-color: var(--muted);
+  }
+
+  .border-border {
+    border-color: var(--border);
+  }
+
+  .border-primary {
+    border-color: var(--primary);
+  }
+
+  .border-destructive {
+    border-color: var(--destructive);
+  }
+</style>
