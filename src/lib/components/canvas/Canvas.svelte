@@ -722,7 +722,8 @@
               "cropping",
               //"padding", 절대 주석 빼지 말 것.
               "dims",
-              "target_shape"
+              "target_shape",
+              "units"
             ].includes(key)
           ) {
             let parsedValue = [];
@@ -734,9 +735,12 @@
                 .filter((n) => !isNaN(n));
             }
             // 무조건 옵션에 포함 (비어있으면 원래 값 그대로)
-            if (parsedValue.length > 0)
-              optionsObject[key] = parsedValue.length === 1 ? parsedValue[0] : parsedValue;
-            else optionsObject[key] = value;
+            if (parsedValue.length > 0) {
+              const finalValue = parsedValue.length === 1 ? parsedValue[0] : parsedValue;
+              optionsObject[key] = finalValue;
+            } else {
+              optionsObject[key] = value;
+            }
           } else {
             optionsObject[key] = value;
           }

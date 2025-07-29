@@ -213,11 +213,6 @@
     return value.replace(/[^0-9,]/g, "");
   }
 
-  // 숫자, 콤마, 대괄호_임시 주석 처리
-  // function filterNumbersCommaBrackets(value) {
-  //   return value.replace(/[^0-9,\[\]]/g, "");
-  // }
-
   // "none" 또는 숫자만 입력 가능하도록 필터링
   function filterNoneNumbersComma(value) {
     const lowerValue = value.toLowerCase();
@@ -237,7 +232,6 @@
         return "n";
       }
     }
-
     // 사용자가 콤마를 누르면 ,입력 가능
     if (value.includes(",")) {
       return value.replace(/[^0-9,]/g, "");
@@ -273,9 +267,6 @@
     } else if (option.filter === "englishAndSymbols") {
       value = filterEnglishAndSymbols(value);
     }
-    // else if (option.filter === "numbersCommaBrackets") {
-    //   value = filterNumbersCommaBrackets(value);
-    // }
 
     // 필터링된 값으로 input 업데이트
     event.target.value = value;
