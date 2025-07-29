@@ -85,40 +85,34 @@
     loading = true;
     message = "";
 
-    try {
-      const response = await LoginUser({
-        email: formData.email.trim(),
-        password: formData.password
-      });
+    const response = await LoginUser({
+      email: formData.email.trim(),
+      password: formData.password
+    });
 
+    if ("success" in response && response.success) {
       // 성공 메시지 표시
       message = response.message;
-
       // 로그인 성공 이벤트 발생 - 메인 페이지로 이동
-      dispatch("loginSuccess", { success: response.success });
-
+      dispatch("loginSuccess", { success: true });
       goto("/editor", { invalidateAll: true });
-    } catch (error) {
-      console.error("로그인 오류:", error);
-      message = error.message || "로그인 중 오류가 발생했습니다.";
-
+    } else {
       // 서버 오류 타입에 따른 처리
-      if (error.message.includes("USER_EMAIL_NOT_FOUND")) {
+      if (response.type === "USER_EMAIL_NOT_FOUND") {
         errors.email = "등록되지 않은 이메일입니다.";
         message = "등록되지 않은 이메일입니다. 회원가입을 진행해주세요.";
-      } else if (error.message.includes("USER_NOT_FOUND")) {
+      } else if (response.type === "USER_NOT_FOUND") {
         errors.email = "등록되지 않은 사용자입니다.";
         message = "등록되지 않은 사용자입니다. 회원가입을 진행해주세요.";
-      } else if (error.message.includes("401") || error.message.includes("로그인 실패")) {
+      } else if (response.type === "USER_PASSWORD_INCORRECT") {
         errors.password = "비밀번호가 올바르지 않습니다.";
         message = "비밀번호가 올바르지 않습니다. 다시 확인해주세요.";
       } else {
         // 기타 에러의 경우 일반적인 메시지
-        message = "로그인에 실패했습니다. 이메일과 비밀번호를 확인해주세요.";
+        message = response.message || "로그인에 실패했습니다. 이메일과 비밀번호를 확인해주세요.";
       }
-    } finally {
-      loading = false;
     }
+    loading = false;
   }
 
   /**
@@ -131,51 +125,38 @@
     loading = true;
     message = "";
 
-    try {
-      const response = await createUser({
-        email: formData.email.trim(),
-        password: formData.password,
-        username: formData.username.trim()
-      });
+    const response = await createUser({
+      email: formData.email.trim(),
+      password: formData.password,
+      username: formData.username.trim()
+    });
 
-      if (response) {
-        console.log(`회원가입자 정보: ${response}`);
-        message = "회원가입이 완료되었습니다! 로그인해주세요.";
-
-        // 회원가입 성공 후 로그인 폼으로 전환
-        setTimeout(() => {
-          toggleMode();
-          message = "";
-          // 이메일은 유지, 나머지는 초기화
-          formData = {
-            email: formData.email,
-            username: "",
-            password: ""
-          };
-        }, 400);
-      } else {
-        message = "회원가입에 실패했습니다. 입력 정보를 확인해주세요.";
-      }
-    } catch (error) {
-      console.error("회원가입 오류:", error);
-      message = error.message || "회원가입 중 오류가 발생했습니다.";
-
-      // 서버 오류 타입에 따른 처리
-      if (error.message.includes("USER_EMAIL_USED")) {
+    if ("email" in response && "username" in response && "created_at" in response) {
+      // 성공
+      console.log(`회원가입자 정보: ${response}`);
+      message = "회원가입이 완료되었습니다! 로그인해주세요.";
+      setTimeout(() => {
+        toggleMode();
+        message = "";
+        formData = {
+          email: formData.email,
+          username: "",
+          password: ""
+        };
+      }, 400);
+    } else {
+      // 실패
+      if (response.type === "USER_EMAIL_USED") {
         errors.email = "이미 등록된 이메일입니다.";
-        message = "이미 등록된 이메일입니다. 로그인을 시도해주세요.";
-      } else if (error.message.includes("USER_USERNAME_USED")) {
+        message = "다른 이메일로 변경하시거나 로그인을 시도해주세요.";
+      } else if (response.type === "USER_USERNAME_USED") {
         errors.username = "이미 사용 중인 사용자명입니다.";
-        message = "이미 사용 중인 사용자명입니다. 다른 사용자명을 선택해주세요.";
-      } else if (error.message.includes("400") || error.message.includes("회원가입 실패")) {
-        message = "입력 정보를 확인해주세요.";
+        message = "이미 사용 중인 사용자명입니다.다른 사용자명을 선택해주세요.";
       } else {
-        // 기타 에러의 경우 일반적인 메시지
-        message = "회원가입에 실패했습니다. 입력 정보를 확인해주세요.";
+        message = response.message || "회원가입에 실패했습니다. 입력 정보를 확인해주세요.";
       }
-    } finally {
-      loading = false;
     }
+    loading = false;
   }
 
   /**
