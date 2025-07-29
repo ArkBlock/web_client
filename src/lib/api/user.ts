@@ -23,10 +23,24 @@ export interface UserResponse extends PublicUserResponse {
   email: string;
 }
 
-// export interface LoginUserRequest {
-//   email: string;
-//   password: string;
-// }
+export interface LoginUserRequest {
+  email: string;
+  password: string;
+}
+
+export interface LoginErrorResponse {
+  type: string;
+  message: string;
+}
+
+export interface LoginUserResponse {
+  success: boolean;
+  message?: string;
+}
+
+export interface LogoutUserResponse {
+  success: boolean;
+}
 
 export const getUserMe = async (cookie: string): Promise<AuthUser | null | undefined> => {
   try {
@@ -89,5 +103,60 @@ export const getUserById = async (id: string): Promise<PublicUserResponse | null
   } catch (err) {
     console.error("Cannot get user by id.", err);
     return null;
+  }
+};
+
+/**
+ * 로그인 처리 함수
+ */
+export const LoginUser = async (req: LoginUserRequest): Promise<LoginUserResponse> => {
+  try {
+    const res = await fetch("api/v1/sessions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({
+        email: req.email.trim(),
+        password: req.password
+      })
+    });
+
+    if (!res.ok) {
+      throw new Error(`로그인 실패: ${res.status}`);
+    }
+
+    // 세션이 성공적으로 생성됨
+    return {
+      success: true,
+      message: "로그인 성공! 메인 페이지로 이동합니다."
+    };
+  } catch (err) {
+    console.error("로그인 실패: ", err);
+    throw err;
+  }
+};
+
+/**
+ * 로그아웃 처리 함수
+ */
+export const LogoutUser = async (): Promise<LogoutUserResponse> => {
+  try {
+    const res = await fetch("api/v1/sessions/logout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include"
+    });
+
+    if (!res.ok) {
+      throw new Error(`로그아웃 실패: ${res.status}`);
+    }
+
+    // 세션 삭제 성공
+    return {
+      success: true
+    };
+  } catch (err) {
+    console.error("로그아웃 실패: ", err);
+    throw err;
   }
 };

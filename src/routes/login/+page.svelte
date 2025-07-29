@@ -4,6 +4,7 @@
   import SEO from "$lib/components/layout/SEO.svelte";
   import { createEventDispatcher } from "svelte";
   import { Eye, EyeOff, Loader2 } from "@lucide/svelte";
+  import { LoginUser, createUser } from "$lib/api/user";
 
   const dispatch = createEventDispatcher();
 
@@ -26,100 +27,6 @@
     username: "",
     password: ""
   };
-
-  /**
-   * API 호출 공통 함수
-   */
-  async function apiCall(endpoint, options = {}) {
-    const url = `/api${endpoint}`;
-    const defaultOptions = {
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-        ...options.headers
-      },
-      ...options
-    };
-
-    try {
-      const response = await fetch(url, defaultOptions);
-
-      // 응답 상태 확인
-      if (!response.ok) {
-        let errorMessage = "서버 오류가 발생했습니다.";
-        let errorType = null;
-        let errorData = null;
-
-        try {
-          const errorResponse = await response.json();
-          errorMessage = errorResponse.message || errorResponse.error || errorMessage;
-          errorType = errorResponse.type;
-          errorData = errorResponse.data;
-        } catch (jsonError) {
-          // JSON 파싱 실패 시 response.text()로 다시 시도
-          try {
-            const responseClone = response.clone();
-            const textResponse = await responseClone.text();
-            if (textResponse) {
-              errorMessage = textResponse;
-            }
-
-            console.log("JSON 파싱 실패 시 response.text()로 다시 시도", jsonError);
-          } catch (textError) {
-            // 텍스트 파싱도 실패 시 상태 코드에 따른 기본 메시지
-            switch (response.status) {
-              case 400:
-                errorMessage = "잘못된 요청입니다.";
-                break;
-              case 401:
-                errorMessage = "이메일 또는 비밀번호가 올바르지 않습니다.";
-                break;
-              case 404:
-                errorMessage = "존재하지 않는 사용자입니다.";
-                break;
-              case 409:
-                errorMessage = "이미 존재하는 이메일입니다.";
-                break;
-              case 422:
-                errorMessage = "입력 정보가 올바르지 않습니다.";
-                break;
-              case 500:
-                errorMessage = "서버 내부 오류가 발생했습니다.";
-                break;
-              default:
-                errorMessage = `오류가 발생했습니다. (상태 코드: ${response.status})`;
-            }
-            console.log(textError);
-          }
-        }
-
-        // 서버 오류 정보를 포함한 에러 객체 생성
-        const error = new Error(errorMessage);
-        error.type = errorType;
-        error.data = errorData;
-        throw error;
-      }
-
-      // 성공 응답 처리
-      const responseText = await response.text();
-      console.log(`API Response for ${endpoint}: `, responseText);
-
-      if (responseText) {
-        try {
-          return JSON.parse(responseText);
-        } catch (parseError) {
-          console.log(parseError);
-
-          return responseText;
-        }
-      }
-
-      return null;
-    } catch (error) {
-      console.error(`API call failed: ${endpoint}`, error);
-      throw error;
-    }
-  }
 
   /* 폼 검증 개선 */
   function validateForm() {
@@ -179,32 +86,16 @@
     message = "";
 
     try {
-      const response = await apiCall("/v1/sessions", {
-        method: "POST",
-        body: JSON.stringify({
-          email: formData.email.trim(),
-          password: formData.password
-        })
+      const response = await LoginUser({
+        email: formData.email.trim(),
+        password: formData.password
       });
 
-      // 로그인 성공 시 사용자 정보 설정
-      let currentUser;
-      if (response && response.user) {
-        currentUser = response.user;
-      } else {
-        // 사용자 정보가 없는 경우 기본 정보 설정
-        currentUser = {
-          email: formData.email.trim(),
-          username: formData.username || "사용자",
-          id: "unknown"
-        };
-      }
-
       // 성공 메시지 표시
-      message = "로그인 성공! 메인 페이지로 이동합니다.";
+      message = response.message;
 
       // 로그인 성공 이벤트 발생 - 메인 페이지로 이동
-      dispatch("loginSuccess", { user: currentUser });
+      dispatch("loginSuccess", { success: response.success });
 
       goto("/editor", { invalidateAll: true });
     } catch (error) {
@@ -212,30 +103,15 @@
       message = error.message || "로그인 중 오류가 발생했습니다.";
 
       // 서버 오류 타입에 따른 처리
-      if (error.type === "USER_EMAIL_NOT_FOUND") {
+      if (error.message.includes("USER_EMAIL_NOT_FOUND")) {
         errors.email = "등록되지 않은 이메일입니다.";
         message = "등록되지 않은 이메일입니다. 회원가입을 진행해주세요.";
-      } else if (error.type === "USER_NOT_FOUND") {
+      } else if (error.message.includes("USER_NOT_FOUND")) {
         errors.email = "등록되지 않은 사용자입니다.";
         message = "등록되지 않은 사용자입니다. 회원가입을 진행해주세요.";
-      } else if (error.type === "USER_PASSWORD_INCORRECT") {
+      } else if (error.message.includes("401") || error.message.includes("로그인 실패")) {
         errors.password = "비밀번호가 올바르지 않습니다.";
         message = "비밀번호가 올바르지 않습니다. 다시 확인해주세요.";
-      } else if (
-        error.message.includes("401") ||
-        error.message.includes("비밀번호") ||
-        error.message.includes("올바르지 않습니다") ||
-        error.message.includes("not found") ||
-        error.message.includes("존재하지 않는")
-      ) {
-        // 기존 메시지 기반 처리 (서버에서 타입을 제공하지 않는 경우)
-        if (error.message.includes("404") || error.message.includes("not found")) {
-          errors.email = "등록되지 않은 이메일입니다.";
-          message = "등록되지 않은 이메일입니다. 회원가입을 진행해주세요.";
-        } else {
-          errors.password = "비밀번호가 올바르지 않습니다.";
-          message = "비밀번호가 올바르지 않습니다. 다시 확인해주세요.";
-        }
       } else {
         // 기타 에러의 경우 일반적인 메시지
         message = "로그인에 실패했습니다. 이메일과 비밀번호를 확인해주세요.";
@@ -256,56 +132,42 @@
     message = "";
 
     try {
-      const response = await apiCall("/v1/users", {
-        method: "POST",
-        body: JSON.stringify({
-          email: formData.email.trim(),
-          password: formData.password,
-          username: formData.username.trim()
-        })
+      const response = await createUser({
+        email: formData.email.trim(),
+        password: formData.password,
+        username: formData.username.trim()
       });
 
-      console.log(`회원가입자 정보: ${response}`);
+      if (response) {
+        console.log(`회원가입자 정보: ${response}`);
+        message = "회원가입이 완료되었습니다! 로그인해주세요.";
 
-      message = "회원가입이 완료되었습니다! 로그인해주세요.";
-
-      // 회원가입 성공 후 로그인 폼으로 전환
-      setTimeout(() => {
-        toggleMode();
-        message = "";
-        // 이메일은 유지, 나머지는 초기화
-        formData = {
-          email: formData.email,
-          username: "",
-          password: ""
-        };
-      }, 400);
+        // 회원가입 성공 후 로그인 폼으로 전환
+        setTimeout(() => {
+          toggleMode();
+          message = "";
+          // 이메일은 유지, 나머지는 초기화
+          formData = {
+            email: formData.email,
+            username: "",
+            password: ""
+          };
+        }, 400);
+      } else {
+        message = "회원가입에 실패했습니다. 입력 정보를 확인해주세요.";
+      }
     } catch (error) {
       console.error("회원가입 오류:", error);
       message = error.message || "회원가입 중 오류가 발생했습니다.";
 
       // 서버 오류 타입에 따른 처리
-      if (error.type === "USER_EMAIL_USED") {
+      if (error.message.includes("USER_EMAIL_USED")) {
         errors.email = "이미 등록된 이메일입니다.";
         message = "이미 등록된 이메일입니다. 로그인을 시도해주세요.";
-      } else if (error.type === "USER_USERNAME_USED") {
+      } else if (error.message.includes("USER_USERNAME_USED")) {
         errors.username = "이미 사용 중인 사용자명입니다.";
         message = "이미 사용 중인 사용자명입니다. 다른 사용자명을 선택해주세요.";
-      } else if (
-        error.message.includes("409") ||
-        error.message.includes("존재하는") ||
-        error.message.includes("already exists")
-      ) {
-        // 기존 메시지 기반 처리 (서버에서 타입을 제공하지 않는 경우)
-        if (error.message.includes("email") || error.message.includes("이메일")) {
-          errors.email = "이미 등록된 이메일입니다.";
-          message = "이미 등록된 이메일입니다. 로그인을 시도해주세요.";
-        } else {
-          errors.username = "이미 사용 중인 사용자명입니다.";
-          message = "이미 사용 중인 사용자명입니다. 다른 사용자명을 선택해주세요.";
-        }
-      } else if (error.message.includes("422") || error.message.includes("입력")) {
-        // 입력 정보 검증 오류는 각 필드별로 처리할 수 있음
+      } else if (error.message.includes("400") || error.message.includes("회원가입 실패")) {
         message = "입력 정보를 확인해주세요.";
       } else {
         // 기타 에러의 경우 일반적인 메시지
