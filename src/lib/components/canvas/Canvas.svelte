@@ -715,6 +715,7 @@
 
           if (
             [
+              "filters",
               "kernel_size",
               "strides",
               "pool_size",
@@ -722,7 +723,15 @@
               //"padding", 절대 주석 빼지 말 것.
               "dims",
               "target_shape",
-              "units"
+              "units",
+              "seed",
+              "input_dim",
+              "output_dim",
+              "dilation_rate",
+              "groups",
+              "depth_multiplier",
+              "n",
+              "size"
             ].includes(key)
           ) {
             let parsedValue = [];
