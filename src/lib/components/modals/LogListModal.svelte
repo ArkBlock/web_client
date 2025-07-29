@@ -31,9 +31,9 @@
       // 프로젝트 ID가 없으면 고정된 임시 프로젝트 ID 사용
       const projectIdToUse = projectId || "temp_project";
       const key = `training_logs_${userId}_${projectIdToUse}`;
-
+      
       const stored = localStorage.getItem(key);
-
+      
       if (stored) {
         savedLogs = JSON.parse(stored);
         // 최신 순으로 정렬
@@ -80,6 +80,8 @@
 
   function handleLayerHistory(event, log) {
     event.stopPropagation();
+    console.log("레이어 히스토리 요청:", log);
+    console.log("모델 요약 데이터:", log.data?.model_summary);
     selectedLayerData = log.data?.model_summary || null;
     showLayerHistoryModal = true;
   }
