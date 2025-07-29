@@ -4,7 +4,6 @@
   import SEO from "$lib/components/layout/SEO.svelte";
   import { createEventDispatcher } from "svelte";
   import { Eye, EyeOff, Loader2 } from "@lucide/svelte";
-  import { LoginUser } from "$lib/api/user";
 
   const dispatch = createEventDispatcher();
 
@@ -180,9 +179,12 @@
     message = "";
 
     try {
-      const response = await LoginUser({
-        email: formData.email.trim(),
-        password: formData.password
+      const response = await apiCall("/v1/sessions", {
+        method: "POST",
+        body: JSON.stringify({
+          email: formData.email.trim(),
+          password: formData.password
+        })
       });
 
       // 로그인 성공 시 사용자 정보 설정

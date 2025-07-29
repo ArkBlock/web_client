@@ -23,10 +23,10 @@ export interface UserResponse extends PublicUserResponse {
   email: string;
 }
 
-export interface LoginUserRequest {
-  email: string;
-  password: string;
-}
+// export interface LoginUserRequest {
+//   email: string;
+//   password: string;
+// }
 
 export const getUserMe = async (cookie: string): Promise<AuthUser | null | undefined> => {
   try {
