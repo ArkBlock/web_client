@@ -12,7 +12,7 @@
     <div class="optmodal" role="dialog" aria-modal="true" tabindex="0">
       <button class="optmodal-close" title="중단" on:click={handleCancel}>&times;</button>
       <div class="spinner"></div>
-      <div class="optmodal-title">레이어 최적화중...</div>
+      <div class="optmodal-title">모델 최적화중...</div>
     </div>
   </div>
 {/if}

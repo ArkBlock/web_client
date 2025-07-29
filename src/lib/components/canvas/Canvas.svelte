@@ -25,7 +25,6 @@
     RefreshCw,
     Copy,
     Download,
-    Cog,
     AlertCircle,
     FileText
   } from "@lucide/svelte";
@@ -35,7 +34,7 @@
     restoreConnectionsFromServer,
     getNextBlockId
   } from "$lib/utils/projectFormat.js";
-  import { Highlight, LineNumbers } from "svelte-highlight";
+  import { Highlight } from "svelte-highlight";
   import python from "svelte-highlight/languages/python";
   import CodeLineNumbers from "$lib/components/external/CodeLineNumbers.svelte";
   import { mode } from "mode-watcher";
@@ -716,6 +715,7 @@
 
           if (
             [
+              "filters",
               "kernel_size",
               "strides",
               "pool_size",
@@ -723,7 +723,15 @@
               //"padding", 절대 주석 빼지 말 것.
               "dims",
               "target_shape",
-              "units"
+              "units",
+              "seed",
+              "input_dim",
+              "output_dim",
+              "dilation_rate",
+              "groups",
+              "depth_multiplier",
+              "n",
+              "size"
             ].includes(key)
           ) {
             let parsedValue = [];
@@ -1067,14 +1075,21 @@
           ...cleanedData
         };
         apiResponse = isComplete ? "🎉 학습 완료!" : `📊 에포크 ${cleanedData.epochs.length} 완료.`;
+
+        console.log(" 학습 진행 중 - isComplete:", isComplete);
+        console.log(" socket?.readyState:", socket?.readyState);
+        console.log(" 조건 확인:", isComplete && socket?.readyState === WebSocket.OPEN);
+
         if (isComplete && socket?.readyState === WebSocket.OPEN) {
+          console.log(" 학습 완료 조건 통과!");
           socket.close(1000, "Training completed");
           isTraining = false;
           // 학습 완료 시 로그 저장
-          console.log("학습 완료 - 저장할 데이터:", liveTrainingData);
+          console.log(" 학습 완료 - 저장할 데이터:", liveTrainingData);
 
           // 모델 구조 정보 추가 (연결 순서대로)
           const sortedBlocks = getBlocksInOrder();
+          console.log(" sortedBlocks:", sortedBlocks);
 
           const trainingDataWithModel = {
             ...liveTrainingData,
@@ -1088,8 +1103,17 @@
             }
           };
 
-          console.log("모델 구조 정보:", trainingDataWithModel.model_summary);
+          console.log(" 모델 구조 정보:", trainingDataWithModel.model_summary);
+          console.log(" saveTrainingLog 호출 직전");
           saveTrainingLog(trainingDataWithModel);
+          console.log(" saveTrainingLog 호출 완료");
+        } else {
+          console.log(
+            " 학습 완료 조건 실패 - isComplete:",
+            isComplete,
+            "socket.readyState:",
+            socket?.readyState
+          );
         }
         break;
       }
@@ -1309,29 +1333,12 @@
   function saveTrainingLog(data) {
     if (!authUser?.email) return;
 
-    console.log("로그 저장 시작:", data);
-
     try {
       // total_time을 초 단위로 변환 (밀리초인 경우)
       let totalTimeSeconds = data.total_time;
       if (totalTimeSeconds && totalTimeSeconds > 1000) {
         totalTimeSeconds = totalTimeSeconds / 1000;
       }
-
-      // 그래프 데이터가 완전한지 확인
-      const hasGraphData =
-        data.epochs &&
-        data.epochs.length > 0 &&
-        (data.loss || data.acc || data.val_loss || data.val_acc);
-
-      console.log("그래프 데이터 확인:", {
-        epochs: data.epochs,
-        loss: data.loss,
-        acc: data.acc,
-        val_loss: data.val_loss,
-        val_acc: data.val_acc,
-        hasGraphData
-      });
 
       const logEntry = {
         id: `log_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
@@ -1343,7 +1350,6 @@
         totalEpochs: data.total_epochs || 0,
         data: {
           ...data,
-          // 그래프 데이터가 확실히 포함되도록 보장
           epochs: data.epochs || [],
           loss: data.loss || [],
           acc: data.acc || [],
@@ -1354,12 +1360,14 @@
           isComplete: data.isComplete,
           status: data.status,
           message: data.message,
-          // 모델 구조 정보 추가
           model_summary: data.model_summary || null
         }
       };
 
-      const key = `training_logs_${authUser.email}_${currentProjectId}`;
+      // 프로젝트 ID가 없으면 고정된 임시 ID 사용
+      const projectId = currentProjectId || "temp_project";
+      const key = `training_logs_${authUser.email}_${projectId}`;
+
       const existingLogs = localStorage.getItem(key);
       let logs = existingLogs ? JSON.parse(existingLogs) : [];
 
@@ -1370,7 +1378,6 @@
       }
 
       localStorage.setItem(key, JSON.stringify(logs));
-      console.log("로그 저장 완료:", logEntry);
     } catch (error) {
       console.error("로그 저장 실패:", error);
     }
@@ -3473,7 +3480,6 @@
     width: 300px;
     transform: translate(-50%);
     z-index: 10;
-    /* TailwindCSS로 시각적 스타일 대체 */
   }
 
   /* 추가: 레이어 최적화 버튼 스타일 */

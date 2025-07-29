@@ -25,11 +25,15 @@
   });
 
   function loadSavedLogs() {
-    if (!userId || !projectId) return;
+    if (!userId) return;
 
     try {
-      const key = `training_logs_${userId}_${projectId}`;
+      // 프로젝트 ID가 없으면 고정된 임시 프로젝트 ID 사용
+      const projectIdToUse = projectId || "temp_project";
+      const key = `training_logs_${userId}_${projectIdToUse}`;
+
       const stored = localStorage.getItem(key);
+
       if (stored) {
         savedLogs = JSON.parse(stored);
         // 최신 순으로 정렬
@@ -44,7 +48,7 @@
   }
 
   // 모달이 열릴 때마다 로그 새로고침
-  $: if (open && userId && projectId) {
+  $: if (open && userId) {
     loadSavedLogs();
   }
 
