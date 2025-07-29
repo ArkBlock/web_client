@@ -5,6 +5,7 @@
   import HeaderLogo from "$lib/components/layout/HeaderLogo.svelte";
   import ThemeToggle from "$lib/components/layout/settings/ThemeToggle.svelte";
   import { goto } from "$app/navigation";
+  import { LogoutUser } from "$lib/api/user";
 
   export let logoHref = "/editor";
   export let userEmail;
@@ -13,23 +14,20 @@
   let showProfileMenu = false;
   $: userInitial = (userName || userEmail || "U").charAt(0).toUpperCase();
 
-  // 로그아웃 처리: 서버에 POST 요청 후 성공시에만 이동
+  // 로그아웃 처리: LogoutUser 함수 사용
   async function logout() {
     try {
-      const res = await fetch("/api/v1/sessions/logout", {
-        method: "POST",
-        credentials: "include"
-      });
-      if (!res.ok) {
-        alert("로그아웃 실패: " + res.status);
-        return;
+      const response = await LogoutUser();
+
+      if (response.success) {
+        showProfileMenu = false;
+        goto("/login", { invalidateAll: true });
+      } else {
+        alert("로그아웃 실패");
       }
-
-      showProfileMenu = false;
-
-      goto("/login", { invalidateAll: true });
-    } catch (e) {
-      alert("로그아웃 요청 실패: " + e.message);
+    } catch (error) {
+      console.error("로그아웃 실패:", error);
+      alert("로그아웃 요청 실패: " + error.message);
     }
   }
 

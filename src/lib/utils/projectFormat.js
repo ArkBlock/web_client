@@ -60,9 +60,15 @@ export function convertToServerFormat(
           if (opt.key === "fileInfo") return;
           let value = opt.value;
           if (
-            ["kernel_size", "strides", "pool_size", "cropping", "dims", "target_shape"].includes(
-              opt.key
-            )
+            [
+              "kernel_size",
+              "strides",
+              "pool_size",
+              "cropping",
+              "dims",
+              "target_shape",
+              "units"
+            ].includes(opt.key)
           ) {
             let parsedValue = [];
             if (typeof value === "number") parsedValue = [value];
@@ -72,8 +78,12 @@ export function convertToServerFormat(
                 .map((s) => parseInt(s.trim(), 10))
                 .filter((n) => !isNaN(n));
             }
-            if (parsedValue.length > 0)
-              options[opt.key] = parsedValue.length === 1 ? parsedValue[0] : parsedValue;
+            if (parsedValue.length > 0) {
+              const finalValue = parsedValue.length === 1 ? parsedValue[0] : parsedValue;
+              options[opt.key] = finalValue;
+            } else {
+              options[opt.key] = value;
+            }
           } else {
             options[opt.key] = value;
           }

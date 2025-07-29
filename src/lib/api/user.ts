@@ -23,6 +23,30 @@ export interface UserResponse extends PublicUserResponse {
   email: string;
 }
 
+export interface LoginUserRequest {
+  email: string;
+  password: string;
+}
+
+export interface LoginUserResponse {
+  success: boolean;
+  message: string;
+}
+// 로그인 에러
+export interface LoginErrorResponse {
+  type: string;
+  message: string;
+}
+// 회원가입 에러
+export interface SignupErrorResponse {
+  type: string;
+  message: string;
+}
+
+export interface LogoutUserResponse {
+  success: boolean;
+}
+
 export const getUserMe = async (cookie: string): Promise<AuthUser | null | undefined> => {
   try {
     const res = await fetch(`${PUBLIC_APP_API_BASE}/v1/users/me`, {
@@ -48,26 +72,30 @@ export const getUserMe = async (cookie: string): Promise<AuthUser | null | undef
   }
 };
 
-export const createUser = async (req: CreateUserRequest): Promise<UserResponse | null> => {
-  try {
-    const res = await fetch(`${PUBLIC_APP_API_BASE}/v1/users`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(req)
-    });
-    if (res.status === 400) {
-      // 이미 사용된 이메일/사용자명
-      return null;
+export const createUser = async (
+  req: CreateUserRequest
+): Promise<UserResponse | SignupErrorResponse> => {
+  const res = await fetch(`${PUBLIC_APP_API_BASE}/v1/users`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(req)
+  });
+
+  if (!res.ok) {
+    let errorData;
+    try {
+      errorData = await res.json();
+    } catch {
+      errorData = {};
     }
-    if (!res.ok) {
-      throw new Error(`회원가입 실패: ${res.status}`);
-    }
-    const data: UserResponse = await res.json();
-    return data;
-  } catch (err) {
-    console.error("Cannot create user.", err);
-    return null;
+    return {
+      type: errorData.type,
+      message: errorData.message || `회원가입 실패: ${res.status}`
+    };
   }
+
+  const data: UserResponse = await res.json();
+  return data;
 };
 
 export const getUserById = async (id: string): Promise<PublicUserResponse | null> => {
@@ -84,5 +112,66 @@ export const getUserById = async (id: string): Promise<PublicUserResponse | null
   } catch (err) {
     console.error("Cannot get user by id.", err);
     return null;
+  }
+};
+
+/**
+ * 로그인 처리 함수
+ */
+export const LoginUser = async (
+  req: LoginUserRequest
+): Promise<LoginUserResponse | LoginErrorResponse | null> => {
+  const res = await fetch("api/v1/sessions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({
+      email: req.email.trim(),
+      password: req.password
+    })
+  });
+
+  if (!res.ok) {
+    let errorData;
+    try {
+      errorData = await res.json();
+    } catch {
+      errorData = {};
+    }
+    return {
+      type: errorData.type,
+      message: errorData.message || `로그인 실패: ${res.status}`
+    };
+  }
+
+  // 세션이 성공적으로 생성됨
+  return {
+    success: true,
+    message: "로그인 성공! 메인 페이지로 이동합니다."
+  };
+};
+
+/**
+ * 로그아웃 처리 함수
+ */
+export const LogoutUser = async (): Promise<LogoutUserResponse> => {
+  try {
+    const res = await fetch("api/v1/sessions/logout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include"
+    });
+
+    if (!res.ok) {
+      throw new Error(`로그아웃 실패: ${res.status}`);
+    }
+
+    // 세션 삭제 성공
+    return {
+      success: true
+    };
+  } catch (err) {
+    console.error("로그아웃 실패: ", err);
+    throw err;
   }
 };

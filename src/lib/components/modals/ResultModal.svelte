@@ -24,6 +24,9 @@
   export let open = false;
   export let liveData = null;
 
+  // 마지막 학습 결과를 캐싱해서 학습이 끝난 후에도 표가 사라지지 않게
+  let lastLiveData = null;
+
   const dispatch = createEventDispatcher();
 
   let lossCanvas;
@@ -33,8 +36,33 @@
   let tableData = [];
 
   onMount(() => {
-    const lossCtx = lossCanvas.getContext("2d");
+    console.log("ResultModal - onMount 시작");
+    initializeCharts();
+
+    return () => {
+      if (lossChart) lossChart.destroy();
+      if (accChart) accChart.destroy();
+    };
+  });
+
+  function initializeCharts() {
+    console.log("ResultModal - 차트 초기화 시작");
+
+    // 기존 차트가 있으면 먼저 제거
+    if (lossChart) {
+      console.log("기존 손실 차트 제거");
+      lossChart.destroy();
+      lossChart = null;
+    }
+    if (accChart) {
+      console.log("기존 정확도 차트 제거");
+      accChart.destroy();
+      accChart = null;
+    }
+
+    const lossCtx = lossCanvas?.getContext("2d");
     if (lossCtx) {
+      console.log("손실 차트 컨텍스트 생성");
       lossChart = new Chart(lossCtx, {
         type: "line",
         data: {
@@ -47,7 +75,6 @@
               backgroundColor: "rgba(231, 76, 60, 0.2)",
               fill: false,
               yAxisID: "y",
-              // 학습 손실: 점선
               borderDash: [5, 5]
             },
             {
@@ -56,7 +83,6 @@
               borderColor: "rgba(241, 196, 15, 1)",
               backgroundColor: "rgba(241, 196, 15, 0.2)",
               fill: false,
-              // [수정] 검증 손실을 실선으로 변경 (borderDash 속성 제거)
               yAxisID: "y"
             }
           ]
@@ -75,10 +101,12 @@
           }
         }
       });
+      console.log("손실 차트 초기화 완료");
     }
 
-    const accCtx = accCanvas.getContext("2d");
+    const accCtx = accCanvas?.getContext("2d");
     if (accCtx) {
+      console.log("정확도 차트 컨텍스트 생성");
       accChart = new Chart(accCtx, {
         type: "line",
         data: {
@@ -91,7 +119,6 @@
               backgroundColor: "rgba(52, 152, 219, 0.2)",
               fill: false,
               yAxisID: "y",
-              // 학습 정확도: 점선
               borderDash: [5, 5]
             },
             {
@@ -100,7 +127,6 @@
               borderColor: "rgba(46, 204, 113, 1)",
               backgroundColor: "rgba(46, 204, 113, 0.2)",
               fill: false,
-              // 검증 정확도: 실선
               yAxisID: "y"
             }
           ]
@@ -119,32 +145,68 @@
           }
         }
       });
+      console.log("정확도 차트 초기화 완료");
     }
-
-    return () => {
-      if (lossChart) lossChart.destroy();
-      if (accChart) accChart.destroy();
-    };
-  });
+  }
 
   $: if (liveData) {
-    updateChartsAndTable(liveData);
+    console.log("ResultModal - liveData 업데이트:", liveData);
+    // 모달이 열린 후 차트 초기화를 위해 약간의 지연
+    setTimeout(() => {
+      updateChartsAndTable(liveData);
+    }, 100);
+    lastLiveData = liveData;
+  }
+
+  // 모달이 열릴 때 차트 초기화 (한 번만)
+  $: if (open && liveData && !lossChart && !accChart) {
+    console.log("ResultModal - 모달 열림, 차트 초기화");
+    setTimeout(() => {
+      initializeCharts();
+      updateChartsAndTable(liveData);
+    }, 200);
   }
 
   function updateChartsAndTable(data) {
+    console.log("ResultModal - 그래프 업데이트 시작:", data);
     const epochs = data.epochs || [];
     const epoch_times = data.epoch_time || [];
-    if (lossChart) {
+
+    console.log("그래프 데이터 확인:", {
+      epochs,
+      loss: data.loss,
+      acc: data.acc,
+      val_loss: data.val_loss,
+      val_acc: data.val_acc,
+      epoch_times
+    });
+
+    // 차트가 없으면 초기화 (한 번만)
+    if ((!lossChart || !accChart) && lossCanvas && accCanvas) {
+      console.log("차트가 없어서 초기화합니다");
+      initializeCharts();
+    }
+
+    if (lossChart && epochs.length > 0) {
+      console.log("손실 그래프 업데이트 중...");
       lossChart.data.labels = epochs;
       lossChart.data.datasets[0].data = data.loss || [];
       lossChart.data.datasets[1].data = data.val_loss || [];
-      lossChart.update();
+      lossChart.update("none"); // 애니메이션 없이 즉시 업데이트
+      console.log("손실 그래프 업데이트 완료");
+    } else {
+      console.log("손실 차트 업데이트 실패 - 차트 또는 데이터 없음");
     }
-    if (accChart) {
+
+    if (accChart && epochs.length > 0) {
+      console.log("정확도 그래프 업데이트 중...");
       accChart.data.labels = epochs;
       accChart.data.datasets[0].data = data.acc || [];
       accChart.data.datasets[1].data = data.val_acc || [];
-      accChart.update();
+      accChart.update("none"); // 애니메이션 없이 즉시 업데이트
+      console.log("정확도 그래프 업데이트 완료");
+    } else {
+      console.log("정확도 차트 업데이트 실패 - 차트 또는 데이터 없음");
     }
     tableData =
       epochs.length > 0
@@ -161,7 +223,6 @@
 
   function handleClose() {
     dispatch("close");
-    tableData = [];
   }
 
   // 총 학습 시간 표시 함수 (분, 초 단위)
@@ -198,34 +259,34 @@
         <button class="close-button" on:click={handleClose}><X /></button>
       </div>
       <div class="modal-body">
-        {#if liveData}
+        {#if lastLiveData}
           <div class="status-header">
-            <div class="status-indicator {liveData.status}"></div>
-            <p>{liveData.message}</p>
+            <div class="status-indicator {lastLiveData.status}"></div>
+            <p>{lastLiveData.message}</p>
             <div class="progress-bar-container">
-              <div class="progress-bar" style="width: {getProgressPercent(liveData)}%;"></div>
+              <div class="progress-bar" style="width: {getProgressPercent(lastLiveData)}%;"></div>
             </div>
           </div>
-          {#if liveData.status === "complete"}
+          {#if lastLiveData.status === "complete"}
             <div class="summary">
               <p>
                 <strong>총 학습 시간:</strong>
-                {getTotalTimeSeconds(liveData.total_time)}
+                {getTotalTimeSeconds(lastLiveData.total_time)}
               </p>
               <p>
                 <strong>최종 학습 정확도:</strong>
-                {liveData.acc &&
-                liveData.acc.length > 0 &&
-                liveData.acc[liveData.acc.length - 1] !== null
-                  ? liveData.acc[liveData.acc.length - 1]?.toFixed(4)
+                {lastLiveData.acc &&
+                lastLiveData.acc.length > 0 &&
+                lastLiveData.acc[lastLiveData.acc.length - 1] !== null
+                  ? lastLiveData.acc[lastLiveData.acc.length - 1]?.toFixed(4)
                   : "N/A"}
               </p>
               <p>
                 <strong>최종 검증 정확도:</strong>
-                {liveData.val_acc &&
-                liveData.val_acc.length > 0 &&
-                liveData.val_acc[liveData.val_acc.length - 1] !== null
-                  ? liveData.val_acc[liveData.val_acc.length - 1]?.toFixed(4)
+                {lastLiveData.val_acc &&
+                lastLiveData.val_acc.length > 0 &&
+                lastLiveData.val_acc[lastLiveData.val_acc.length - 1] !== null
+                  ? lastLiveData.val_acc[lastLiveData.val_acc.length - 1]?.toFixed(4)
                   : "N/A"}
               </p>
             </div>
@@ -389,24 +450,26 @@
   }
   .charts-container {
     display: flex;
-    gap: 20px;
-    flex-wrap: wrap;
+    flex-direction: column;
+    gap: 24px;
     min-width: 0;
   }
   .chart-wrapper {
-    flex: 1 1 320px;
-    min-width: 220px;
-    min-height: 220px;
+    width: 100%;
+    min-width: 0;
+    min-height: 260px;
     max-width: 100%;
     position: relative;
     overflow-x: auto;
   }
   .table-container {
-    max-height: 250px;
+    max-height: 500px;
+    min-height: 200px;
     overflow-y: auto;
     border: 1px solid var(--border);
     border-radius: 8px;
     min-width: 0;
+    margin-top: 12px;
   }
   table {
     width: 100%;
@@ -446,11 +509,12 @@
     }
     .charts-container {
       flex-direction: column;
-      gap: 10px;
+      gap: 16px;
     }
     .chart-wrapper {
       min-height: 180px;
       min-width: 0;
+      width: 100%;
     }
     .table-container {
       max-height: 150px;
@@ -484,10 +548,12 @@
       gap: 6px;
     }
     .charts-container {
-      gap: 4px;
+      gap: 8px;
+      flex-direction: column;
     }
     .chart-wrapper {
       min-height: 120px;
+      width: 100%;
     }
     .table-container {
       max-height: 90px;

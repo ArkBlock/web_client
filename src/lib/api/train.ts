@@ -17,30 +17,49 @@ export function optimizeProjectSSE(
   onError: (message: string) => void
 ): EventSourcePolyfill {
   const url = "/api/v1/train/optimize";
+  const requestData = {
+    code_lang: "keras",
+    project: projectData
+  };
+
+  console.log("최적화 요청 URL:", url);
+  console.log("최적화 요청 데이터:", requestData);
+
   const eventSource = new EventSourcePolyfill(url, {
     headers: { "Content-Type": "application/json" },
-    payload: JSON.stringify({ ...projectData })
+    payload: JSON.stringify(requestData)
   });
   eventSource.onmessage = (event: MessageEvent) => {
     try {
+      console.log("최적화 SSE 응답:", event.data);
       const data = JSON.parse(event.data) as Record<string, unknown>;
+      console.log("파싱된 데이터:", data);
+
       if (data.id === "InitAck") {
+        console.log("최적화 초기화 완료");
         onInit();
-      } else if (data.id === "EndAck" && data.project) {
+      } else if (data.id === "End" && data.project) {
+        console.log("최적화 완료, 프로젝트:", data.project);
         eventSource.close();
         onEnd(data.project as OptimizeProject);
       } else if (data.id === "RuntimeErrorAck") {
+        console.log("최적화 런타임 오류:", data.message);
         eventSource.close();
         onError((data.message as string) || "최적화 중 서버 오류 발생");
+      } else {
+        console.log("알 수 없는 패킷:", data);
       }
-    } catch {
+    } catch (error) {
+      console.error("최적화 패킷 파싱 실패:", error);
       eventSource.close();
       onError("최적화 패킷 파싱 실패");
     }
   };
-  eventSource.onerror = () => {
+  eventSource.onerror = (error) => {
+    console.error("최적화 SSE 오류:", error);
     eventSource.close();
-    onError("최적화에 실패했습니다.");
+    const errorMessage = error instanceof Error ? error.message : "최적화에 실패했습니다.";
+    onError(errorMessage);
   };
   return eventSource;
 }
@@ -50,7 +69,10 @@ export async function checkProjectErrorsAPI(projectData: OptimizeProject): Promi
   const response = await fetch("/api/v1/train/error", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(projectData)
+    body: JSON.stringify({
+      code_lang: "keras",
+      project: projectData
+    })
   });
   if (!response.ok) throw new Error("프로젝트 에러 체크 실패");
   return await response.json();
@@ -61,13 +83,16 @@ export async function generateTrainCodeAPI(projectData: OptimizeProject): Promis
   const response = await fetch("/api/v1/train/code", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(projectData)
+    body: JSON.stringify({
+      code_lang: "keras",
+      project: projectData
+    })
   });
   if (!response.ok) throw new Error("코드 생성 실패");
   return await response.json();
 }
 
-// EventSourcePolyfill (POST 지원, 기존 코드 그대로 복사)
+// EventSourcePolyfill (POST 지원, 타임아웃 설정 추가)
 class EventSourcePolyfill {
   xhr: XMLHttpRequest;
   listeners: Record<string, unknown>;
@@ -80,6 +105,10 @@ class EventSourcePolyfill {
   ) {
     this.xhr = new XMLHttpRequest();
     this.xhr.open("POST", url);
+
+    // 타임아웃 설정 (30분 = 1800000ms)
+    this.xhr.timeout = 1800000;
+
     if (headers) {
       Object.entries(headers).forEach(([k, v]) => this.xhr.setRequestHeader(k, v as string));
     }
@@ -99,6 +128,15 @@ class EventSourcePolyfill {
         }
       }
     };
+
+    // 타임아웃 이벤트 핸들러 추가
+    this.xhr.ontimeout = () => {
+      console.error("SSE 연결 타임아웃 (30분 초과)");
+      if (this.onerror && !this._aborted) {
+        this.onerror(new Error("SSE 연결 타임아웃 (30분 초과)"));
+      }
+    };
+
     this.xhr.send(payload);
   }
   close() {

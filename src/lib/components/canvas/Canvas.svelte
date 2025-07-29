@@ -25,8 +25,8 @@
     RefreshCw,
     Copy,
     Download,
-    Cog,
-    AlertCircle
+    AlertCircle,
+    FileText
   } from "@lucide/svelte";
   import {
     convertToServerFormat,
@@ -34,7 +34,7 @@
     restoreConnectionsFromServer,
     getNextBlockId
   } from "$lib/utils/projectFormat.js";
-  import { Highlight, LineNumbers } from "svelte-highlight";
+  import { Highlight } from "svelte-highlight";
   import python from "svelte-highlight/languages/python";
   import CodeLineNumbers from "$lib/components/external/CodeLineNumbers.svelte";
   import { mode } from "mode-watcher";
@@ -45,6 +45,7 @@
   import githubDark from "svelte-highlight/styles/github-dark";
 
   import OptimizeModal from "../modals/OptimizeModal.svelte";
+  import LogListModal from "../modals/LogListModal.svelte";
   import { optimizeProjectSSE, checkProjectErrorsAPI, generateTrainCodeAPI } from "$lib/api/train";
 
   export let blocks = writable([]);
@@ -83,6 +84,7 @@
   let showResultModal = false;
   let liveTrainingData = null;
   let showHelpModal = false;
+  let showLogListModal = false;
   let errorMessages = [];
   let showConfirmClearModal = false;
   let isEpochModalOpen = false;
@@ -713,13 +715,23 @@
 
           if (
             [
+              "filters",
               "kernel_size",
               "strides",
               "pool_size",
               "cropping",
               //"padding", 절대 주석 빼지 말 것.
               "dims",
-              "target_shape"
+              "target_shape",
+              "units",
+              "seed",
+              "input_dim",
+              "output_dim",
+              "dilation_rate",
+              "groups",
+              "depth_multiplier",
+              "n",
+              "size"
             ].includes(key)
           ) {
             let parsedValue = [];
@@ -731,9 +743,12 @@
                 .filter((n) => !isNaN(n));
             }
             // 무조건 옵션에 포함 (비어있으면 원래 값 그대로)
-            if (parsedValue.length > 0)
-              optionsObject[key] = parsedValue.length === 1 ? parsedValue[0] : parsedValue;
-            else optionsObject[key] = value;
+            if (parsedValue.length > 0) {
+              const finalValue = parsedValue.length === 1 ? parsedValue[0] : parsedValue;
+              optionsObject[key] = finalValue;
+            } else {
+              optionsObject[key] = value;
+            }
           } else {
             optionsObject[key] = value;
           }
@@ -805,13 +820,32 @@
   let isTraining = false;
   // 학습 시작
   async function startTraining() {
+    console.log("[DEBUG] startTraining 진입");
     if (isTraining) return; // 중복 클릭 방지
+    // 먼저 학습 설정 모달을 띄움
+    isEpochModalOpen = true;
+  }
+
+  // 학습 설정 모달에서 저장 버튼을 눌렀을 때 호출되는 함수
+  async function handleEpochSaveAndStartTraining(event) {
+    console.log("[DEBUG] handleEpochSaveAndStartTraining 진입", event);
+    trainingEpochs = event.detail.epochs;
+    trainingBatchSize = event.detail.batchSize;
+    isEpochModalOpen = false;
+    // 설정 저장 후 실제 학습 시작
+    await startActualTraining();
+  }
+
+  // 실제 학습 시작 함수
+  async function startActualTraining() {
+    console.log("[DEBUG] startActualTraining 진입");
     isTraining = true;
     try {
       checkInputOutputCount();
       if (errorConfiguration?.type === "input_output_count") {
         isTraining = false;
         // 에러가 있으면 학습 진행하지 않음
+        console.log("[DEBUG] 입력/출력 개수 에러로 중단");
         return;
       }
       errorMessages = [];
@@ -822,12 +856,21 @@
       if (!fullProjectData) {
         showResultModal = false;
         isTraining = false;
+        console.log("[DEBUG] fullProjectData 생성 실패");
         return;
       }
 
       // 1.5. 서버에 요청 전에에 차원 등 오류를 미리 체크
-      const errors = await checkProjectErrors();
+      let errors;
+      try {
+        errors = await checkProjectErrors();
+      } catch (e) {
+        console.log("[DEBUG] checkProjectErrors 예외 발생", e);
+        isTraining = false;
+        return;
+      }
       if (errors && errors.length > 0) {
+        console.log("[DEBUG] 사전 오류 체크 실패", errors);
         errorMessages = errors.map((err) => {
           if (typeof err === "string") return err;
           if (typeof err === "object" && err !== null) {
@@ -897,22 +940,29 @@
         ) {
           // 이미 연결 중이면 재연결하지 않음
           isTraining = false;
+          console.log("[DEBUG] 이미 WebSocket 연결 중");
           return;
         }
+        console.log("[DEBUG] WebSocket 연결 시도");
         await connectWebSocket();
+        console.log("[DEBUG] WebSocket 연결 성공");
       } catch (error) {
-        console.log("WebSocket 연결 실패:", error);
+        console.log("[DEBUG] WebSocket 연결 실패:", error);
         isTraining = false;
       }
 
       if (socket && socket.readyState === WebSocket.OPEN) {
         try {
+          console.log("[DEBUG] WebSocket OPEN, Init 패킷 전송");
           const initPacket = { id: "Init", code_lang: "keras", project: trainingData };
           socket.send(JSON.stringify(initPacket));
+          console.log("[DEBUG] Init 패킷 전송 완료");
           apiResponse = "블록 데이터 전송됨 - 학습 시작 요청 전송";
         } catch (error) {
-          console.log("블록 데이터 전송 실패:", error);
+          console.log("[DEBUG] 블록 데이터 전송 실패:", error);
         }
+      } else {
+        console.log("[DEBUG] WebSocket이 OPEN 상태가 아님", socket?.readyState);
       }
     } finally {
       // 학습이 끝나면(모달 닫힘 등) isTraining을 false로 돌려야 함
@@ -1005,7 +1055,7 @@
         liveTrainingData = {
           ...liveTrainingData,
           status: "training",
-          message: "학습이 시작되었습니다."
+          message: "학습 연결이 시작되었습니다."
         };
         showResultModal = true;
         break;
@@ -1025,9 +1075,45 @@
           ...cleanedData
         };
         apiResponse = isComplete ? "🎉 학습 완료!" : `📊 에포크 ${cleanedData.epochs.length} 완료.`;
+
+        console.log(" 학습 진행 중 - isComplete:", isComplete);
+        console.log(" socket?.readyState:", socket?.readyState);
+        console.log(" 조건 확인:", isComplete && socket?.readyState === WebSocket.OPEN);
+
         if (isComplete && socket?.readyState === WebSocket.OPEN) {
+          console.log(" 학습 완료 조건 통과!");
           socket.close(1000, "Training completed");
           isTraining = false;
+          // 학습 완료 시 로그 저장
+          console.log(" 학습 완료 - 저장할 데이터:", liveTrainingData);
+
+          // 모델 구조 정보 추가 (연결 순서대로)
+          const sortedBlocks = getBlocksInOrder();
+          console.log(" sortedBlocks:", sortedBlocks);
+
+          const trainingDataWithModel = {
+            ...liveTrainingData,
+            model_summary: {
+              layers: sortedBlocks.map((block) => ({
+                name: block.title || block.type,
+                type: block.apiData?.type || block.type,
+                config: block.apiData?.options || {}
+              })),
+              total_params: sortedBlocks.length
+            }
+          };
+
+          console.log(" 모델 구조 정보:", trainingDataWithModel.model_summary);
+          console.log(" saveTrainingLog 호출 직전");
+          saveTrainingLog(trainingDataWithModel);
+          console.log(" saveTrainingLog 호출 완료");
+        } else {
+          console.log(
+            " 학습 완료 조건 실패 - isComplete:",
+            isComplete,
+            "socket.readyState:",
+            socket?.readyState
+          );
         }
         break;
       }
@@ -1047,6 +1133,24 @@
         showResultModal = false;
         isTraining = false;
         if (socket?.readyState === WebSocket.OPEN) socket.close(1000, "Runtime error");
+        // 런타임 오류 발생 시에도 로그 저장
+        if (liveTrainingData) {
+          const sortedBlocks = getBlocksInOrder();
+
+          const trainingDataWithModel = {
+            ...liveTrainingData,
+            isComplete: false,
+            model_summary: {
+              layers: sortedBlocks.map((block) => ({
+                name: block.title || block.type,
+                type: block.apiData?.type || block.type,
+                config: block.apiData?.options || {}
+              })),
+              total_params: sortedBlocks.length
+            }
+          };
+          saveTrainingLog(trainingDataWithModel);
+        }
         break;
       case "BlockErrorAck": {
         if (data.errors && Array.isArray(data.errors)) {
@@ -1096,6 +1200,24 @@
         showResultModal = false;
         isTraining = false;
         if (socket?.readyState === WebSocket.OPEN) socket.close(4000, "Block error");
+        // 블록 오류 발생 시에도 로그 저장
+        if (liveTrainingData) {
+          const sortedBlocks = getBlocksInOrder();
+
+          const trainingDataWithModel = {
+            ...liveTrainingData,
+            isComplete: false,
+            model_summary: {
+              layers: sortedBlocks.map((block) => ({
+                name: block.title || block.type,
+                type: block.apiData?.type || block.type,
+                config: block.apiData?.options || {}
+              })),
+              total_params: sortedBlocks.length
+            }
+          };
+          saveTrainingLog(trainingDataWithModel);
+        }
         break;
       }
       default:
@@ -1115,6 +1237,149 @@
       (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)
     ) {
       socket.close(1000, "User closed modal");
+    }
+
+    // ResultModal이 닫히면 LogListModal을 다시 열기
+    if (showLogListModal) {
+      showLogListModal = true;
+    }
+  }
+
+  function handleLogListClose() {
+    showLogListModal = false;
+  }
+
+  function handleLogSelect(event) {
+    const { log } = event.detail;
+    console.log("로그 선택됨:", log);
+
+    showLogListModal = false;
+
+    // 저장된 데이터를 ResultModal에서 사용할 수 있는 형태로 변환
+    const resultData = {
+      ...log.data,
+      status: log.status === "completed" ? "complete" : "error",
+      message:
+        log.status === "completed"
+          ? "학습이 성공적으로 완료되었습니다."
+          : "학습 중 오류가 발생했습니다.",
+      isComplete: log.status === "completed",
+      total_time: log.totalTime,
+      epochs: log.data.epochs || log.epochs || [],
+      total_epochs: log.data.total_epochs || log.totalEpochs || 0,
+      // 그래프 데이터가 확실히 포함되도록 보장
+      loss: log.data.loss || [],
+      acc: log.data.acc || [],
+      val_loss: log.data.val_loss || [],
+      val_acc: log.data.val_acc || [],
+      epoch_time: log.data.epoch_time || []
+    };
+
+    console.log("ResultModal용 데이터:", resultData);
+
+    liveTrainingData = resultData;
+    showResultModal = true;
+  }
+
+  // 블록들을 연결 순서대로 정렬하는 함수
+  function getBlocksInOrder() {
+    const allBlocks = get(blocks);
+    const allConnections = get(connections);
+
+    if (allBlocks.length === 0) return [];
+
+    // 시작 블록 찾기 (입력이 없는 블록)
+    const startBlocks = allBlocks.filter((block) => {
+      return !allConnections.some((conn) => conn.to === block.id);
+    });
+
+    if (startBlocks.length === 0) {
+      // 시작 블록이 없으면 첫 번째 블록을 시작으로
+      return allBlocks;
+    }
+
+    const orderedBlocks = [];
+    const visited = new Set();
+
+    // 각 시작 블록에서부터 순회
+    for (const startBlock of startBlocks) {
+      let currentBlock = startBlock;
+
+      while (currentBlock && !visited.has(currentBlock.id)) {
+        visited.add(currentBlock.id);
+        orderedBlocks.push(currentBlock);
+
+        // 다음 블록 찾기
+        const nextConnection = allConnections.find((conn) => conn.from === currentBlock.id);
+        if (nextConnection) {
+          currentBlock = allBlocks.find((block) => block.id === nextConnection.to);
+        } else {
+          currentBlock = null;
+        }
+      }
+    }
+
+    // 방문하지 않은 블록들 추가
+    allBlocks.forEach((block) => {
+      if (!visited.has(block.id)) {
+        orderedBlocks.push(block);
+      }
+    });
+
+    return orderedBlocks;
+  }
+
+  // 학습 완료 시 로그 저장
+  function saveTrainingLog(data) {
+    if (!authUser?.email) return;
+
+    try {
+      // total_time을 초 단위로 변환 (밀리초인 경우)
+      let totalTimeSeconds = data.total_time;
+      if (totalTimeSeconds && totalTimeSeconds > 1000) {
+        totalTimeSeconds = totalTimeSeconds / 1000;
+      }
+
+      const logEntry = {
+        id: `log_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        timestamp: new Date().toISOString(),
+        projectName: currentProjectName || "무제 프로젝트",
+        status: data.isComplete ? "completed" : "failed",
+        totalTime: totalTimeSeconds,
+        epochs: data.epochs || [],
+        totalEpochs: data.total_epochs || 0,
+        data: {
+          ...data,
+          epochs: data.epochs || [],
+          loss: data.loss || [],
+          acc: data.acc || [],
+          val_loss: data.val_loss || [],
+          val_acc: data.val_acc || [],
+          epoch_time: data.epoch_time || [],
+          total_time: totalTimeSeconds,
+          isComplete: data.isComplete,
+          status: data.status,
+          message: data.message,
+          model_summary: data.model_summary || null
+        }
+      };
+
+      // 프로젝트 ID가 없으면 고정된 임시 ID 사용
+      const projectId = currentProjectId || "temp_project";
+      const key = `training_logs_${authUser.email}_${projectId}`;
+
+      const existingLogs = localStorage.getItem(key);
+      let logs = existingLogs ? JSON.parse(existingLogs) : [];
+
+      // 최대 50개까지만 저장
+      logs.unshift(logEntry);
+      if (logs.length > 50) {
+        logs = logs.slice(0, 50);
+      }
+
+      localStorage.setItem(key, JSON.stringify(logs));
+    } catch (error) {
+      console.error("로그 저장 실패:", error);
     }
   }
 
@@ -1288,6 +1553,22 @@
 
       if (result.code) {
         generatedCode = result.code;
+
+        // --- 블록별 라인 매핑 생성 ---
+        // block_id 주석이 # block_id:123 형태로 각 블록 코드 앞에 삽입되어 있다고 가정
+        const blockLineMap = {};
+        const codeLines = generatedCode.split("\n");
+        let currentBlockId = null;
+        for (let i = 0; i < codeLines.length; i++) {
+          const match = codeLines[i].match(/#\s*block_id:(\d+)/);
+          if (match) {
+            currentBlockId = parseInt(match[1], 10);
+            blockLineMap[currentBlockId] = { start: i + 1, end: i + 1 };
+          } else if (currentBlockId) {
+            blockLineMap[currentBlockId].end = i + 1;
+          }
+        }
+        // ---
 
         // 코드 생성 후 에러 체크하여 에러 라인 표시
         const errors = await checkProjectErrors();
@@ -1803,16 +2084,6 @@
     await generateCodeFromAPI();
   }
 
-  function openEpochModal() {
-    isEpochModalOpen = true;
-  }
-
-  function handleEpochSave(event) {
-    trainingEpochs = event.detail.epochs;
-    trainingBatchSize = event.detail.batchSize;
-    isEpochModalOpen = false;
-  }
-
   function openSaveModal() {
     showSaveModal = true;
   }
@@ -2296,14 +2567,37 @@
     );
     if (projectData.metadata) delete projectData.metadata;
 
-    optimizeEventSource = optimizeProjectSSE(
-      projectData,
-      () => {}, // onInit: 대기
-      (optimizedProject) => {
-        if (!showOptimizeModal || !optimizeEventSource) return;
+    // WebSocket 연결
+    if (optimizeSocket && optimizeSocket.readyState === WebSocket.OPEN) {
+      optimizeSocket.close(1000, "새로운 최적화 요청");
+    }
+    optimizeSocket = new WebSocket("/api/v1/ws/optimize");
+
+    optimizeSocket.onopen = () => {
+      // Init 패킷 전송
+      const initPacket = {
+        id: "Init",
+        code_lang: "keras",
+        project: projectData
+      };
+      optimizeSocket.send(JSON.stringify(initPacket));
+    };
+
+    optimizeSocket.onmessage = (event) => {
+      let data;
+      try {
+        data = JSON.parse(event.data);
+      } catch (e) {
+        showToastMessage("최적화 패킷 파싱 오류", "error");
+        return;
+      }
+      if (data.id === "InitAck") {
+        // 최적화 시작됨 (로딩 유지)
+      } else if (data.id === "EndAck" && data.project) {
+        // 최적화 완료: 기존 프로젝트 덮어쓰기
         let oldBlocks;
         blocks.subscribe((v) => (oldBlocks = v))();
-        const optimizedBlocks = restoreBlocksFromServer(optimizedProject);
+        const optimizedBlocks = restoreBlocksFromServer(data.project);
         const mergedBlocks = oldBlocks.map((oldBlock) => {
           const optBlock = optimizedBlocks.find((b) => b.id === oldBlock.id);
           if (optBlock) {
@@ -2315,43 +2609,53 @@
           }
           return oldBlock;
         });
-        const newConnections = restoreConnectionsFromServer(optimizedProject);
+        const newConnections = restoreConnectionsFromServer(data.project);
         blocks.set(mergedBlocks);
         connections.set(newConnections);
         showToastMessage("레이어 최적화가 완료되었습니다.", "success");
         saveCanvasState("optimize");
         showOptimizeModal = false;
-        optimizeEventSource = null;
-      },
-      (errorMessage) => {
-        if (!showOptimizeModal || !optimizeEventSource) return;
+        if (optimizeSocket) optimizeSocket.close();
+        optimizeSocket = null;
+      } else if (data.id === "RuntimeErrorAck") {
         showOptimizeModal = false;
         showToastMessage(
           "최적화 중 오류가 발생했습니다. 상세 내용은 아래 오류창을 확인하세요.",
           "error"
         );
         showRuntimeErrorModal = true;
-        runtimeErrorMessage = errorMessage;
-        optimizeEventSource = null;
+        runtimeErrorMessage = data.message || "최적화 중 서버 오류 발생";
+        if (optimizeSocket) optimizeSocket.close();
+        optimizeSocket = null;
       }
-    );
+    };
+
+    optimizeSocket.onerror = (err) => {
+      showOptimizeModal = false;
+      showToastMessage("최적화 중 네트워크 오류가 발생했습니다.", "error");
+      showRuntimeErrorModal = true;
+      runtimeErrorMessage = "최적화 중 네트워크 오류가 발생했습니다.";
+      if (optimizeSocket) optimizeSocket.close();
+      optimizeSocket = null;
+    };
+
+    optimizeSocket.onclose = () => {
+      optimizeSocket = null;
+    };
   }
 
-  //최적화 중간에 X버튼을 눌러서 모달 닫아버리면 최적화 끊어버림
   function handleCancelOptimize() {
     showOptimizeModal = false;
-    if (optimizeEventSource) {
-      if (typeof optimizeEventSource.cancel === "function") {
-        optimizeEventSource.cancel();
-      } else if (typeof optimizeEventSource.close === "function") {
-        optimizeEventSource.close();
-      }
-      optimizeEventSource = null;
+    if (optimizeSocket) {
+      optimizeSocket.close();
+      optimizeSocket = null;
     }
   }
 
   let showOptimizeModal = false;
-  let optimizeEventSource = null;
+  // ... existing code ...
+
+  let optimizeSocket = null;
 </script>
 
 <svelte:head>
@@ -2380,7 +2684,7 @@
     <EpochControlModal
       epochs={trainingEpochs}
       batchSize={trainingBatchSize}
-      on:save={handleEpochSave}
+      on:save={handleEpochSaveAndStartTraining}
       on:close={() => (isEpochModalOpen = false)}
     />
   {/if}
@@ -2422,6 +2726,17 @@
       clearErrorHighlights();
     }}
   />
+
+  <!-- 로그 목록 모달 -->
+  {#if showLogListModal}
+    <LogListModal
+      open={true}
+      userId={authUser?.email || ""}
+      projectId={currentProjectId}
+      on:close={handleLogListClose}
+      on:selectLog={handleLogSelect}
+    />
+  {/if}
 
   <!-- splitter-container를 {:else} 블록 안으로 이동 -->
   <div class="flex size-full flex-row">
@@ -2519,9 +2834,12 @@
             <CodeXml size={30} />
           {/if}
         </button>
-        <button class="toolbar-button" on:click={openEpochModal} title="학습 설정">
-          <Cog size={30} />
-        </button>
+
+        {#if authUser}
+          <button class="toolbar-button" on:click={() => (showLogListModal = true)} title="로그">
+            <FileText size={30} />
+          </button>
+        {/if}
       </div>
 
       <!-- 오른쪽 툴바 (배율만 있음)-->
@@ -2571,7 +2889,7 @@
             {#if showErrorblocks}
               <div class="error-tooltip-inline">
                 <div class="tooltip-content">
-                  <h4 class="mb-2 font-bold">차원 에러 발생</h4>
+                  <h4 class="mb-2 font-bold">에러 발생</h4>
                   <p>다음 블록들에서 차원 불일치 오류가 발생했습니다:</p>
                   <ul class="mb-2">
                     {#each errorBlockInfoList as info}
@@ -3178,7 +3496,6 @@
     width: 300px;
     transform: translate(-50%);
     z-index: 10;
-    /* TailwindCSS로 시각적 스타일 대체 */
   }
 
   /* 추가: 레이어 최적화 버튼 스타일 */

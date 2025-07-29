@@ -147,7 +147,7 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "dense",
       options: [
-        { key: "units", label: "Units", type: "number", value: 10 },
+        { key: "units", label: "Units", type: "text", value: 10, filter: "onlyNumbers" },
         {
           key: "activation",
           label: "Activation",
@@ -172,8 +172,20 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "einsum_dense",
       options: [
-        { key: "equation", label: "Equation", type: "text", value: "ij,jk->ik" },
-        { key: "output_shape", label: "Output Shape", type: "text", value: "none" },
+        {
+          key: "equation",
+          label: "Equation",
+          type: "text",
+          value: "ij,jk->ik",
+          filter: "englishAndSymbols"
+        },
+        {
+          key: "output_shape",
+          label: "Output Shape",
+          type: "text",
+          value: "none",
+          filter: "onlyEnglish"
+        },
         {
           key: "activation",
           label: "Activation",
@@ -221,8 +233,8 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "embedding",
       options: [
-        { key: "input_dim", label: "Input Dim", type: "number", value: 1000 },
-        { key: "output_dim", label: "Output Dim", type: "number", value: 64 }
+        { key: "input_dim", label: "Input Dim", type: "text", value: 1000, filter: "onlyNumbers" },
+        { key: "output_dim", label: "Output Dim", type: "text", value: 64, filter: "onlyNumbers" }
       ]
     },
     details: {
@@ -239,7 +251,15 @@ const _availableBlocks = [
     type: "masking",
     apiDataTemplate: {
       type: "masking",
-      options: [{ key: "mask_value", label: "Mask Value", type: "number", value: 0.0 }]
+      options: [
+        {
+          key: "mask_value",
+          label: "Mask Value",
+          type: "text",
+          value: 0.0,
+          filter: "numbersAndDot"
+        }
+      ]
     },
     details: {
       description: "시퀀스 데이터에서 특정 값을 계산에서 제외하도록 마스킹합니다.",
@@ -265,9 +285,9 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "conv_1d",
       options: [
-        { key: "filters", label: "Filters", type: "number", value: 32 },
-        { key: "kernel_size", label: "Kernel Size", type: "number", value: 3 },
-        { key: "strides", label: "Strides", type: "number", value: 1 },
+        { key: "filters", label: "Filters", type: "text", value: 32, filter: "onlyNumbers" },
+        { key: "kernel_size", label: "Kernel Size", type: "text", value: 3, filter: "onlyNumbers" },
+        { key: "strides", label: "Strides", type: "text", value: 1, filter: "onlyNumbers" },
         {
           key: "padding",
           label: "Padding",
@@ -285,14 +305,16 @@ const _availableBlocks = [
         {
           key: "dilation_rate",
           label: "Dilation Rate",
-          type: "number",
-          value: 1
+          type: "text",
+          value: 1,
+          filter: "onlyNumbers"
         },
         {
           key: "groups",
           label: "Groups",
-          type: "number",
-          value: 1
+          type: "text",
+          value: 1,
+          filter: "onlyNumbers"
         },
         {
           key: "activation",
@@ -318,13 +340,20 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "conv_2d",
       options: [
-        { key: "filters", label: "Filters", type: "number", value: 32 },
-        { key: "kernel_size", label: "Kernel Size", type: "text", value: "3,3" },
+        { key: "filters", label: "Filters", type: "text", value: 32, filter: "onlyNumbers" },
+        {
+          key: "kernel_size",
+          label: "Kernel Size",
+          type: "text",
+          value: "3,3",
+          filter: "numbersAndComma"
+        },
         {
           key: "strides",
           label: "Strides",
           type: "text",
-          value: "1,1"
+          value: "1,1",
+          filter: "numbersAndComma"
         },
         {
           key: "padding",
@@ -344,13 +373,15 @@ const _availableBlocks = [
           key: "dilation_rate",
           label: "Dilation Rate",
           type: "number[]",
-          value: [1, 1]
+          value: [1, 1],
+          filter: "numbersAndComma"
         },
         {
           key: "groups",
           label: "Groups",
-          type: "number",
-          value: 1
+          type: "text",
+          value: 1,
+          filter: "onlyNumbers"
         },
         {
           key: "activation",
@@ -376,13 +407,20 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "conv_3d",
       options: [
-        { key: "filters", label: "Filters", type: "number", value: 32 },
-        { key: "kernel_size", label: "Kernel Size", type: "text", value: "3,3,3" },
+        { key: "filters", label: "Filters", type: "text", value: 32, filter: "onlyNumbers" },
+        {
+          key: "kernel_size",
+          label: "Kernel Size",
+          type: "text",
+          value: "3,3,3",
+          filter: "numbersAndComma"
+        },
         {
           key: "strides",
           label: "Strides",
           type: "text",
-          value: "1,1,1"
+          value: "1,1,1",
+          filter: "numbersAndComma"
         },
         {
           key: "padding",
@@ -402,13 +440,15 @@ const _availableBlocks = [
           key: "dilation_rate",
           label: "Dilation Rate",
           type: "number[]",
-          value: [1, 1, 1]
+          value: [1, 1, 1],
+          filter: "numbersAndComma"
         },
         {
           key: "groups",
           label: "Groups",
-          type: "number",
-          value: 1
+          type: "text",
+          value: 1,
+          filter: "onlyNumbers"
         },
         {
           key: "activation",
@@ -434,13 +474,14 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "separable_conv_1d",
       options: [
-        { key: "filters", label: "Filters", type: "number", value: 32 },
-        { key: "kernel_size", label: "Kernel Size", type: "number", value: 3 },
+        { key: "filters", label: "Filters", type: "text", value: 32, filter: "onlyNumbers" },
+        { key: "kernel_size", label: "Kernel Size", type: "text", value: 3, filter: "onlyNumbers" },
         {
           key: "strides",
           label: "Strides",
           type: "text",
-          value: "1,1"
+          value: "1,1",
+          filter: "numbersAndComma"
         },
         {
           key: "padding",
@@ -459,10 +500,17 @@ const _availableBlocks = [
         {
           key: "dilation_rate",
           label: "Dilation Rate",
-          type: "number",
-          value: 1
+          type: "text",
+          value: 1,
+          filter: "onlyNumbers"
         },
-        { key: "depth_multiplier", label: "Depth Multiplier", type: "number", value: 1 },
+        {
+          key: "depth_multiplier",
+          label: "Depth Multiplier",
+          type: "text",
+          value: 1,
+          filter: "onlyNumbers"
+        },
         {
           key: "activation",
           label: "Activation",
@@ -487,13 +535,20 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "separable_conv_2d",
       options: [
-        { key: "filters", label: "Filters", type: "number", value: 32 },
-        { key: "kernel_size", label: "Kernel Size", type: "text", value: "3,3" },
+        { key: "filters", label: "Filters", type: "text", value: 32, filter: "onlyNumbers" },
+        {
+          key: "kernel_size",
+          label: "Kernel Size",
+          type: "text",
+          value: "3,3",
+          filter: "numbersAndComma"
+        },
         {
           key: "strides",
           label: "Strides",
           type: "text",
-          value: "1,1"
+          value: "1,1",
+          filter: "numbersAndComma"
         },
         {
           key: "padding",
@@ -513,9 +568,16 @@ const _availableBlocks = [
           key: "dilation_rate",
           label: "Dilation Rate",
           type: "number[]",
-          value: [1, 1]
+          value: [1, 1],
+          filter: "numbersAndComma"
         },
-        { key: "depth_multiplier", label: "Depth Multiplier", type: "number", value: 1 },
+        {
+          key: "depth_multiplier",
+          label: "Depth Multiplier",
+          type: "text",
+          value: 1,
+          filter: "onlyNumbers"
+        },
         {
           key: "activation",
           label: "Activation",
@@ -540,8 +602,14 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "depthwise_conv_1d",
       options: [
-        { key: "kernel_size", label: "Kernel Size", type: "text", value: "3" },
-        { key: "strides", label: "Strides", type: "text", value: "1,1" },
+        {
+          key: "kernel_size",
+          label: "Kernel Size",
+          type: "text",
+          value: "3",
+          filter: "onlyNumbers"
+        },
+        { key: "strides", label: "Strides", type: "text", value: "1,1", filter: "numbersAndComma" },
         {
           key: "padding",
           label: "Padding",
@@ -549,7 +617,13 @@ const _availableBlocks = [
           value: "valid",
           choices: paddingChoices
         },
-        { key: "depth_multiplier", label: "Depth Multiplier", type: "number", value: 1 },
+        {
+          key: "depth_multiplier",
+          label: "Depth Multiplier",
+          type: "text",
+          value: 1,
+          filter: "onlyNumbers"
+        },
         {
           key: "data_format",
           label: "Data Format",
@@ -560,8 +634,9 @@ const _availableBlocks = [
         {
           key: "dilation_rate",
           label: "Dilation Rate",
-          type: "number",
-          value: 1
+          type: "text",
+          value: 1,
+          filter: "onlyNumbers"
         },
         {
           key: "activation",
@@ -587,8 +662,14 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "depthwise_conv_2d",
       options: [
-        { key: "kernel_size", label: "Kernel Size", type: "text", value: "3,3" },
-        { key: "strides", label: "Strides", type: "text", value: "1,1" },
+        {
+          key: "kernel_size",
+          label: "Kernel Size",
+          type: "text",
+          value: "3,3",
+          filter: "numbersAndComma"
+        },
+        { key: "strides", label: "Strides", type: "text", value: "1,1", filter: "numbersAndComma" },
         {
           key: "padding",
           label: "Padding",
@@ -596,7 +677,13 @@ const _availableBlocks = [
           value: "valid",
           choices: paddingChoices
         },
-        { key: "depth_multiplier", label: "Depth Multiplier", type: "number", value: 1 },
+        {
+          key: "depth_multiplier",
+          label: "Depth Multiplier",
+          type: "text",
+          value: 1,
+          filter: "onlyNumbers"
+        },
         {
           key: "data_format",
           label: "Data Format",
@@ -608,7 +695,8 @@ const _availableBlocks = [
           key: "dilation_rate",
           label: "Dilation Rate",
           type: "number[]",
-          value: [1, 1]
+          value: [1, 1],
+          filter: "numbersAndComma"
         },
         {
           key: "activation",
@@ -634,13 +722,14 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "conv_1d_transpose",
       options: [
-        { key: "filters", label: "Filters", type: "number", value: 32 },
-        { key: "kernel_size", label: "Kernel Size", type: "number", value: 3 },
+        { key: "filters", label: "Filters", type: "text", value: 32, filter: "onlyNumbers" },
+        { key: "kernel_size", label: "Kernel Size", type: "text", value: 3, filter: "onlyNumbers" },
         {
           key: "strides",
           label: "Strides",
           type: "text",
-          value: "1"
+          value: "1",
+          filter: "onlyNumbers"
         },
         {
           key: "padding",
@@ -659,8 +748,9 @@ const _availableBlocks = [
         {
           key: "dilation_rate",
           label: "Dilation Rate",
-          type: "number",
-          value: 1
+          type: "text",
+          value: 1,
+          filter: "onlyNumbers"
         },
         {
           key: "activation",
@@ -686,13 +776,20 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "conv_2d_transpose",
       options: [
-        { key: "filters", label: "Filters", type: "number", value: 32 },
-        { key: "kernel_size", label: "Kernel Size", type: "text", value: "3,3" },
+        { key: "filters", label: "Filters", type: "text", value: 32, filter: "onlyNumbers" },
+        {
+          key: "kernel_size",
+          label: "Kernel Size",
+          type: "text",
+          value: "3,3",
+          filter: "numbersAndComma"
+        },
         {
           key: "strides",
           label: "Strides",
           type: "text",
-          value: "1,1"
+          value: "1,1",
+          filter: "numbersAndComma"
         },
         {
           key: "padding",
@@ -712,7 +809,8 @@ const _availableBlocks = [
           key: "dilation_rate",
           label: "Dilation Rate",
           type: "number[]",
-          value: [1, 1]
+          value: [1, 1],
+          filter: "numbersAndComma"
         },
         {
           key: "activation",
@@ -738,13 +836,20 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "conv_3d_transpose",
       options: [
-        { key: "filters", label: "Filters", type: "number", value: 32 },
-        { key: "kernel_size", label: "Kernel Size", type: "text", value: "3,3,3" },
+        { key: "filters", label: "Filters", type: "text", value: 32, filter: "onlyNumbers" },
+        {
+          key: "kernel_size",
+          label: "Kernel Size",
+          type: "text",
+          value: "3,3,3",
+          filter: "numbersAndComma"
+        },
         {
           key: "strides",
           label: "Strides",
           type: "text",
-          value: "1,1,1"
+          value: "1,1,1",
+          filter: "numbersAndComma"
         },
         {
           key: "padding",
@@ -764,7 +869,8 @@ const _availableBlocks = [
           key: "dilation_rate",
           label: "Dilation Rate",
           type: "number[]",
-          value: [1, 1, 1]
+          value: [1, 1, 1],
+          filter: "numbersAndComma"
         },
         {
           key: "activation",
@@ -792,8 +898,8 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "max_pooling_1d",
       options: [
-        { key: "pool_size", label: "Pool Size", type: "number", value: 2 },
-        { key: "strides", label: "Strides", type: "text", value: "2" },
+        { key: "pool_size", label: "Pool Size", type: "text", value: 2, filter: "onlyNumbers" },
+        { key: "strides", label: "Strides", type: "text", value: "2", filter: "noneNumbersComma" },
         {
           key: "padding",
           label: "Padding",
@@ -830,8 +936,14 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "max_pooling_2d",
       options: [
-        { key: "pool_size", label: "Pool Size", type: "text", value: "2,2" },
-        { key: "strides", label: "Strides", type: "text", value: "2,2" },
+        {
+          key: "pool_size",
+          label: "Pool Size",
+          type: "text",
+          value: "2,2",
+          filter: "numbersAndComma"
+        },
+        { key: "strides", label: "Strides", type: "text", value: "2,2", filter: "numbersAndComma" },
         {
           key: "padding",
           label: "Padding",
@@ -868,8 +980,14 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "max_pooling_3d",
       options: [
-        { key: "pool_size", label: "Pool Size", type: "text", value: "2,2,2" },
-        { key: "strides", label: "Strides", type: "text", value: "2" },
+        {
+          key: "pool_size",
+          label: "Pool Size",
+          type: "text",
+          value: "2,2,2",
+          filter: "numbersAndComma"
+        },
+        { key: "strides", label: "Strides", type: "text", value: "2", filter: "numbersAndComma" },
         {
           key: "padding",
           label: "Padding",
@@ -906,8 +1024,8 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "average_pooling_1d",
       options: [
-        { key: "pool_size", label: "Pool Size", type: "text", value: "2" },
-        { key: "strides", label: "Strides", type: "text", value: "2" },
+        { key: "pool_size", label: "Pool Size", type: "text", value: "2", filter: "onlyNumbers" },
+        { key: "strides", label: "Strides", type: "text", value: "2", filter: "noneNumbersComma" },
         {
           key: "padding",
           label: "Padding",
@@ -944,8 +1062,20 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "average_pooling_2d",
       options: [
-        { key: "pool_size", label: "Pool Size", type: "text", value: "2,2" },
-        { key: "strides", label: "Strides", type: "text", value: "2,2" },
+        {
+          key: "pool_size",
+          label: "Pool Size",
+          type: "text",
+          value: "2,2",
+          filter: "numbersAndComma"
+        },
+        {
+          key: "strides",
+          label: "Strides",
+          type: "text",
+          value: "2,2",
+          filter: "noneNumbersComma"
+        },
         {
           key: "padding",
           label: "Padding",
@@ -982,8 +1112,20 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "average_pooling_3d",
       options: [
-        { key: "pool_size", label: "Pool Size", type: "text", value: "2,2,2" },
-        { key: "strides", label: "Strides", type: "text", value: "2,2,2" },
+        {
+          key: "pool_size",
+          label: "Pool Size",
+          type: "text",
+          value: "2,2,2",
+          filter: "numbersAndComma"
+        },
+        {
+          key: "strides",
+          label: "Strides",
+          type: "text",
+          value: "2,2,2",
+          filter: "noneNumbersComma"
+        },
         {
           key: "padding",
           label: "Padding",
@@ -1227,9 +1369,8 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "dropout",
       options: [
-        { key: "rate", label: "Rate", type: "number", value: 0.5 },
-        { key: "seed", label: "Seed", type: "number", value: 0 }
-        //{ key: "noise_shape", label: "Noise Shape", type: "number[]", value: [1, 1, 1] }
+        { key: "rate", label: "Rate", type: "text", value: 0.5, filter: "numbersAndDot" },
+        { key: "seed", label: "Seed", type: "text", value: 0, filter: "onlyNumbers" }
       ]
     },
     details: {
@@ -1238,7 +1379,6 @@ const _availableBlocks = [
       parameters: [
         { name: "rate", explanation: "비활성화할 뉴런의 비율 (0과 1 사이)." },
         { name: "seed", explanation: "재현성을 위한 난수 시드값." }
-        //{ name: "noise_shape", explanation: "노이즈 형태. (예: [1, 1, 1])" }
       ]
     }
   },
@@ -1259,7 +1399,15 @@ const _availableBlocks = [
     type: "reshape",
     apiDataTemplate: {
       type: "reshape",
-      options: [{ key: "target_shape", label: "Target Shape", type: "text", value: "28,28" }]
+      options: [
+        {
+          key: "target_shape",
+          label: "Target Shape",
+          type: "text",
+          value: "28,28",
+          filter: "numbersAndComma"
+        }
+      ]
     },
     details: {
       description: "입력 텐서의 형태를 지정된 형태로 바꿉니다.",
@@ -1272,7 +1420,9 @@ const _availableBlocks = [
     type: "permute",
     apiDataTemplate: {
       type: "permute",
-      options: [{ key: "dims", label: "Dims", type: "text", value: "2,1" }]
+      options: [
+        { key: "dims", label: "Dims", type: "text", value: "2,1", filter: "numbersAndComma" }
+      ]
     },
     details: {
       description: "주어진 패턴에 따라 입력 텐서의 차원을 재배열합니다.",
@@ -1285,7 +1435,7 @@ const _availableBlocks = [
     type: "repeat_vector",
     apiDataTemplate: {
       type: "repeat_vector",
-      options: [{ key: "n", label: "n", type: "number", value: 2 }]
+      options: [{ key: "n", label: "n", type: "text", value: 2, filter: "onlyNumbers" }]
     },
     details: {
       description: "입력을 n번 반복합니다.",
@@ -1298,7 +1448,15 @@ const _availableBlocks = [
     type: "cropping_1d",
     apiDataTemplate: {
       type: "cropping_1d",
-      options: [{ key: "cropping", label: "Cropping", type: "text", value: "1,1" }]
+      options: [
+        {
+          key: "cropping",
+          label: "Cropping",
+          type: "text",
+          value: "1,1",
+          filter: "numbersAndComma"
+        }
+      ]
     },
     details: {
       description: "1D 입력(시퀀스)의 가장자리를 잘라냅니다.",
@@ -1312,7 +1470,13 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "cropping_2d",
       options: [
-        { key: "cropping", label: "Cropping", type: "text", value: "1,1" },
+        {
+          key: "cropping",
+          label: "Cropping",
+          type: "text",
+          value: "1,1",
+          filter: "numbersAndComma"
+        },
         {
           key: "data_format",
           label: "Data Format",
@@ -1340,7 +1504,13 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "cropping_3d",
       options: [
-        { key: "cropping", label: "Cropping", type: "text", value: "1,1,1" },
+        {
+          key: "cropping",
+          label: "Cropping",
+          type: "text",
+          value: "1,1,1",
+          filter: "numbersAndComma"
+        },
         {
           key: "data_format",
           label: "Data Format",
@@ -1370,7 +1540,7 @@ const _availableBlocks = [
     type: "up_sampling_1d",
     apiDataTemplate: {
       type: "up_sampling_1d",
-      options: [{ key: "size", label: "Size", type: "text", value: 2 }]
+      options: [{ key: "size", label: "Size", type: "text", value: 2, filter: "onlyNumbers" }]
     },
     details: {
       description: "1D 입력의 시퀀스를 반복하여 업샘플링합니다.",
@@ -1384,7 +1554,7 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "up_sampling_2d",
       options: [
-        { key: "size", label: "Size", type: "text", value: [2, 2] },
+        { key: "size", label: "Size", type: "text", value: [2, 2], filter: "onlyNumbers" },
         {
           key: "data_format",
           label: "Data Format",
@@ -1420,7 +1590,7 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "up_sampling_3d",
       options: [
-        { key: "size", label: "Size", type: "text", value: [2, 2, 2] },
+        { key: "size", label: "Size", type: "text", value: [2, 2, 2], filter: "onlyNumbers" },
         {
           key: "data_format",
           label: "Data Format",
@@ -1448,7 +1618,7 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "zero_padding_1d",
       options: [
-        { key: "padding", label: "Padding", type: "text", value: 1 },
+        { key: "padding", label: "Padding", type: "text", value: 1, filter: "numbersAndComma" },
         {
           key: "data_format",
           label: "Data Format",
@@ -1476,7 +1646,13 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "zero_padding_2d",
       options: [
-        { key: "padding", label: "Padding", type: "text", value: [1, 1] },
+        {
+          key: "padding",
+          label: "Padding",
+          type: "text",
+          value: [1, 1],
+          filter: "numbersAndComma"
+        },
         {
           key: "data_format",
           label: "Data Format",
@@ -1504,7 +1680,13 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "zero_padding_3d",
       options: [
-        { key: "padding", label: "Padding", type: "text", value: [1, 1, 1] },
+        {
+          key: "padding",
+          label: "Padding",
+          type: "text",
+          value: [1, 1, 1],
+          filter: "numbersAndComma"
+        },
         {
           key: "data_format",
           label: "Data Format",
