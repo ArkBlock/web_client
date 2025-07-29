@@ -1299,9 +1299,9 @@
               const errType = (err.type || "").toLowerCase();
               const blockId = err.block_id !== undefined ? err.block_id : "Unknown";
               let msg = "";
-              if (errType === "dimensionerror" && err.data) {
-                msg = `레이어를 확인해주세요`;
-                //msg = `블록 #${blockId} 블럭아이디 오류: 출력 블럭 [${err.data.output_tensor}] => 입력 블럭 [${err.data.input_tensor}] 불일치`;
+              // 서버에서 받은 에러 메시지를 그대로 표시
+              if (errType === "dimensionerror" && err.data && err.message) {
+                msg = err.message;
               } else if (err.message) {
                 msg = `블록 #${blockId} 오류: ${err.message.replace(/\n/g, " ").trim()}`;
               } else if (err.type) {
@@ -3034,6 +3034,9 @@
   .code-content {
     flex: 1;
     padding: 0;
+    overflow-y: auto;
+    height: 100%;
+    max-height: none;
   }
 
   .code-container {
