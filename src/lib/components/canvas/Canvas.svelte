@@ -25,7 +25,6 @@
     RefreshCw,
     Copy,
     Download,
-    Cog,
     AlertCircle,
     FileText
   } from "@lucide/svelte";
@@ -35,7 +34,7 @@
     restoreConnectionsFromServer,
     getNextBlockId
   } from "$lib/utils/projectFormat.js";
-  import { Highlight, LineNumbers } from "svelte-highlight";
+  import { Highlight } from "svelte-highlight";
   import python from "svelte-highlight/languages/python";
   import CodeLineNumbers from "$lib/components/external/CodeLineNumbers.svelte";
   import { mode } from "mode-watcher";
@@ -3473,7 +3472,6 @@
     width: 300px;
     transform: translate(-50%);
     z-index: 10;
-    /* TailwindCSS로 시각적 스타일 대체 */
   }
 
   /* 추가: 레이어 최적화 버튼 스타일 */
