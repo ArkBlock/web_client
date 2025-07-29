@@ -5,6 +5,7 @@
   import Chart from "chart.js/auto";
   import { X } from "@lucide/svelte";
   import { createEventDispatcher } from "svelte";
+  import ConfirmationModal from "./ConfirmationModal.svelte";
 
   /**
    * @typedef {object} LiveData
@@ -34,6 +35,7 @@
   let lossChart;
   let accChart;
   let tableData = [];
+  let showConfirm = false;
 
   onMount(() => {
     console.log("ResultModal - onMount 시작");
@@ -222,7 +224,20 @@
   }
 
   function handleClose() {
+    if (lastLiveData && lastLiveData.status === "complete") {
+      dispatch("close");
+    } else {
+      showConfirm = true;
+    }
+  }
+
+  function handleConfirmClose() {
+    showConfirm = false;
     dispatch("close");
+  }
+
+  function handleCancelClose() {
+    showConfirm = false;
   }
 
   // 총 학습 시간 표시 함수 (분, 초 단위)
@@ -332,6 +347,13 @@
         </div>
       </div>
     </div>
+    <ConfirmationModal
+      open={showConfirm}
+      title="정말 학습하기를 종료하시겠습니까?"
+      message="정보는 저장되지 않습니다."
+      on:confirm={handleConfirmClose}
+      on:cancel={handleCancelClose}
+    />
   </div>
 {/if}
 
