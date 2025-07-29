@@ -19,7 +19,7 @@ bun run svelte-kit sync && bun run vite
 bun run prettier --write . && bun run svelte-check --tsconfig ./tsconfig.json && bun run prettier --check . && bun run eslint . 
 
 ✅ 2. 커맨드 팔레트로 열기
-Ctrl + Shift + P 눌러서 커맨드 팔레트 열기
+Ctrl + Shift + P 눌러서 커맨드 팔레트 열기..
 
 Ask Copilot 또는 Copilot: Open Ask 입력
 
