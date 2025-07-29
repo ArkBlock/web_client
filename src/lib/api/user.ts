@@ -23,11 +23,6 @@ export interface UserResponse extends PublicUserResponse {
   email: string;
 }
 
-// export interface LoginUserRequest {
-//   email: string;
-//   password: string;
-// }
-
 export const getUserMe = async (cookie: string): Promise<AuthUser | null | undefined> => {
   try {
     const res = await fetch(`${PUBLIC_APP_API_BASE}/v1/users/me`, {
