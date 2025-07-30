@@ -723,6 +723,7 @@
             [
               "filters",
               "kernel_size",
+              "kernel_size[]",
               "strides",
               "pool_size",
               "cropping",
