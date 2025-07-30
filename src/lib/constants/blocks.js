@@ -41,7 +41,6 @@ const categoryMap = Object.assign({
   CIFAR10: "데이터셋",
   CIFAR100: "데이터셋",
   Fashion_MNIST: "데이터셋",
-  California_Housing: "데이터셋",
   Dense: "기반",
   EinsumDense: "기반",
   Activation: "기반",
@@ -125,16 +124,6 @@ const _availableBlocks = [
     apiDataTemplate: { type: "dataset", options: [] },
     details: {
       description: "의류 품목 이미지 데이터셋 (28x28 픽셀).",
-      usage: "모델의 가장 처음에 위치하여 데이터를 제공합니다.",
-      parameters: []
-    }
-  },
-  {
-    title: "California_Housing",
-    type: "dataset",
-    apiDataTemplate: { type: "dataset", options: [] },
-    details: {
-      description: "캘리포니아 주택 가격에 대한 테이블 형식 데이터셋.",
       usage: "모델의 가장 처음에 위치하여 데이터를 제공합니다.",
       parameters: []
     }
