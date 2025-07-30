@@ -41,7 +41,7 @@ const categoryMap = Object.assign({
   CIFAR10: "데이터셋",
   CIFAR100: "데이터셋",
   Fashion_MNIST: "데이터셋",
-  California_Housing_Price: "데이터셋",
+  California_Housing: "데이터셋",
   Dense: "기반",
   EinsumDense: "기반",
   Activation: "기반",
@@ -130,7 +130,7 @@ const _availableBlocks = [
     }
   },
   {
-    title: "California_Housing_Price",
+    title: "California_Housing",
     type: "dataset",
     apiDataTemplate: { type: "dataset", options: [] },
     details: {

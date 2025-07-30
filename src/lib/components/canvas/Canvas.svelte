@@ -555,7 +555,7 @@
     const newBlock = {
       id: getNextBlockId(get(blocks)),
       ...dragData,
-      title: dragData.title.replace(/_/g, " "),
+      title: dragData.title, // 언더바를 공백으로 바꾸지 않음
       x: dropX,
       y: dropY,
       apiData: dragData.apiDataTemplate
@@ -1125,6 +1125,8 @@
         if (liveTrainingData)
           liveTrainingData = { ...liveTrainingData, status: "error", message: runtimeErrorMsg };
         errorMessages = [...errorMessages, runtimeErrorMsg];
+        // 추가: codeErrors에도 서버 런타임 에러 메시지 push
+        codeErrors = [...codeErrors, { message: runtimeErrorMsg }];
 
         // 런타임 오류 모달 표시
         runtimeErrorMessage = runtimeErrorMsg;
@@ -1193,8 +1195,14 @@
           };
 
           errorMessages = [...errorMessages, ...formatted];
+          // 추가: codeErrors에도 서버 블록 에러 메시지 push
+          codeErrors = [
+            ...codeErrors,
+            ...data.errors.map((e) => ({ message: e.message || e.type }))
+          ];
         } else {
           errorMessages = [...errorMessages, "블록 구성 오류가 감지되었습니다."];
+          codeErrors = [...codeErrors, { message: "블록 구성 오류가 감지되었습니다." }];
         }
         apiResponse = "❌ 블록 구성 오류 발생!";
         showResultModal = false;
@@ -2391,7 +2399,8 @@
   // --- 1. Helper: Map blockId to block info for error display ---
   $: errorBlockInfoList = Array.from(errorBlockIds).map((blockId) => {
     const block = get(blocks).find((b) => b.id === blockId);
-    if (!block) return { id: blockId, title: `Unknown Block (${blockId})`, type: "" };
+    if (!block)
+      return { id: blockId, title: `Unknown Block (${blockId})`, type: "", message: undefined };
 
     // input/output 개수 에러가 있으면 type/메시지 추가
     if (errorConfiguration?.type === "input_output_count") {
@@ -2403,10 +2412,15 @@
       };
     }
 
+    // 블록별 에러 메시지 매핑
+    const codeError = (codeErrors || []).find(
+      (e) => e.block_id === block.id || e.blockId === block.id
+    );
     return {
       id: block.id,
       title: block.title || block.id,
-      type: block.apiData?.type || ""
+      type: block.apiData?.type || "",
+      message: codeError?.message // 블록별 에러 메시지
     };
   });
 
@@ -2902,6 +2916,18 @@
                       </li>
                     {/each}
                   </ul>
+                  {#if codeErrors && codeErrors.length > 0}
+                    <div class="server-error-messages mt-2">
+                      <h5 class="font-bold">서버 에러 메시지</h5>
+                      <ul>
+                        {#each codeErrors as err}
+                          <li class="text-sm text-red-600">
+                            {typeof err === "string" ? err : err.message}
+                          </li>
+                        {/each}
+                      </ul>
+                    </div>
+                  {/if}
                   <p>블록의 입력/출력 차원을 확인하고 수정해주세요.</p>
                 </div>
               </div>
@@ -3018,7 +3044,6 @@
                   {highlighted}
                   highlightedLines={codeErrors.map((e) => e.line)}
                   --highlighted-background="#EA5B6FAA"
-                  errors={codeErrors}
                 />
               </Highlight>
             </div>

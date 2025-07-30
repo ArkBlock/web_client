@@ -16,8 +16,9 @@
   /** @type {number[]} */
   export let highlightedLines = [];
 
-  /** @type {any[]} */
-  export let errors = [];
+  // errors prop 제거 (사용하지 않음)
+  // /** @type {any[]} */
+  // export let errors = [];
 
   const DIGIT_WIDTH = 12;
   const MIN_DIGITS = 2;
@@ -56,13 +57,10 @@
           </td>
           <td>
             <!-- eslint-disable svelte/no-at-html-tags -->
-            <pre
-              class:wrapLines
-              class="flex flex-row-reverse justify-end">{#if errors.some((e) => e.line === lineNumber)}{@const err =
-                  errors.find((e) => e.line === lineNumber)}<div
-                  class="ml-8 text-red-600">❗ {err.message}</div>{/if}<code
-                >{@html line || "\n"}</code
-              ></pre>
+            <pre class:wrapLines class="flex flex-row-reverse justify-end">
+              <!-- 에러 메시지 표시 제거: 빨간줄만 남김 -->
+              <code>{@html line || "\n"}</code>
+            </pre>
             <!-- eslint-enable -->
             {#if highlightedLines.includes(i)}
               <div

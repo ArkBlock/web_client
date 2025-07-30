@@ -34,7 +34,7 @@ export function convertToServerFormat(
           cifar10: "cifar10",
           cifar100: "cifar100",
           fashion_mnist: "fashion_mnist",
-          california_housing_price: "california_housing_price"
+          california_housing: "california_housing"
         };
         inputType = DATASET_TYPE_MAP[key] || key.replace(/ /g, "_");
       }
@@ -164,7 +164,7 @@ function getBlockTitleFromType(type) {
     cifar10: "CIFAR10",
     cifar100: "CIFAR100",
     fashion_mnist: "Fashion MNIST",
-    california_housing_price: "California Housing Price",
+    california_housing: "California Housing",
 
     // 기반
     dense: "Dense",
