@@ -2219,30 +2219,105 @@
           });
         }
 
-        // 서버 에러를 codeErrors에 저장
+        // 서버 에러를 codeErrors에 저장 (사용자 친화적인 메시지로 변환)
+        console.log("[DEBUG] 서버에서 받은 원본 에러들:", errors);
         codeErrors = errors.map((err) => {
           if (typeof err === "string") return { message: err };
           if (typeof err === "object" && err !== null) {
             const errType = (err.type || "").toLowerCase();
             const blockId = err.block_id !== undefined ? err.block_id : "Unknown";
             let msg = "";
+
+            // 에러 타입별 사용자 친화적인 메시지 생성
             if (errType === "dimensionerror" && err.data && err.message) {
-              msg = err.message;
+              // 차원 에러: 서버 메시지를 정리하여 표시
+              let cleanMessage = err.message
+                .replace(/\n/g, " ")
+                .replace(/Error\s*:\s*/g, "")
+                .replace(/ErrorLine:\s*\d+,?\s*/g, "")
+                .trim();
+
+              // 차원 에러 메시지 변환
+              if (
+                cleanMessage.includes("SendDim") &&
+                cleanMessage.includes("receiveDim") &&
+                cleanMessage.includes("is Different")
+              ) {
+                const sendMatch = cleanMessage.match(/SendDim\[(\d+)\]/);
+                const receiveMatch = cleanMessage.match(/receiveDim\[(\d+)\]/);
+                if (sendMatch && receiveMatch) {
+                  cleanMessage = `출력 차원(${sendMatch[1]})과 입력 차원(${receiveMatch[1]})이 일치하지 않습니다.`;
+                } else {
+                  cleanMessage = "블록 간 차원이 일치하지 않습니다.";
+                }
+              } else if (cleanMessage.includes("dimension mismatch")) {
+                cleanMessage = "차원 불일치가 발생했습니다.";
+              } else if (cleanMessage.includes("shape")) {
+                cleanMessage = "텐서 형태가 맞지 않습니다.";
+              }
+
+              msg = cleanMessage;
+            } else if (errType === "valueerror" && err.message) {
+              // 값 에러: 서버 메시지를 정리하여 표시
+              let cleanMessage = err.message
+                .replace(/\n/g, " ")
+                .replace(/Value Error\.\s*/g, "")
+                .replace(/Error\s*:\s*/g, "")
+                .replace(/ErrorLine:\s*\d+,?\s*/g, "")
+                .trim();
+
+              // 구체적인 에러 메시지 변환
+              if (
+                cleanMessage.includes("Probably the value of the layer") &&
+                cleanMessage.includes("is zero")
+              ) {
+                cleanMessage = "레이어의 값이 0이거나 유효하지 않습니다.";
+              } else if (cleanMessage.includes("kernel_size")) {
+                cleanMessage = "커널 크기 값이 유효하지 않습니다.";
+              } else if (cleanMessage.includes("filters")) {
+                cleanMessage = "필터 개수 값이 유효하지 않습니다.";
+              } else if (cleanMessage.includes("strides")) {
+                cleanMessage = "스트라이드 값이 유효하지 않습니다.";
+              } else if (cleanMessage.includes("units")) {
+                cleanMessage = "유닛 개수 값이 유효하지 않습니다.";
+              } else if (cleanMessage.includes("activation")) {
+                cleanMessage = "활성화 함수 값이 유효하지 않습니다.";
+              } else if (cleanMessage.includes("padding")) {
+                cleanMessage = "패딩 값이 유효하지 않습니다.";
+              }
+
+              msg = cleanMessage;
+            } else if (errType === "tensormergeerror" && err.message) {
+              // 텐서 머지 에러: 서버 메시지를 정리하여 표시
+              const cleanMessage = err.message
+                .replace(/\n/g, " ")
+                .replace(/Error\s*:\s*/g, "")
+                .replace(/ErrorLine:\s*\d+,?\s*/g, "")
+                .trim();
+              msg = cleanMessage;
             } else if (err.message) {
-              msg = `블록 #${blockId} 오류: ${err.message.replace(/\n/g, " ").trim()}`;
+              // 일반적인 에러 메시지 정리
+              const cleanMessage = err.message
+                .replace(/\n/g, " ")
+                .replace(/Error\s*:\s*/g, "")
+                .replace(/ErrorLine:\s*\d+,?\s*/g, "")
+                .trim();
+              msg = cleanMessage;
             } else if (err.type) {
-              msg = `블록 #${blockId} 오류: ${err.type}`;
+              msg = `알 수 없는 오류: ${err.type}`;
             } else {
-              msg = `블록 #${blockId} 오류: ${JSON.stringify(err)}`;
+              msg = "알 수 없는 오류가 발생했습니다.";
             }
+
             return {
               ...err,
               message: msg,
               line: err.line
             };
           }
-          return { message: String(err) };
+          return { message: "알 수 없는 오류가 발생했습니다." };
         });
+        console.log("[DEBUG] 변환된 codeErrors:", codeErrors);
 
         // 오류 발생 시, 블록 구성 저장
         errorConfiguration = {
@@ -2930,41 +3005,172 @@
             {#if showErrorblocks}
               <div class="error-tooltip-inline">
                 <div class="tooltip-content">
-                  <h4 class="mb-2 font-bold">에러 발생</h4>
+                  <h4 class="mb-2 text-center text-xl font-black text-red-500 dark:text-red-400">
+                    에러 발생
+                  </h4>
+
+                  <!-- 입력/출력 개수 오류 -->
                   {#if errorConfiguration?.type === "input_output_count"}
-                    <p>다음 블록들에서 입력/출력 개수 오류가 발생했습니다:</p>
-                  {:else if codeErrors && codeErrors.some((e) => (e.type || "")
+                    <div class="error-section mb-3">
+                      <h5 class="mb-1 font-normal text-red-500 dark:text-red-400">
+                        입력/출력 개수 오류
+                      </h5>
+                      <p class="mb-2 text-sm">다음 블록에서 입력/출력 개수 오류가 발생했습니다:</p>
+                      <ul class="mb-2">
+                        {#each errorBlockInfoList as info}
+                          <li class="mb-2">
+                            <strong>{info.title}</strong>
+                            <span class="text-black-500">({info.type})</span>
+                            {#if info.message}
+                              <div class="error-detail-message">{info.message}</div>
+                            {/if}
+                          </li>
+                        {/each}
+                      </ul>
+                      <p class="text-sm text-gray-600 dark:text-gray-300">
+                        입력/출력 블록 개수를 확인하고 수정해주세요.
+                      </p>
+                    </div>
+                  {/if}
+
+                  <!-- 값 오류 (ValueError) -->
+                  {#if codeErrors && codeErrors.some((e) => (e.type || "")
+                        .toLowerCase()
+                        .includes("value"))}
+                    <div class="error-section mb-3">
+                      <h5 class="mb-1 font-normal text-red-500 dark:text-red-400">설정값 오류</h5>
+                      <p class="mb-2 text-sm">다음 블록에서 설정값 오류가 발생했습니다:</p>
+                      <ul class="mb-2">
+                        {#each codeErrors.filter((e) => (e.type || "")
+                            .toLowerCase()
+                            .includes("value")) as err}
+                          <li class="mb-2">
+                            <div class="error-block-header">
+                              <strong>블록 #{err.block_id} Value Error</strong>
+                            </div>
+                            <div class="error-detail-message">
+                              {err.message}
+                            </div>
+                            <div class="error-suggestion">
+                              블록 #{err.block_id} 번째에서 설정값 에러가 발생했습니다.<br />
+                              설정값을 확인해주세요.
+                            </div>
+                          </li>
+                        {/each}
+                      </ul>
+                    </div>
+                  {/if}
+
+                  <!-- 차원 불일치 오류 (DimensionError) -->
+                  {#if codeErrors && codeErrors.some((e) => (e.type || "")
                         .toLowerCase()
                         .includes("dimension"))}
-                    <p>다음 블록들에서 차원 불일치 오류가 발생했습니다:</p>
-                  {:else}
-                    <p>다음 블록들에서 값 오류가 발생했습니다:</p>
+                    <div class="error-section mb-3">
+                      <h5 class="mb-1 font-normal text-red-500 dark:text-red-400">
+                        차원 불일치 오류
+                      </h5>
+                      <p class="mb-2 text-sm">다음 블록에서 차원 불일치 오류가 발생했습니다:</p>
+                      <ul class="mb-2">
+                        {#each codeErrors.filter((e) => (e.type || "")
+                            .toLowerCase()
+                            .includes("dimension")) as err}
+                          <li class="mb-2">
+                            <div class="error-block-header">
+                              <strong>블록 #{err.block_id} Dimension Error</strong>
+                            </div>
+                            <!-- <div class="error-detail-message">
+                              {err.message}
+                            </div> -->
+                            {#if err.data && (err.data.input_tensor || err.data.output_tensor)}
+                              <div class="error-dimension-info">
+                                <span class="text-xs text-gray-500">
+                                  입력 텐서: {err.data.input_tensor || "N/A"} | 출력 텐서: {err.data
+                                    .output_tensor || "N/A"}
+                                </span>
+                              </div>
+                            {/if}
+                            <div class="error-suggestion">
+                              블록 #{err.block_id} 번째 블록에서 차원 에러가 발생했습니다.<br />
+                              블록 구성을 확인해주세요.
+                            </div>
+                          </li>
+                        {/each}
+                      </ul>
+                    </div>
                   {/if}
-                  <ul class="mb-2">
-                    {#each errorBlockInfoList as info}
-                      <li class="mb-2">
-                        <strong>{info.title}</strong>
-                        <span class="text-black-500">({info.type})</span>
-                        {#if info.message}
-                          <div class="error-detail-message">{info.message}</div>
-                        {/if}
-                      </li>
-                    {/each}
-                    {#if codeErrors && codeErrors.length > 0}
-                      {#each codeErrors as err}
-                        <li class="mb-1 text-sm text-red-600">
-                          {typeof err === "string" ? err : err.message}
+
+                  <!-- 텐서 머지 오류 (TensorMergeError) -->
+                  {#if codeErrors && codeErrors.some((e) => (e.type || "")
+                        .toLowerCase()
+                        .includes("tensormerge"))}
+                    <div class="error-section mb-3">
+                      <h5 class="mb-1 font-normal text-red-500 dark:text-red-400">
+                        텐서 머지 오류
+                      </h5>
+                      <p class="mb-2 text-sm">다음 블록에서 텐서 머지 오류가 발생했습니다:</p>
+                      <ul class="mb-2">
+                        {#each codeErrors.filter((e) => (e.type || "")
+                            .toLowerCase()
+                            .includes("tensormerge")) as err}
+                          <li class="mb-2">
+                            <div class="error-block-header">
+                              <strong>블록 #{err.block_id} Tensor Merge Error</strong>
+                            </div>
+                            <!-- <div class="error-detail-message">
+                              {err.message}
+                            </div> -->
+                            <div class="error-suggestion">
+                              블록 #{err.block_id} 번째 블록에서 텐서 머지 에러가 발생했습니다.<br
+                              />
+                              텐서 연결을 확인해주세요.
+                            </div>
+                          </li>
+                        {/each}
+                      </ul>
+                    </div>
+                  {/if}
+
+                  <!-- 기타 오류 -->
+                  {#if codeErrors && codeErrors.some((e) => !(e.type || "")
+                          .toLowerCase()
+                          .includes("dimension") && !(e.type || "")
+                          .toLowerCase()
+                          .includes("value") && !(e.type || "")
+                          .toLowerCase()
+                          .includes("tensormerge"))}
+                    <div class="error-section mb-3">
+                      <h5 class="mb-1 font-normal text-red-500 dark:text-red-400">기타 오류</h5>
+                      <p class="mb-2 text-sm">다음 블록에서 기타 오류가 발생했습니다:</p>
+                      <ul class="mb-2">
+                        {#each codeErrors.filter((e) => !(e.type || "")
+                              .toLowerCase()
+                              .includes("dimension") && !(e.type || "")
+                              .toLowerCase()
+                              .includes("value") && !(e.type || "")
+                              .toLowerCase()
+                              .includes("tensormerge")) as err}
+                          <li class="mb-1 text-sm text-red-600">
+                            {err.message}
+                          </li>
+                        {/each}
+                      </ul>
+                    </div>
+                  {/if}
+
+                  <!-- 에러가 없는 경우 (fallback) -->
+                  {#if !errorConfiguration?.type && (!codeErrors || codeErrors.length === 0)}
+                    <p>다음 블록에서 오류가 발생했습니다:</p>
+                    <ul class="mb-2">
+                      {#each errorBlockInfoList as info}
+                        <li class="mb-2">
+                          <strong>{info.title}</strong>
+                          <span class="text-black-500">({info.type})</span>
+                          {#if info.message}
+                            <div class="error-detail-message">{info.message}</div>
+                          {/if}
                         </li>
                       {/each}
-                    {/if}
-                  </ul>
-                  {#if errorConfiguration?.type === "input_output_count"}
-                    <p>입력/출력 블록 개수를 확인하고 수정해주세요.</p>
-                  {:else if codeErrors && codeErrors.some((e) => (e.type || "")
-                        .toLowerCase()
-                        .includes("dimension"))}
-                    <p>블록의 입력/출력 차원을 확인하고 수정해주세요.</p>
-                  {:else}
+                    </ul>
                     <p>블록의 설정값을 확인하고 수정해주세요.</p>
                   {/if}
                 </div>
@@ -3267,14 +3473,14 @@
     border-radius: 18px;
     box-shadow: 0 8px 32px rgba(231, 76, 60, 0.18);
     padding: 18px 18px 12px 18px;
-    color: #e74c3c;
+    /* color: #e74c3c; */
     font-size: 16px;
     animation: tooltipFadeIn 0.2s ease-out;
   }
   /* 다크 모드 대응 */
   :global(.dark) .error-tooltip-inline {
     background: var(--error-tooltip-bg-dark, rgba(30, 30, 30, 0.98));
-    color: #ffb4a9;
+    color: #ffffff;
     border-color: #ff6f61;
   }
   .training-button {
@@ -3489,10 +3695,9 @@
   }
 
   .tooltip-content h4 {
-    margin: 0 0 8px 0;
-    color: #e74c3c;
-    font-size: 16px;
-    font-weight: 600;
+    margin: 0 0 10px 0;
+    /* color: #e74c3c; */
+    font-weight: 700;
   }
 
   .tooltip-content p {
