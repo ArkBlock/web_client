@@ -492,6 +492,12 @@
 
       localStorage.setItem("temp.project", JSON.stringify(projectData));
     }, 1000);
+
+    // 네트워크 상태 변화 이벤트 리스너 추가
+    if (browser) {
+      window.addEventListener("online", handleNetworkChange);
+      window.addEventListener("offline", handleNetworkChange);
+    }
   });
 
   function handleBlockFocus(blockId) {
@@ -1394,6 +1400,8 @@
   onDestroy(() => {
     if (browser) {
       window.removeEventListener("keydown", keydownHandler);
+      window.removeEventListener("online", handleNetworkChange);
+      window.removeEventListener("offline", handleNetworkChange);
     }
 
     if (
@@ -1402,6 +1410,17 @@
     ) {
       socket.onclose = null;
       socket.close(1000, "Component destroyed");
+    }
+
+    // 최적화 관련 리소스 정리
+    if (optimizeConnectionCheckInterval) {
+      clearInterval(optimizeConnectionCheckInterval);
+      optimizeConnectionCheckInterval = null;
+    }
+
+    if (optimizeSocket) {
+      optimizeSocket.close();
+      optimizeSocket = null;
     }
   });
 
@@ -2697,6 +2716,30 @@
         project: projectData
       };
       optimizeSocket.send(JSON.stringify(initPacket));
+
+      // 연결 상태 주기적 확인 시작 (더 빠른 감지를 위해 500ms로 단축)
+      optimizeConnectionCheckInterval = setInterval(() => {
+        if (optimizeSocket && optimizeSocket.readyState !== WebSocket.OPEN) {
+          clearInterval(optimizeConnectionCheckInterval);
+          optimizeConnectionCheckInterval = null;
+          if (showOptimizeModal) {
+            showOptimizeModal = false;
+            showToastMessage("최적화 중 연결이 끊어졌습니다.", "error");
+            showRuntimeErrorModal = true;
+            runtimeErrorMessage = "최적화 중 연결이 끊어졌습니다.";
+          }
+        }
+
+        // 추가: 네트워크 연결 상태 확인
+        if (!navigator.onLine && showOptimizeModal) {
+          clearInterval(optimizeConnectionCheckInterval);
+          optimizeConnectionCheckInterval = null;
+          showOptimizeModal = false;
+          showToastMessage("네트워크 연결이 끊어졌습니다.", "error");
+          showRuntimeErrorModal = true;
+          runtimeErrorMessage = "네트워크 연결이 끊어졌습니다.";
+        }
+      }, 500); // 500ms마다 확인 (더 빠른 감지)
     };
 
     optimizeSocket.onmessage = (event) => {
@@ -2731,6 +2774,10 @@
         showToastMessage("레이어 최적화가 완료되었습니다.", "success");
         saveCanvasState("optimize");
         showOptimizeModal = false;
+        if (optimizeConnectionCheckInterval) {
+          clearInterval(optimizeConnectionCheckInterval);
+          optimizeConnectionCheckInterval = null;
+        }
         if (optimizeSocket) optimizeSocket.close();
         optimizeSocket = null;
       } else if (data.id === "RuntimeErrorAck") {
@@ -2741,6 +2788,10 @@
         );
         showRuntimeErrorModal = true;
         runtimeErrorMessage = data.message || "최적화 중 서버 오류 발생";
+        if (optimizeConnectionCheckInterval) {
+          clearInterval(optimizeConnectionCheckInterval);
+          optimizeConnectionCheckInterval = null;
+        }
         if (optimizeSocket) optimizeSocket.close();
         optimizeSocket = null;
       }
@@ -2751,17 +2802,50 @@
       showToastMessage("최적화 중 네트워크 오류가 발생했습니다.", "error");
       showRuntimeErrorModal = true;
       runtimeErrorMessage = "최적화 중 네트워크 오류가 발생했습니다.";
+      if (optimizeConnectionCheckInterval) {
+        clearInterval(optimizeConnectionCheckInterval);
+        optimizeConnectionCheckInterval = null;
+      }
       if (optimizeSocket) optimizeSocket.close();
       optimizeSocket = null;
     };
 
-    optimizeSocket.onclose = () => {
+    optimizeSocket.onclose = (event) => {
+      console.log("WebSocket closed with code:", event.code, "reason:", event.reason);
+
+      // 웹소켓이 정상적으로 닫히지 않았고 최적화 모달이 열려있는 경우에만 에러 모달 표시
+      if (event.code !== 1000 && showOptimizeModal) {
+        showOptimizeModal = false;
+        showToastMessage("최적화 중 연결이 끊어졌습니다.", "error");
+        showRuntimeErrorModal = true;
+        runtimeErrorMessage = "최적화 중 연결이 끊어졌습니다.";
+      }
+
+      // 추가: 비정상적인 종료 코드들에 대한 처리
+      if (event.code === 1006 || event.code === 1011 || event.code === 1012) {
+        // 1006: Abnormal Closure, 1011: Internal Error, 1012: Service Restart
+        if (showOptimizeModal) {
+          showOptimizeModal = false;
+          showToastMessage("최적화 중 연결이 끊어졌습니다.", "error");
+          showRuntimeErrorModal = true;
+          runtimeErrorMessage = "최적화 중 연결이 끊어졌습니다.";
+        }
+      }
+
+      if (optimizeConnectionCheckInterval) {
+        clearInterval(optimizeConnectionCheckInterval);
+        optimizeConnectionCheckInterval = null;
+      }
       optimizeSocket = null;
     };
   }
 
   function handleCancelOptimize() {
     showOptimizeModal = false;
+    if (optimizeConnectionCheckInterval) {
+      clearInterval(optimizeConnectionCheckInterval);
+      optimizeConnectionCheckInterval = null;
+    }
     if (optimizeSocket) {
       optimizeSocket.close();
       optimizeSocket = null;
@@ -2772,6 +2856,27 @@
   // ... existing code ...
 
   let optimizeSocket = null;
+  let optimizeConnectionCheckInterval = null;
+
+  // 네트워크 상태 변화 감지 함수
+  function handleNetworkChange() {
+    if (!navigator.onLine && showOptimizeModal) {
+      showOptimizeModal = false;
+      showToastMessage("네트워크 연결이 끊어졌습니다.", "error");
+      showRuntimeErrorModal = true;
+      runtimeErrorMessage = "네트워크 연결이 끊어졌습니다.";
+
+      if (optimizeConnectionCheckInterval) {
+        clearInterval(optimizeConnectionCheckInterval);
+        optimizeConnectionCheckInterval = null;
+      }
+
+      if (optimizeSocket) {
+        optimizeSocket.close();
+        optimizeSocket = null;
+      }
+    }
+  }
 </script>
 
 <svelte:head>
