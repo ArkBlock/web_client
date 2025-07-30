@@ -2219,6 +2219,31 @@
           });
         }
 
+        // 서버 에러를 codeErrors에 저장
+        codeErrors = errors.map((err) => {
+          if (typeof err === "string") return { message: err };
+          if (typeof err === "object" && err !== null) {
+            const errType = (err.type || "").toLowerCase();
+            const blockId = err.block_id !== undefined ? err.block_id : "Unknown";
+            let msg = "";
+            if (errType === "dimensionerror" && err.data && err.message) {
+              msg = err.message;
+            } else if (err.message) {
+              msg = `블록 #${blockId} 오류: ${err.message.replace(/\n/g, " ").trim()}`;
+            } else if (err.type) {
+              msg = `블록 #${blockId} 오류: ${err.type}`;
+            } else {
+              msg = `블록 #${blockId} 오류: ${JSON.stringify(err)}`;
+            }
+            return {
+              ...err,
+              message: msg,
+              line: err.line
+            };
+          }
+          return { message: String(err) };
+        });
+
         // 오류 발생 시, 블록 구성 저장
         errorConfiguration = {
           hash: getCurrentConfigurationHash(),
@@ -2228,6 +2253,8 @@
         if (errorBlockIds.size > 0) {
           clearErrorHighlights();
         }
+        // 에러가 없으면 codeErrors도 초기화
+        codeErrors = [];
       }
     } catch (error) {
       console.error("차원 에러 체크 실패:", error);
@@ -2904,7 +2931,15 @@
               <div class="error-tooltip-inline">
                 <div class="tooltip-content">
                   <h4 class="mb-2 font-bold">에러 발생</h4>
-                  <p>다음 블록들에서 차원 불일치 오류가 발생했습니다:</p>
+                  {#if errorConfiguration?.type === "input_output_count"}
+                    <p>다음 블록들에서 입력/출력 개수 오류가 발생했습니다:</p>
+                  {:else if codeErrors && codeErrors.some((e) => (e.type || "")
+                        .toLowerCase()
+                        .includes("dimension"))}
+                    <p>다음 블록들에서 차원 불일치 오류가 발생했습니다:</p>
+                  {:else}
+                    <p>다음 블록들에서 값 오류가 발생했습니다:</p>
+                  {/if}
                   <ul class="mb-2">
                     {#each errorBlockInfoList as info}
                       <li class="mb-2">
@@ -2915,20 +2950,23 @@
                         {/if}
                       </li>
                     {/each}
+                    {#if codeErrors && codeErrors.length > 0}
+                      {#each codeErrors as err}
+                        <li class="mb-1 text-sm text-red-600">
+                          {typeof err === "string" ? err : err.message}
+                        </li>
+                      {/each}
+                    {/if}
                   </ul>
-                  {#if codeErrors && codeErrors.length > 0}
-                    <div class="server-error-messages mt-2">
-                      <h5 class="font-bold">서버 에러 메시지</h5>
-                      <ul>
-                        {#each codeErrors as err}
-                          <li class="text-sm text-red-600">
-                            {typeof err === "string" ? err : err.message}
-                          </li>
-                        {/each}
-                      </ul>
-                    </div>
+                  {#if errorConfiguration?.type === "input_output_count"}
+                    <p>입력/출력 블록 개수를 확인하고 수정해주세요.</p>
+                  {:else if codeErrors && codeErrors.some((e) => (e.type || "")
+                        .toLowerCase()
+                        .includes("dimension"))}
+                    <p>블록의 입력/출력 차원을 확인하고 수정해주세요.</p>
+                  {:else}
+                    <p>블록의 설정값을 확인하고 수정해주세요.</p>
                   {/if}
-                  <p>블록의 입력/출력 차원을 확인하고 수정해주세요.</p>
                 </div>
               </div>
             {/if}
