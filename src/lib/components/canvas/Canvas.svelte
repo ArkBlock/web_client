@@ -679,7 +679,7 @@
     const inputs = [
       {
         id: datasetNewId,
-        type: isCustomInput ? "custom" : datasetBlock.title.toLowerCase(),
+        type: isCustomInput ? "custom" : datasetBlock.title.toLowerCase().replace(/ /g, "_"),
         options: isCustomInput ? { custom_id: datasetBlock.apiData.custom_id } : {},
         next_ids: newIdToNextIdsMap.get(datasetNewId) || []
       }
