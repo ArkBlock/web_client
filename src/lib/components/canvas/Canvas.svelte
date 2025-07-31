@@ -1750,7 +1750,18 @@
     try {
       const dateTime = new Date();
       const timeStamp = dateTime.toISOString().slice(0, 19).replace(/[:-]/g, "").replace("T", "_");
-      const fileName = `python model code_${timeStamp}.py`;
+
+      // 프로젝트 내에서 다운로드하는 경우와 그 외의 경우를 구분
+      let fileName;
+      if (currentProjectId && currentProjectName) {
+        // 프로젝트 내에서 다운로드: 프로젝트명_현재날짜.py
+        const projectName = currentProjectName.replace(/[^a-zA-Z0-9가-힣ㄱ-ㅎㅏ-ㅣ\s]/g, ""); // 특수문자 제거 (한글, 자음/모음, 영문, 숫자, 공백만 유지)
+        fileName = `${projectName}_${timeStamp}.py`;
+      } else {
+        // 그 외의 경우: 기존 파일명 사용
+        fileName = `python model code_${timeStamp}.py`;
+      }
+
       const blob = new Blob([generatedCode], { type: "text/plain; charset=UTF-8" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
