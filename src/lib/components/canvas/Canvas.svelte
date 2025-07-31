@@ -806,8 +806,8 @@
 
     // 3. metadata 필드 생성 (새로운 형식)
     const metadata = {
-      name: name,
-      description: description,
+      name: currentProjectName,
+      description: currentProjectDescription,
       camera: {
         pos: [get(canvasView).x, get(canvasView).y],
         zoom: get(canvasView).zoom
