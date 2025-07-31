@@ -1,6 +1,3 @@
-// 학습 관련 API (최적화, 에러체크, 코드생성)
-import { PUBLIC_APP_API_BASE } from "$env/static/public";
-
 // 타입 정의 예시
 export interface OptimizeProject {
   version: number;
@@ -17,7 +14,7 @@ export function optimizeProjectSSE(
   onEnd: (project: OptimizeProject) => void,
   onError: (message: string) => void
 ): EventSourcePolyfill {
-  const url = `${PUBLIC_APP_API_BASE}/v1/train/optimize`;
+  const url = `/api/v1/train/optimize`;
   const requestData = {
     code_lang: "keras",
     project: projectData
@@ -67,7 +64,7 @@ export function optimizeProjectSSE(
 
 // 프로젝트 에러 체크 (POST /v1/train/error)
 export async function checkProjectErrorsAPI(projectData: OptimizeProject): Promise<unknown> {
-  const response = await fetch(`${PUBLIC_APP_API_BASE}/v1/train/error`, {
+  const response = await fetch(`/api/v1/train/error`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -81,7 +78,7 @@ export async function checkProjectErrorsAPI(projectData: OptimizeProject): Promi
 
 // 파이썬 코드 생성 (POST /v1/train/code)
 export async function generateTrainCodeAPI(projectData: OptimizeProject): Promise<unknown> {
-  const response = await fetch(`${PUBLIC_APP_API_BASE}/v1/train/code`, {
+  const response = await fetch(`/api/v1/train/code`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({

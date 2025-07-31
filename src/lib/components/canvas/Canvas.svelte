@@ -47,7 +47,8 @@
   import OptimizeModal from "../modals/OptimizeModal.svelte";
   import LogListModal from "../modals/LogListModal.svelte";
   import { optimizeProjectSSE, checkProjectErrorsAPI, generateTrainCodeAPI } from "$lib/api/train";
-  import { PUBLIC_APP_API_BASE } from "$env/static/public";
+
+  import { PUBLIC_APP_BASE } from "$env/static/public";
 
   export let blocks = writable([]);
   export const canvasView = writable({
@@ -213,9 +214,9 @@
   let lastBlocksHash = "";
 
   // WebSocket URL을 환경 변수 기반으로 설정
-  const WS_URL = `${PUBLIC_APP_API_BASE.replace("https://", "wss://").replace("http://", "ws://")}/v1/ws/train`;
-  const CODE_PYTHON_URL = `${PUBLIC_APP_API_BASE}/v1/train/code`;
-  const ERROR_PYTHON_URL = `${PUBLIC_APP_API_BASE}/v1/train/error`;
+  const WS_URL = `${PUBLIC_APP_BASE.replace("https://", "wss://").replace("http://", "ws://")}/api/v1/ws/train`;
+  const CODE_PYTHON_URL = `/api/v1/train/code`;
+  const ERROR_PYTHON_URL = `/api/v1/train/error`;
 
   // 회원가입/로그인 관련 변수
   //authUser에는 id, email, username, created_at있음
@@ -2762,7 +2763,7 @@
       optimizeSocket.close(1000, "새로운 최적화 요청");
     }
     optimizeSocket = new WebSocket(
-      `${PUBLIC_APP_API_BASE.replace("https://", "wss://").replace("http://", "ws://")}/v1/ws/optimize`
+      `${PUBLIC_APP_BASE.replace("https://", "wss://").replace("http://", "ws://")}/api/v1/ws/optimize`
     );
 
     optimizeSocket.onopen = () => {

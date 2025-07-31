@@ -1,5 +1,3 @@
-import { PUBLIC_APP_API_BASE } from "$env/static/public";
-
 export interface AuthUser {
   id: string;
   email: string;
@@ -49,7 +47,7 @@ export interface LogoutUserResponse {
 
 export const getUserMe = async (cookie: string): Promise<AuthUser | null | undefined> => {
   try {
-    const res = await fetch(`${PUBLIC_APP_API_BASE}/v1/users/me`, {
+    const res = await fetch(`/api/v1/users/me`, {
       headers: {
         Cookie: cookie
       }
@@ -75,7 +73,7 @@ export const getUserMe = async (cookie: string): Promise<AuthUser | null | undef
 export const createUser = async (
   req: CreateUserRequest
 ): Promise<UserResponse | SignupErrorResponse> => {
-  const res = await fetch(`${PUBLIC_APP_API_BASE}/v1/users`, {
+  const res = await fetch(`/api/v1/users`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(req)
@@ -100,7 +98,7 @@ export const createUser = async (
 
 export const getUserById = async (id: string): Promise<PublicUserResponse | null> => {
   try {
-    const res = await fetch(`${PUBLIC_APP_API_BASE}/v1/users/${id}`);
+    const res = await fetch(`/api/v1/users/${id}`);
     if (res.status === 404) {
       return null;
     }
