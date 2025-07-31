@@ -1,3 +1,5 @@
+import { PUBLIC_APP_API_BASE } from "$env/static/public";
+
 export interface AuthUser {
   id: string;
   email: string;
@@ -47,7 +49,7 @@ export interface LogoutUserResponse {
 
 export const getUserMe = async (cookie: string): Promise<AuthUser | null | undefined> => {
   try {
-    const res = await fetch(`/api/v1/users/me`, {
+    const res = await fetch(`${PUBLIC_APP_API_BASE}/v1/users/me`, {
       headers: {
         Cookie: cookie
       }
