@@ -24,6 +24,11 @@
   />
 
   <div style="flex:1; position:relative;">
-    <Canvas authUser={data.authUser} project={data.project} projectId={data.projectId} />
+    <Canvas
+      authUser={data.authUser}
+      project={data.project}
+      projectInfo={data.projectInfo}
+      projectId={data.projectId}
+    />
   </div>
 </div>

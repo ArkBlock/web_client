@@ -38,7 +38,7 @@
   import python from "svelte-highlight/languages/python";
   import CodeLineNumbers from "$lib/components/external/CodeLineNumbers.svelte";
   import { mode } from "mode-watcher";
-  import { createProject, deleteProject, updateProject } from "$lib/api/project.js";
+  import { createProject, deleteProject, updateProject, getProject } from "$lib/api/project.js";
   import { goto } from "$app/navigation";
 
   import github from "svelte-highlight/styles/github";
@@ -221,6 +221,8 @@
 
   /** @type {ProjectResponse | undefined} */
   export let project = null;
+  /** @type {ProjectSimpleResponse | undefined} */
+  export let projectInfo = null;
   /** @type {string | null} */
   export let projectId = null;
 
@@ -388,6 +390,37 @@
   let keydownRegistered = false;
   let keydownHandler = null;
 
+  // 프로젝트 정보가 변경될 때 currentProjectName과 currentProjectDescription 동기화
+  $: if (projectInfo) {
+    const newName = projectInfo.name;
+    const newDescription = projectInfo.description || "";
+
+    // 값이 실제로 변경되었을 때만 업데이트
+    if (currentProjectName !== newName) {
+      currentProjectName = newName;
+    }
+    if (currentProjectDescription !== newDescription) {
+      currentProjectDescription = newDescription;
+    }
+  }
+
+  // 프로젝트 정보를 서버에서 다시 불러오는 함수
+  async function refreshProjectInfo() {
+    if (currentProjectId) {
+      try {
+        const updatedProjectInfo = await getProjectInfo(currentProjectId);
+        if (updatedProjectInfo) {
+          // 프로젝트 정보 업데이트
+          projectInfo = updatedProjectInfo;
+          currentProjectName = updatedProjectInfo.name;
+          currentProjectDescription = updatedProjectInfo.description || "";
+        }
+      } catch (error) {
+        console.error("프로젝트 정보 새로고침 실패:", error);
+      }
+    }
+  }
+
   try {
     if (project && project.data) {
       // 프로젝트 데이터가 있으면 복원
@@ -410,9 +443,11 @@
 
       // 현재 프로젝트 ID 저장
       currentProjectId = projectId;
-      // 프로젝트 정보 저장 (토스트 알림용)
-      currentProjectName = project.data?.metadata?.name || project.name || "프로젝트";
-      currentProjectDescription = project.data?.metadata?.description || project.description || "";
+
+      if (projectInfo) {
+        currentProjectName = projectInfo.name;
+        currentProjectDescription = projectInfo.description || "";
+      }
       copiedBlocks = []; // 프로젝트 불러오기 시 복사 버퍼 초기화
     } else {
       copiedBlocks = []; // 새 프로젝트 시작 시 복사 버퍼 초기화
@@ -771,7 +806,8 @@
 
     // 3. metadata 필드 생성 (새로운 형식)
     const metadata = {
-      name: projectId, // URL에서 가져온 프로젝트 ID 사용
+      name: name,
+      description: description,
       camera: {
         pos: [get(canvasView).x, get(canvasView).y],
         zoom: get(canvasView).zoom
@@ -827,7 +863,6 @@
   let isTraining = false;
   // 학습 시작
   async function startTraining() {
-    console.log("[DEBUG] startTraining 진입");
     if (isTraining) return; // 중복 클릭 방지
     // 먼저 학습 설정 모달을 띄움
     isEpochModalOpen = true;
@@ -835,7 +870,6 @@
 
   // 학습 설정 모달에서 저장 버튼을 눌렀을 때 호출되는 함수
   async function handleEpochSaveAndStartTraining(event) {
-    console.log("[DEBUG] handleEpochSaveAndStartTraining 진입", event);
     trainingEpochs = event.detail.epochs;
     trainingBatchSize = event.detail.batchSize;
     isEpochModalOpen = false;
@@ -845,14 +879,12 @@
 
   // 실제 학습 시작 함수
   async function startActualTraining() {
-    console.log("[DEBUG] startActualTraining 진입");
     isTraining = true;
     try {
       checkInputOutputCount();
       if (errorConfiguration?.type === "input_output_count") {
         isTraining = false;
         // 에러가 있으면 학습 진행하지 않음
-        console.log("[DEBUG] 입력/출력 개수 에러로 중단");
         return;
       }
       errorMessages = [];
@@ -863,7 +895,7 @@
       if (!fullProjectData) {
         showResultModal = false;
         isTraining = false;
-        console.log("[DEBUG] fullProjectData 생성 실패");
+
         return;
       }
 
@@ -947,12 +979,9 @@
         ) {
           // 이미 연결 중이면 재연결하지 않음
           isTraining = false;
-          console.log("[DEBUG] 이미 WebSocket 연결 중");
           return;
         }
-        console.log("[DEBUG] WebSocket 연결 시도");
         await connectWebSocket();
-        console.log("[DEBUG] WebSocket 연결 성공");
       } catch (error) {
         console.log("[DEBUG] WebSocket 연결 실패:", error);
         isTraining = false;
@@ -960,10 +989,8 @@
 
       if (socket && socket.readyState === WebSocket.OPEN) {
         try {
-          console.log("[DEBUG] WebSocket OPEN, Init 패킷 전송");
           const initPacket = { id: "Init", code_lang: "keras", project: trainingData };
           socket.send(JSON.stringify(initPacket));
-          console.log("[DEBUG] Init 패킷 전송 완료");
           apiResponse = "블록 데이터 전송됨 - 학습 시작 요청 전송";
         } catch (error) {
           console.log("[DEBUG] 블록 데이터 전송 실패:", error);
@@ -2452,9 +2479,9 @@
         description: description
       });
       if (updated !== null) {
+        copiedBlocks = []; // 기존 프로젝트 저장 시 복사 버퍼 초기화
         currentProjectName = name;
         currentProjectDescription = description;
-        copiedBlocks = []; // 기존 프로젝트 저장 시 복사 버퍼 초기화
         showToastMessage("저장되었습니다!", "success");
         showSaveModal = false;
       } else {

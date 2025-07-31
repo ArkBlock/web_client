@@ -136,6 +136,11 @@
       infoProject = null;
 
       invalidate("app:projectList");
+
+      // 에디터 페이지에서 프로젝트 정보가 수정된 경우 캐시 무효화
+      if (window.location.pathname.includes("/editor")) {
+        invalidateAll();
+      }
     } catch (error) {
       console.error("프로젝트 수정 오류:", error);
       alert("프로젝트 수정 중 오류가 발생했습니다. 다시 시도해주세요.");
@@ -246,7 +251,7 @@
               <div class="icon-wrapper">
                 <Folder size={80} />
               </div>
-              <span class="project-name">{project.data?.metadata?.name || project.name}</span>
+              <span class="project-name">{project.name}</span>
               <button
                 class="info-btn"
                 title="프로젝트 정보"

@@ -56,6 +56,25 @@ export const getProject = async (
   }
 };
 
+// 프로젝트 정보(이름, 설명 포함)를 가져오는 함수
+export const getProjectInfo = async (
+  id: string,
+  fetchFn: typeof fetch = fetch
+): Promise<ProjectSimpleResponse | undefined> => {
+  try {
+    const projects = await getProjects(fetchFn);
+    if (!projects) {
+      return undefined;
+    }
+
+    const project = projects.find((p) => p.id === id);
+    return project;
+  } catch (err) {
+    console.error(`Cannot get project info with the ID "${id}".`, err);
+    return undefined;
+  }
+};
+
 export const createProject = async (
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   project: any
@@ -87,8 +106,8 @@ export const updateProject = async (id: string, projectData: any) => {
   try {
     // 서버가 기대하는 필드만 추출
     const patchPayload = {
-      name: projectData.name ?? projectData.metadata?.name,
-      description: projectData.description ?? projectData.metadata?.description,
+      name: projectData.name,
+      description: projectData.description,
       data: projectData.version
         ? {
             version: projectData.version,
@@ -98,7 +117,7 @@ export const updateProject = async (id: string, projectData: any) => {
             fit: projectData.fit,
             metadata: projectData.metadata
           }
-        : undefined
+        : projectData.data
     };
 
     const res = await fetch(`/api/v1/projects/${id}`, {
@@ -116,6 +135,9 @@ export const updateProject = async (id: string, projectData: any) => {
     if (text && text.trim().length > 0) {
       updated = JSON.parse(text);
     }
+
+    // 프로젝트 이름, 설명 디버깅용
+    //console.log("[DEBUG] Project updated successfully:", { id, name: projectData.name, description: projectData.description });
 
     return updated;
   } catch (err: unknown) {

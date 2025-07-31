@@ -104,8 +104,8 @@ export function convertToServerFormat(
 
   // 4. 이름, 설명, 카메라 위치 등 메타데이터 조립
   const metadata = {
-    name,
-    description,
+    name: name,
+    description: description,
     camera: {
       pos: [canvas?.x ?? 0, canvas?.y ?? 0],
       zoom: canvas?.zoom ?? 1
