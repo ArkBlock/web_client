@@ -8,20 +8,27 @@
     Folder,
     X,
     Info,
-    LucideTrash2
+    LucideTrash2,
+    Copy,
+    Check
   } from "@lucide/svelte";
   import NEWProjectModal from "$lib/components/modals/NEWProjectModal.svelte";
   import Header from "$lib/components/canvas/Header.svelte";
   import { goto, invalidate } from "$app/navigation";
   import ProjectInfoModal from "$lib/components/modals/ProjectInfoModal.svelte";
-  import { convertToServerFormat } from "$lib/utils/projectFormat.js";
+  import {
+    convertToServerFormat,
+    restoreBlocksFromServer,
+    restoreConnectionsFromServer
+  } from "$lib/utils/projectFormat.js";
   import ConfirmationModal from "$lib/components/modals/ConfirmationModal.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import {
     createProject,
     deleteProject,
     deleteAllProjects,
-    updateProject
+    updateProject,
+    getProject
   } from "$lib/api/project.js";
   import { flip } from "svelte/animate";
   import Toast from "$lib/components/canvas/Toast.svelte";
@@ -38,6 +45,11 @@
   // 단일 프로젝트 삭제 모달 상태
   let projectToDelete = $state(null);
   let isDeleting = $state(false);
+
+  // 복사 상태 관리
+  let copiedProjectId = $state(null);
+  let copyTimeout = $state(null);
+  let clipboardData = $state(null);
 
   let toastMessage = $state("");
   let toastShow = $state(false);
@@ -172,6 +184,214 @@
   function cancelDeleteAllProjects() {
     showConfirmDeleteModal = false;
   }
+
+  // 프로젝트 복사 기능
+  async function copyProject(project, event) {
+    event.stopPropagation(); // 카드 클릭 이벤트가 중첩되지 않도록 막음
+
+    try {
+      // 서버에서 전체 프로젝트 데이터 가져오기
+      const fullProjectData = await getProject(project.id);
+
+      if (!fullProjectData) {
+        throw new Error("프로젝트 데이터를 가져올 수 없습니다.");
+      }
+
+      // 서버 데이터를 프론트엔드 형식으로 변환
+      const blocks = restoreBlocksFromServer(fullProjectData.data || {});
+      const connections = restoreConnectionsFromServer(fullProjectData.data || {});
+      const canvas = {
+        x: fullProjectData.data?.metadata?.camera?.pos?.[0] || 0,
+        y: fullProjectData.data?.metadata?.camera?.pos?.[1] || 0,
+        zoom: fullProjectData.data?.metadata?.camera?.zoom || 1
+      };
+      const compile = fullProjectData.data?.compile || {
+        optimizer: "adam",
+        loss: "sparse_categorical_crossentropy",
+        metrics: ["accuracy"]
+      };
+      const fit = fullProjectData.data?.fit || {
+        epochs: 10,
+        batch_size: 128
+      };
+
+      // 복사용 프로젝트 데이터 준비 (프론트엔드 형식)
+      const projectInfo = {
+        id: project.id,
+        name: project.name,
+        description: project.description,
+        created_at: fullProjectData.created_at || project.created_at,
+        updated_at: fullProjectData.updated_at || project.updated_at,
+        data: {
+          blocks,
+          connections,
+          canvas,
+          compile,
+          fit
+        }
+      };
+
+      const projectData = JSON.stringify(projectInfo, null, 2);
+
+      // 클립보드 API 사용 시도
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(projectData);
+      } else {
+        // 대체 방법: 임시 텍스트 영역 사용
+        const textArea = document.createElement("textarea");
+        textArea.value = projectData;
+        textArea.style.position = "fixed";
+        textArea.style.left = "-999999px";
+        textArea.style.top = "-999999px";
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+
+        try {
+          document.execCommand("copy");
+        } catch (err) {
+          console.error("클립보드 복사 실패:", err);
+          throw new Error("클립보드에 접근할 수 없습니다. 브라우저 설정을 확인해주세요.");
+        } finally {
+          document.body.removeChild(textArea);
+        }
+      }
+
+      // 복사 성공 상태 표시
+      copiedProjectId = project.id;
+
+      // 3초 후 복사 상태 초기화
+      if (copyTimeout) {
+        clearTimeout(copyTimeout);
+      }
+      copyTimeout = setTimeout(() => {
+        copiedProjectId = null;
+      }, 3000);
+
+      // 클립보드 데이터 저장
+      clipboardData = projectData;
+
+      // 토스트 메시지 표시
+      toastMessage = "프로젝트 정보가 클립보드에 복사되었습니다.";
+      toastType = "success";
+      toastShow = true;
+    } catch (error) {
+      console.error("프로젝트 복사 오류:", error);
+      toastMessage = `프로젝트 복사에 실패했습니다: ${error.message}`;
+      toastType = "error";
+      toastShow = true;
+    }
+  }
+
+  // 클립보드에서 프로젝트 붙여넣기 기능
+  async function pasteProject() {
+    try {
+      // 인증 상태 확인
+      if (!data?.authUser) {
+        toastMessage = "로그인이 필요합니다. 다시 로그인해주세요.";
+        toastType = "error";
+        toastShow = true;
+        return;
+      }
+
+      // 클립보드에서 데이터 읽기
+      let clipboardText = "";
+
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        clipboardText = await navigator.clipboard.readText();
+      } else {
+        // 대체 방법: 저장된 클립보드 데이터 사용
+        if (clipboardData) {
+          clipboardText = clipboardData;
+        } else {
+          throw new Error("클립보드에 접근할 수 없습니다. 먼저 프로젝트를 복사해주세요.");
+        }
+      }
+
+      // JSON 파싱 시도
+      let projectData;
+      try {
+        projectData = JSON.parse(clipboardText);
+      } catch {
+        // 저장된 클립보드 데이터 사용
+        if (clipboardData) {
+          try {
+            projectData = JSON.parse(clipboardData);
+          } catch {
+            throw new Error("유효한 프로젝트 데이터가 아닙니다.");
+          }
+        } else {
+          throw new Error("클립보드에 프로젝트 데이터가 없습니다.");
+        }
+      }
+
+      // 필수 필드 확인
+      if (!projectData.name) {
+        throw new Error("프로젝트 이름이 필요합니다.");
+      }
+
+      // 복사된 프로젝트 데이터에서 정보 추출
+      const blocks = projectData.data?.blocks || [];
+      const connections = projectData.data?.connections || [];
+      const canvas = projectData.data?.canvas || { x: 0, y: 0, zoom: 1 };
+      const compile = projectData.data?.compile || {
+        optimizer: "adam",
+        loss: "sparse_categorical_crossentropy",
+        metrics: ["accuracy"]
+      };
+      const fit = projectData.data?.fit || {
+        epochs: 10,
+        batch_size: 128
+      };
+
+      // 서버 형식으로 변환
+      const newProjectData = convertToServerFormat(
+        blocks,
+        connections,
+        canvas,
+        `${projectData.name} (복사본)`,
+        projectData.description || "",
+        compile,
+        fit
+      );
+
+      // 서버에 새 프로젝트 생성 요청
+      try {
+        const created = await createProject(newProjectData);
+        if (created) {
+          // 생성된 프로젝트로 이동
+          goto(`/editor?project=${created}`);
+          // 클립보드 데이터 초기화
+          clipboardData = null;
+        } else {
+          throw new Error("프로젝트 생성에 실패했습니다.");
+        }
+      } catch (createError) {
+        console.error("프로젝트 생성 중 오류:", createError);
+
+        // 인증 에러인 경우 사용자에게 안내
+        if (createError.message.includes("401") || createError.message.includes("Unauthorized")) {
+          toastMessage = "인증에 실패했습니다. 페이지를 새로고침하거나 다시 로그인해주세요.";
+          toastType = "error";
+          toastShow = true;
+          return;
+        }
+
+        throw createError;
+      }
+    } catch (error) {
+      console.error("프로젝트 붙여넣기 오류:", error);
+
+      // 인증 에러인 경우 특별한 메시지 표시
+      if (error.message.includes("401") || error.message.includes("Unauthorized")) {
+        toastMessage = "인증에 실패했습니다. 로그인 상태를 확인해주세요.";
+      } else {
+        toastMessage = error.message || "프로젝트 붙여넣기에 실패했습니다.";
+      }
+      toastType = "error";
+      toastShow = true;
+    }
+  }
 </script>
 
 <SEO title="내 프로젝트" description="편집할 프로젝트를 선택해 주세요." />
@@ -214,14 +434,25 @@
       <div class="content-header">
         <Folder size={18} />
         <h2>내 프로젝트</h2>
-        <Button
-          variant="destructive"
-          class="ml-auto shadow-lg/10 hover:scale-115 hover:bg-red-600 hover:text-white hover:brightness-105"
-          onclick={handleDeleteAllProjects}
-        >
-          <LucideTrash2 />
-          프로젝트 전체 삭제
-        </Button>
+        <div class="header-actions">
+          <Button
+            variant="outline"
+            class="mr-2 shadow-lg/10 hover:scale-105"
+            onclick={pasteProject}
+            disabled={!clipboardData}
+          >
+            <Copy size={16} />
+            붙여넣기
+          </Button>
+          <Button
+            variant="destructive"
+            class="shadow-lg/10 hover:scale-115 hover:bg-red-600 hover:text-white hover:brightness-105"
+            onclick={handleDeleteAllProjects}
+          >
+            <LucideTrash2 />
+            프로젝트 전체 삭제
+          </Button>
+        </div>
       </div>
 
       <div class="project-grid">
@@ -246,6 +477,17 @@
               title="프로젝트 삭제"
             >
               <X size={16} />
+            </button>
+            <button
+              class="copy-project-btn"
+              onclick={(e) => copyProject(project, e)}
+              title="프로젝트 복사"
+            >
+              {#if copiedProjectId === project.id}
+                <Check size={16} />
+              {:else}
+                <Copy size={16} />
+              {/if}
             </button>
             <div class="project-card" role="presentation" onclick={() => openProject(project.id)}>
               <div class="icon-wrapper">
@@ -378,6 +620,11 @@
     font-weight: 600;
     margin: 0;
   }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+  }
   .project-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
@@ -443,6 +690,31 @@
     background-color: #e74c3c;
     color: white;
     border-color: #c0392b;
+  }
+  .copy-project-btn {
+    position: absolute;
+    top: 8px;
+    right: 44px;
+    width: 28px;
+    height: 28px;
+    color: var(--muted-foreground);
+    border: 1px solid var(--muted-foreground);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 10;
+    opacity: 0;
+    transition: all 0.2s;
+  }
+  .project-card-wrapper:hover .copy-project-btn {
+    opacity: 1;
+  }
+  .copy-project-btn:hover {
+    background-color: #27ae60;
+    color: white;
+    border-color: #229954;
   }
   .info-btn {
     position: absolute;
