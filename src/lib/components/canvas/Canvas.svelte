@@ -2492,7 +2492,7 @@
         currentProjectName = name;
         currentProjectDescription = description;
         copiedBlocks = []; // 새 프로젝트 생성 시 복사 버퍼 초기화
-        showToastMessage("저장되었습니다!", "success");
+        showToastMessage(`${name} 저장되었습니다!`, "success");
         showSaveModal = false;
         goto(`?project=${currentProjectId}`, { invalidateAll: true });
       } else {
