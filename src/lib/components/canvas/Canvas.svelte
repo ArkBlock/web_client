@@ -47,6 +47,7 @@
   import OptimizeModal from "../modals/OptimizeModal.svelte";
   import LogListModal from "../modals/LogListModal.svelte";
   import { optimizeProjectSSE, checkProjectErrorsAPI, generateTrainCodeAPI } from "$lib/api/train";
+  import { PUBLIC_APP_API_BASE } from "$env/static/public";
 
   export let blocks = writable([]);
   export const canvasView = writable({
@@ -211,9 +212,10 @@
   let codeErrors = [];
   let lastBlocksHash = "";
 
-  const WS_URL = `/api/v1/ws/train`;
-  const CODE_PYTHON_URL = `/api/v1/train/code`;
-  const ERROR_PYTHON_URL = `/api/v1/train/error`;
+  // WebSocket URL을 환경 변수 기반으로 설정
+  const WS_URL = `${PUBLIC_APP_API_BASE.replace("https://", "wss://").replace("http://", "ws://")}/v1/ws/train`;
+  const CODE_PYTHON_URL = `${PUBLIC_APP_API_BASE}/v1/train/code`;
+  const ERROR_PYTHON_URL = `${PUBLIC_APP_API_BASE}/v1/train/error`;
 
   // 회원가입/로그인 관련 변수
   //authUser에는 id, email, username, created_at있음
@@ -716,12 +718,15 @@
     // 1. inputs 배열 생성 (새로운 형식)
     const datasetBlock = sortedBlocks[0];
     const datasetNewId = oldIdToNewIdMap.get(datasetBlock.id);
-    const isCustomInput = datasetBlock.apiData.type === "custom_dataset";
+
+    // 안전한 데이터 접근
+    const datasetApiData = datasetBlock.apiData || {};
+    const isCustomInput = datasetApiData.type === "custom_dataset";
     const inputs = [
       {
         id: datasetNewId,
         type: isCustomInput ? "custom" : datasetBlock.title.toLowerCase().replace(/ /g, "_"),
-        options: isCustomInput ? { custom_id: datasetBlock.apiData.custom_id } : {},
+        options: isCustomInput ? { custom_id: datasetApiData.custom_id } : {},
         next_ids: newIdToNextIdsMap.get(datasetNewId) || []
       }
     ];
@@ -731,10 +736,15 @@
     for (let i = 1; i < sortedBlocks.length; i++) {
       const currentBlock = sortedBlocks[i];
       const newId = oldIdToNewIdMap.get(currentBlock.id);
+
+      // 안전한 데이터 접근
+      const blockApiData = currentBlock.apiData || {};
+      const blockType = blockApiData.type || "unknown";
+
       const optionsObject = {};
 
-      if (currentBlock.apiData.options) {
-        currentBlock.apiData.options.forEach((opt) => {
+      if (blockApiData.options) {
+        blockApiData.options.forEach((opt) => {
           const key = opt.key;
           let value = opt.value;
           // fileInfo는 무조건 제외
@@ -798,7 +808,7 @@
       }
       layers.push({
         id: newId,
-        type: currentBlock.apiData.type,
+        type: blockType,
         options: optionsObject,
         next_ids: newIdToNextIdsMap.get(newId) || []
       });
@@ -895,9 +905,11 @@
       if (!fullProjectData) {
         showResultModal = false;
         isTraining = false;
-
         return;
       }
+
+      // 디버깅: 서버로 전송할 데이터 출력
+      console.log("[DEBUG] 서버로 전송할 전체 데이터:", JSON.stringify(fullProjectData, null, 2));
 
       // 1.5. 서버에 요청 전에에 차원 등 오류를 미리 체크
       let errors;
@@ -957,6 +969,9 @@
       const trainingData = { ...fullProjectData };
       delete trainingData.metadata;
 
+      // 디버깅: 학습용 데이터 출력
+      console.log("[DEBUG] 학습용 데이터 (metadata 제외):", JSON.stringify(trainingData, null, 2));
+
       // 3. 웹소켓으로 trainingData를 전송
       liveTrainingData = {
         status: "connecting",
@@ -990,6 +1005,7 @@
       if (socket && socket.readyState === WebSocket.OPEN) {
         try {
           const initPacket = { id: "Init", code_lang: "keras", project: trainingData };
+          console.log("[DEBUG] 초기화 패킷:", JSON.stringify(initPacket, null, 2));
           socket.send(JSON.stringify(initPacket));
           apiResponse = "블록 데이터 전송됨 - 학습 시작 요청 전송";
         } catch (error) {
@@ -2745,7 +2761,9 @@
     if (optimizeSocket && optimizeSocket.readyState === WebSocket.OPEN) {
       optimizeSocket.close(1000, "새로운 최적화 요청");
     }
-    optimizeSocket = new WebSocket("/api/v1/ws/optimize");
+    optimizeSocket = new WebSocket(
+      `${PUBLIC_APP_API_BASE.replace("https://", "wss://").replace("http://", "ws://")}/v1/ws/optimize`
+    );
 
     optimizeSocket.onopen = () => {
       // Init 패킷 전송
