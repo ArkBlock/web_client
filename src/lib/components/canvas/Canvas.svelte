@@ -701,7 +701,7 @@
   function generateTrainingJSON(showModalOnError = true) {
     if (get(blocks).length === 0) {
       if (showModalOnError) {
-        errorMessages = ["편집기에 연결된 블록이 없습니다."];
+        errorMessages = ["캔버스에 연결된 블록이 없습니다."];
       }
       return null;
     }
@@ -2025,8 +2025,7 @@
     for (const block of get(blocks)) {
       // input에서 output으로 드래그 시에는 fromBlockId를 찾는다
       if (connecting.direction === "input") {
-        //if (block.id === connecting.toBlockId) continue;
-
+        if (block.id === connecting.toBlockId) continue;
         const targetBlockElement = document.querySelector(
           `div[data-block-id='${block.id}'] .layer-block`
         );
@@ -2043,8 +2042,7 @@
         }
       } else {
         // 기존 output에서 input으로 드래그
-        //if (block.id === connecting.fromBlockId) continue;
-
+        if (block.id === connecting.fromBlockId) continue;
         const targetBlockElement = document.querySelector(
           `div[data-block-id='${block.id}'] .layer-block`
         );
@@ -2712,20 +2710,16 @@
     // 로그인하지 않아도 학습하기 버튼은 조건만 맞으면 활성화
     // if (!authUser) return true; // 이 줄 완전히 제거
     if ($blocks.length === 0 || $connections.length === 0) return true;
-
     if (
       errorConfiguration?.type === "input_output_count" ||
       errorBlockIds.size > 0 ||
       errorMessages.length > 0
     )
       return true;
-
     const orderResult = getTopologicalOrder();
 
     if (orderResult.error) return true;
-
     if (orderResult.sortedBlocks && orderResult.sortedBlocks.length < 2) return true;
-
     return false;
   })();
 

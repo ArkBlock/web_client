@@ -195,6 +195,7 @@
 
     // 정규화
     Dropout: "정규화",
+    BatchNormalization: "정규화",
 
     // 변환
     Reshape: "변환",

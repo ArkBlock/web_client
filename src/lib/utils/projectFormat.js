@@ -200,6 +200,7 @@ function getBlockTitleFromType(type) {
 
     // 정규화
     dropout: "Dropout",
+    batch_normalization: "BatchNormalization",
 
     // 변환
     flatten: "Flatten",
