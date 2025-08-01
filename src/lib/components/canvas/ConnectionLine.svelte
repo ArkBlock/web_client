@@ -15,7 +15,6 @@
       const fromBlock = allBlocks.find((b) => b.id === conn.from);
       const toBlock = allBlocks.find((b) => b.id === conn.to);
 
-      // 연결 차단: toBlock이 dataset/custom_dataset이면 연결선 그리지 않음
       if (
         toBlock &&
         (toBlock.apiData?.type === "dataset" || toBlock.apiData?.type === "custom_dataset")
@@ -28,21 +27,47 @@
         const fromEl = document.querySelector(`div[data-block-id='${conn.from}'] .layer-block`);
         const toEl = document.querySelector(`div[data-block-id='${conn.to}'] .layer-block`);
 
-        if (fromEl && toEl) {
-          const p1 = {
-            x: fromBlock.x + fromEl.offsetWidth / 2,
-            y: fromBlock.y + fromEl.offsetHeight
-          };
-          const p2 = {
-            x: toBlock.x + toEl.offsetWidth / 2,
-            y: toBlock.y
-          };
-
-          const yDiff = Math.abs(p2.y - p1.y);
-          const controlPointOffset = Math.max(50, yDiff / 2);
-
-          pathData = `M ${p1.x} ${p1.y} C ${p1.x} ${p1.y + controlPointOffset}, ${p2.x} ${p2.y - controlPointOffset}, ${p2.x} ${p2.y}`;
+        if (!fromEl || !toEl) {
+          pathData = "";
+          return;
         }
+
+        const startX = fromBlock.x + fromEl.offsetWidth / 2;
+        const startY = fromBlock.y + fromEl.offsetHeight;
+        const endX = toBlock.x + toEl.offsetWidth / 2;
+        const endY = toBlock.y;
+
+        if (conn.from >= conn.to) {
+          const w = fromEl.offsetWidth;
+          const h = fromEl.offsetHeight;
+
+          const startX = fromBlock.x + w / 2;
+          const startY = fromBlock.y + h;
+
+          const endX = toBlock.x + w / 2;
+          const endY = toBlock.y;
+
+          const rX = Math.max(300, h) * (startX - endX > 0 ? -1 : 1);
+          const rY = Math.max(250, w);
+
+          pathData = [
+            `M ${startX} ${startY}`,
+            `C ${startX + rX} ${startY + rY}`,
+            `  ${endX + rX} ${endY - rY}`,
+            `  ${endX} ${endY}`
+          ].join(" ");
+          return;
+        }
+
+        // 일반 연결
+        const yDiff = Math.abs(endY - startY);
+        const controlPointOffset = Math.max(50, yDiff / 2);
+
+        pathData =
+          `M ${startX} ${startY}` +
+          ` C ${startX} ${startY + controlPointOffset}` +
+          `, ${endX} ${endY - controlPointOffset}` +
+          `, ${endX} ${endY}`;
       }
     });
 
