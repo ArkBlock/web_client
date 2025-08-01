@@ -49,6 +49,7 @@
   import { optimizeProjectSSE, checkProjectErrorsAPI, generateTrainCodeAPI } from "$lib/api/train";
 
   import { PUBLIC_APP_BASE } from "$env/static/public";
+  import { toast } from "svelte-sonner";
 
   export let blocks = writable([]);
   export const canvasView = writable({
@@ -1543,13 +1544,15 @@
         body: JSON.stringify({ code_lang: "keras", project: errorCheckData })
       });
 
-      // if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+
       const result = await response.json();
 
       return result.errors || [];
-    } catch (error) {
-      console.error("Error checking project:", error);
-      return [`에러 체크 실패: ${error.message}`];
+    } catch (err) {
+      console.error("Error checking project:", err);
+      toast.error("프로젝트 오류를 확인할 때, 알 수 없는 오류가 발생했습니다!");
+      return [`에러 체크 실패: ${err.message}`];
     }
   }
 
@@ -2706,7 +2709,6 @@
       return true;
 
     const orderResult = getTopologicalOrder();
-    console.log(orderResult);
 
     if (orderResult.error) return true;
 
