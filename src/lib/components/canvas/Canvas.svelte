@@ -2629,8 +2629,8 @@
     });
 
     // 3. 데이터셋 블록과 출력 블록 판별
-    const datasetBlocks = connectedBlocks.filter((b) => 
-      b.apiData?.type === "dataset" || b.apiData?.type === "custom_dataset"
+    const datasetBlocks = connectedBlocks.filter(
+      (b) => b.apiData?.type === "dataset" || b.apiData?.type === "custom_dataset"
     );
     const outputBlocks = connectedBlocks.filter((b) => outDegree.get(b.id) === 0);
 
@@ -2648,7 +2648,7 @@
         errorMsg += `[데이터셋 블록]은 반드시 1개여야 합니다. 현재: ${datasetBlocks.length}개.\n`;
       }
     }
-    
+
     // 출력 블록이 1개가 아니면 오류
     if (outputBlocks.length !== 1) {
       hasError = true;
@@ -3194,7 +3194,9 @@
                       <h5 class="mb-1 font-normal text-red-500 dark:text-red-400">
                         데이터셋/출력 개수 오류
                       </h5>
-                      <p class="mb-2 text-sm">다음 블록에서 데이터셋/출력 개수 오류가 발생했습니다:</p>
+                      <p class="mb-2 text-sm">
+                        다음 블록에서 데이터셋/출력 개수 오류가 발생했습니다:
+                      </p>
                       <ul class="mb-2">
                         {#each errorBlockInfoList as info}
                           <li class="mb-2">
