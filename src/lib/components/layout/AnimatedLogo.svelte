@@ -37,6 +37,7 @@
     }
 
     @keyframes logo-red {
+      0%,
       10% {
         transform: translateY(-80rem);
       }
