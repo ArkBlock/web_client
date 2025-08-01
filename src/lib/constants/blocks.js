@@ -70,6 +70,7 @@ const categoryMap = Object.assign({
   GlobalAveragePooling2D: "풀링",
   GlobalAveragePooling3D: "풀링",
   Dropout: "정규화",
+  BatchNormalization: "정규화",
   Reshape: "변환",
   Flatten: "변환",
   RepeatVector: "변환",
@@ -1368,6 +1369,54 @@ const _availableBlocks = [
       parameters: [
         { name: "rate", explanation: "비활성화할 뉴런의 비율 (0과 1 사이)." },
         { name: "seed", explanation: "재현성을 위한 난수 시드값." }
+      ]
+    }
+  },
+  {
+    title: "BatchNormalization",
+    type: "batch_normalization",
+    apiDataTemplate: {
+      type: "batch_normalization",
+      options: [
+        { key: "axis", label: "Axis", type: "text", value: 1, filter: "onlyNumbers" },
+        { key: "momentum", label: "Momentum", type: "text", value: 0.99, filter: "numbersAndDot" },
+        { key: "epsilon", label: "Epsilon", type: "text", value: 0.001, filter: "numbersAndDot" },
+        { key: "center", label: "Center", type: "select", value: true, choices: [true, false] },
+        { key: "scale", label: "Scale", type: "select", value: true, choices: [true, false] },
+        {
+          key: "beta_initializer",
+          label: "Beta Initializer",
+          type: "text",
+          value: "zeros",
+          filter: "onlyEnglish"
+        },
+        {
+          key: "gamma_initializer",
+          label: "Gamma Initializer",
+          type: "text",
+          value: "ones",
+          filter: "onlyEnglish"
+        }
+      ]
+    },
+    details: {
+      description: "배치 단위로 입력을 정규화하여 학습을 안정화하고 가속화합니다.",
+      usage: "주로 Dense 레이어나 Convolutional 레이어 다음에 위치하여 학습을 안정화합니다.",
+      parameters: [
+        { name: "axis", explanation: "정규화되어야 할 축을 정합니다. 정수입니다." },
+        { name: "momentum", explanation: "이동 평균의 모멘텀입니다. 실수입니다." },
+        {
+          name: "epsilon",
+          explanation:
+            "0으로 나누는 것을 피하기 위해 분산에 작은 부동 소수점을 추가합니다. 실수입니다."
+        },
+        {
+          name: "center",
+          explanation: "true이면 정규화된 텐서에 베타의 오프셋을 추가합니다. true 또는 false입니다."
+        },
+        { name: "scale", explanation: "true이면 감마를 곱합니다. true 또는 false입니다." },
+        { name: "beta_initializer", explanation: "베타 가중치를 초기화합니다." },
+        { name: "gamma_initializer", explanation: "감마 가중치에 대한 초기화합니다." }
       ]
     }
   },

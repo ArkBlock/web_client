@@ -586,7 +586,8 @@
   :global([data-type="global_average_pooling_3d"]) {
     --category-color: #8e44ad;
   }
-  :global([data-type="dropout"]) {
+  :global([data-type="dropout"]),
+  :global([data-type="batch_normalization"]) {
     --category-color: #e74c3c;
   }
   :global([data-type="reshape"]),
