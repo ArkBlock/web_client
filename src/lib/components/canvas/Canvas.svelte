@@ -264,7 +264,6 @@
       } else {
         copiedBlocks = []; // 선택된 블록이 없으면 복사 배열 초기화
       }
-      e.preventDefault();
     }
 
     // 전체 선택 Ctrl+A
