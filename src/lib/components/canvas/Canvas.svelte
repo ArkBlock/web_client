@@ -2630,23 +2630,36 @@
       outDegree.set(c.from, (outDegree.get(c.from) || 0) + 1);
     });
 
-    // 3. 인풋/아웃풋 블록 판별
-    const inputBlocks = connectedBlocks.filter((b) => inDegree.get(b.id) === 0);
+    // 3. 데이터셋 블록과 출력 블록 판별
+    const datasetBlocks = connectedBlocks.filter((b) => 
+      b.apiData?.type === "dataset" || b.apiData?.type === "custom_dataset"
+    );
     const outputBlocks = connectedBlocks.filter((b) => outDegree.get(b.id) === 0);
 
     let hasError = false;
     let errorBlockSet = new Set();
     let errorMsg = "";
 
-    if (inputBlocks.length > 1) {
+    // 데이터셋 블록이 1개가 아니면 오류
+    if (datasetBlocks.length !== 1) {
       hasError = true;
-      inputBlocks.forEach((b) => errorBlockSet.add(b.id));
-      errorMsg += `[입력블록]은 반드시 1개여야 합니다. 현재: ${inputBlocks.length}개.\n`;
+      datasetBlocks.forEach((b) => errorBlockSet.add(b.id));
+      if (datasetBlocks.length === 0) {
+        errorMsg += `[데이터셋 블록]은 반드시 1개여야 합니다. 현재: 0개.\n`;
+      } else {
+        errorMsg += `[데이터셋 블록]은 반드시 1개여야 합니다. 현재: ${datasetBlocks.length}개.\n`;
+      }
     }
-    if (outputBlocks.length > 1) {
+    
+    // 출력 블록이 1개가 아니면 오류
+    if (outputBlocks.length !== 1) {
       hasError = true;
       outputBlocks.forEach((b) => errorBlockSet.add(b.id));
-      errorMsg += `[출력블록]은 반드시 1개여야 합니다. 현재: ${outputBlocks.length}개.`;
+      if (outputBlocks.length === 0) {
+        errorMsg += `[출력 블록]은 반드시 1개여야 합니다. 현재: 0개.`;
+      } else {
+        errorMsg += `[출력 블록]은 반드시 1개여야 합니다. 현재: ${outputBlocks.length}개.`;
+      }
     }
 
     if (hasError) {
@@ -3185,9 +3198,9 @@
                   {#if errorConfiguration?.type === "input_output_count"}
                     <div class="error-section mb-3">
                       <h5 class="mb-1 font-normal text-red-500 dark:text-red-400">
-                        입력/출력 개수 오류
+                        데이터셋/출력 개수 오류
                       </h5>
-                      <p class="mb-2 text-sm">다음 블록에서 입력/출력 개수 오류가 발생했습니다:</p>
+                      <p class="mb-2 text-sm">다음 블록에서 데이터셋/출력 개수 오류가 발생했습니다:</p>
                       <ul class="mb-2">
                         {#each errorBlockInfoList as info}
                           <li class="mb-2">
@@ -3200,7 +3213,7 @@
                         {/each}
                       </ul>
                       <p class="text-sm text-gray-600 dark:text-gray-300">
-                        입력/출력 블록 개수를 확인하고 수정해주세요.
+                        데이터셋 블록과 출력 블록 개수를 확인하고 수정해주세요.
                       </p>
                     </div>
                   {/if}
