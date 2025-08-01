@@ -196,18 +196,35 @@
   }
 
   // 숫자만 입력 가능하도록 필터링
-  function filterNumbersOnly(value) {
-    return value.replace(/[^0-9]/g, "");
+  function filterNumbersOnly(value, min, max) {
+    let num = parseInt(value.replace(/[^0-9]/g, ""), 10);
+    if (!num) {
+      num = 0;
+    }
+    return Math.min(max ?? num, Math.max(min ?? num, num));
   }
+
   // 영문자만 입력 가능하도록 필터링
   function filterEnglishOnly(value) {
     return value.replace(/[^a-zA-Z]/g, "");
   }
 
   // 숫자, 소수점
-  function filterNumbersAndDot(value) {
-    return value.replace(/[^0-9.]/g, "");
+  function filterNumbersAndDot(value, min, max) {
+    if (value.endsWith(".")) {
+      value += "0";
+    }
+    let num = parseFloat(value);
+    if (!num) {
+      num = 0.0;
+    }
+    num = Math.min(max ?? num, Math.max(min ?? num, num));
+    if (Math.floor(num) === num) {
+      num = String(num) + ".0";
+    }
+    return num;
   }
+
   // 숫자, 콤마
   function filterNumbersAndComma(value) {
     return value.replace(/[^0-9,]/g, "");
@@ -251,11 +268,11 @@
 
     // 필터 적용
     if (option.filter === "onlyNumbers") {
-      value = filterNumbersOnly(value);
+      value = filterNumbersOnly(value, option.min, option.max);
     } else if (option.filter === "onlyEnglish") {
       value = filterEnglishOnly(value);
     } else if (option.filter === "numbersAndDot") {
-      value = filterNumbersAndDot(value);
+      value = filterNumbersAndDot(value, option.min, option.max);
     } else if (option.filter === "numbersAndComma") {
       value = filterNumbersAndComma(value);
     } else if (option.filter === "noneNumbersComma") {

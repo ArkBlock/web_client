@@ -137,7 +137,15 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "dense",
       options: [
-        { key: "units", label: "Units", type: "text", value: 10, filter: "onlyNumbers" },
+        {
+          key: "units",
+          label: "Units",
+          type: "text",
+          value: 10,
+          filter: "onlyNumbers",
+          min: 1,
+          max: 10000
+        },
         {
           key: "activation",
           label: "Activation",
@@ -1359,7 +1367,15 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "dropout",
       options: [
-        { key: "rate", label: "Rate", type: "text", value: 0.5, filter: "numbersAndDot" },
+        {
+          key: "rate",
+          label: "Rate",
+          type: "text",
+          value: 0.5,
+          filter: "numbersAndDot",
+          min: 0.0,
+          max: 1.0
+        },
         { key: "seed", label: "Seed", type: "text", value: 0, filter: "onlyNumbers" }
       ]
     },
