@@ -2270,13 +2270,23 @@
 
   // 블록 구성 변경을 감지하고 오류 표시를 해제하는 함수
   function checkAndClearErrorsOnConfigChange() {
+    // 이 함수는 빠르게 실행되므로 에러 체크 상태를 즉시 해제
     if (errorBlockIds.size > 0 && hasConfigurationChanged()) {
       clearErrorHighlights();
     }
+    // 구성 변경 체크는 빠르므로 입출력 체크만 완료 처리
+    // 차원 체크는 실제 차원 체크 함수에서만 완료 처리
+    if (!isInputOutputCheckComplete) {
+      isInputOutputCheckComplete = true;
+    }
+    updateErrorCheckStatus();
   }
 
   // 연결선 추가 시 차원 에러를 체크하는 함수
   async function checkDimensionErrorsOnConnection() {
+    isErrorCheckInProgress = true;
+    isDimensionCheckComplete = false;
+
     try {
       const errors = await checkProjectErrors();
       if (errors.length > 0) {
@@ -2412,6 +2422,10 @@
       }
     } catch (error) {
       console.error("차원 에러 체크 실패:", error);
+    } finally {
+      // 차원 체크 완료 상태 설정
+      isDimensionCheckComplete = true;
+      updateErrorCheckStatus();
     }
   }
 
@@ -2607,6 +2621,9 @@
 
   // 입력/출력 블록 개수 체크 함수
   function checkInputOutputCount() {
+    isErrorCheckInProgress = true;
+    isInputOutputCheckComplete = false;
+
     const allBlocks = get(blocks);
     const allConnections = get(connections);
 
@@ -2701,6 +2718,18 @@
         errorConfiguration = null;
       }
     }
+
+    // 입출력 체크 완료 상태 설정
+    isInputOutputCheckComplete = true;
+    updateErrorCheckStatus();
+  }
+
+  // 에러 체크 상태 업데이트 함수
+  function updateErrorCheckStatus() {
+    // 입출력 체크와 차원 체크가 모두 완료되었을 때만 에러 체크 진행 상태 해제
+    if (isInputOutputCheckComplete && isDimensionCheckComplete) {
+      isErrorCheckInProgress = false;
+    }
   }
 
   // 연결된 컴포넌트들을 찾는 함수
@@ -2761,7 +2790,12 @@
     if (dimensionErrorCheckTimeout) clearTimeout(dimensionErrorCheckTimeout);
     dimensionErrorCheckTimeout = setTimeout(() => {
       // 입출력 개수 에러가 있으면 차원 에러 체크 스킵
-      if (errorConfiguration?.type === "input_output_count") return;
+      if (errorConfiguration?.type === "input_output_count") {
+        // 입출력 에러가 있으면 차원 체크를 스킵하지만 완료 상태는 설정
+        isDimensionCheckComplete = true;
+        updateErrorCheckStatus();
+        return;
+      }
       checkDimensionErrorsOnConnection();
     }, 400); // 느린 반응
   }
@@ -2769,13 +2803,26 @@
   $: {
     // blocks, connections이 바뀔 때마다 입출력 개수 체크 → 구성 변경 체크 → 차원 에러 체크 순서로 실행
     if (browser && $blocks && $connections) {
+      // 에러 체크 상태 초기화
+      isErrorCheckInProgress = true;
+      isInputOutputCheckComplete = false;
+      isDimensionCheckComplete = false;
+
       checkInputOutputCount(); // 1. 입출력 개수 체크
       debounceCheckConfigChange(); // 2. 구성 변경 체크(빠름)
       debounceCheckDimensionErrors(); // 3. 차원 에러 체크(느림, 조건부)
     }
   }
 
+  // 에러 체크 상태 추적 변수들
+  let isErrorCheckInProgress = false;
+  let isInputOutputCheckComplete = false;
+  let isDimensionCheckComplete = false;
+
   $: isTrainingDisabled = (() => {
+    // 에러 체크가 진행 중이면 비활성화
+    if (isErrorCheckInProgress) return true;
+
     // 로그인하지 않아도 학습하기 버튼은 조건만 맞으면 활성화
     // if (!authUser) return true; // 이 줄 완전히 제거
     if ($blocks.length === 0 || $connections.length === 0) return true;
@@ -2794,6 +2841,9 @@
 
   // 레이어 최적화 버튼은 로그인 필요
   $: isOptimizeDisabled = (() => {
+    // 에러 체크가 진행 중이면 비활성화
+    if (isErrorCheckInProgress) return true;
+
     if (!authUser) return true; // 로그인 안했으면 비활성화
     // 나머지 조건은 학습하기와 동일
     if ($blocks.length === 0 || $connections.length === 0) return true;
