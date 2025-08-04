@@ -12,7 +12,8 @@
     Shuffle,
     Upload,
     X,
-    Blocks
+    Blocks,
+    Repeat
   } from "@lucide/svelte";
   import NameInputModal from "$lib/components/modals/NameInputModal.svelte";
   import UploadProgressModal from "../modals/UploadProgressModal.svelte";
@@ -31,6 +32,7 @@
     { name: "풀링", icon: Layers, color: "#8e44ad" },
     { name: "정규화", icon: Network, color: "#e74c3c" },
     { name: "변환", icon: Shuffle, color: "#f39c12" },
+    { name: "순환", icon: Repeat, color: "#e67e22" },
     { name: "모델", icon: Blocks, color: "#2ecc71" }
   ];
 
@@ -210,7 +212,11 @@
     UpSampling3D: "변환",
     ZeroPadding1D: "변환",
     ZeroPadding2D: "변환",
-    ZeroPadding3D: "변환"
+    ZeroPadding3D: "변환",
+
+    //순환
+    LSTM: "순환",
+    SimpleRNN: "순환"
   };
 
   function handleCategoryClick(categoryName) {

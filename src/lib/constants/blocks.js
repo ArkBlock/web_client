@@ -1648,6 +1648,104 @@ const _availableBlocks = [
         }
       ]
     }
+  },
+  {
+    title: "LSTM",
+    type: "lstm",
+    apiDataTemplate: {
+      type: "lstm",
+      options: [
+        {
+          key: "units",
+          label: "Units",
+          type: "text",
+          value: 50,
+          filter: "onlyNumbers",
+          min: 1,
+          max: 10000
+        },
+        {
+          key: "activation",
+          label: "Activation",
+          type: "select",
+          value: "tanh",
+          choices: activationFunctionChoices
+        },
+        {
+          key: "recurrent_activation",
+          label: "Recurrent Activation",
+          type: "select",
+          value: "sigmoid",
+          choices: activationFunctionChoices
+        }
+      ]
+    },
+    details: {
+      description: "Long Short-Term Memory 네트워크로 시퀀스 데이터의 장기 의존성을 학습합니다.",
+      usage: "자연어 처리, 시계열 예측, 음성 인식 등에 사용됩니다.",
+      parameters: [
+        { name: "units", explanation: "출력 공간의 차원입니다. 양의 정수입니다." },
+        {
+          name: "activation",
+          explanation:
+            "사용할 활성화 함수입니다. 기본적으로 tanh입니다. none 문자열을 사용하면, 활성 함수가 적용되지 않습니다."
+        },
+        {
+          name: "recurrent_activation",
+          explanation:
+            "재귀 단계에 사용할 활성화 함수입니다. 기본적으로 sigmoid입니다. none 문자열을 사용하면, 활성 함수가 적용되지 않습니다."
+        }
+      ]
+    }
+  },
+  {
+    title: "SimpleRNN",
+    type: "simple_rnn",
+    apiDataTemplate: {
+      type: "simple_rnn",
+      options: [
+        {
+          key: "units",
+          label: "Units",
+          type: "text",
+          value: 50,
+          filter: "onlyNumbers",
+          min: 1,
+          max: 10000
+        },
+        {
+          key: "activation",
+          label: "Activation",
+          type: "select",
+          value: "tanh",
+          choices: activationFunctionChoices
+        },
+        {
+          key: "use_bias",
+          label: "Use Bias",
+          type: "select",
+          value: true,
+          choices: isUseBiasChoices
+        }
+      ]
+    },
+    details: {
+      description: "가장 기본적인 순환 신경망으로 시퀀스 데이터를 처리합니다.",
+      usage: "간단한 시퀀스 모델링이나 RNN의 기본 개념을 이해할 때 사용됩니다.",
+      parameters: [
+        { name: "units", explanation: "출력 공간의 차원입니다. 양의 정수입니다." },
+        {
+          name: "activation",
+          explanation:
+            "사용할 활성화 함수입니다. 기본적으로 tanh입니다. none 문자열을 사용하면, 활성 함수가 적용되지 않습니다."
+        },
+        {
+          name: "use_bias",
+          explanation:
+            "레이어가 바이어스 벡터를 사용해야 하는지 여부입니다. true 또는 false입니다. 기본값은 true입니다."
+        }
+      ]
+    }
   }
 ];
 

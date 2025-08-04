@@ -1,7 +1,7 @@
 <script>
   // @ts-nocheck
   import { createEventDispatcher } from "svelte";
-  import { X, Layers, ArrowRight, Database, Cpu, Network, Shuffle } from "@lucide/svelte";
+  import { X, Layers, ArrowRight, Database, Cpu, Network, Shuffle, Repeat } from "@lucide/svelte";
 
   export let open = false;
   export let layerData = null;
@@ -21,7 +21,7 @@
     풀링: Network,
     정규화: Shuffle,
     변환: Shuffle,
-    순환: Network
+    순환: Repeat
   };
 
   // 카테고리별 색상 매핑 (실제 블록 색상과 일치)

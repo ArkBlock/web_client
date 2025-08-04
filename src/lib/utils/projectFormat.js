@@ -216,7 +216,11 @@ function getBlockTitleFromType(type) {
     up_sampling_3d: "UpSampling3D",
     zero_padding_1d: "ZeroPadding1D",
     zero_padding_2d: "ZeroPadding2D",
-    zero_padding_3d: "ZeroPadding3D"
+    zero_padding_3d: "ZeroPadding3D",
+
+    //순환
+    lstm: "LSTM",
+    simple_rnn: "SimpleRNN"
   };
 
   return titleMap[type] || type.replace(/_/g, " ");

@@ -55,7 +55,7 @@
       if (e.shiftKey) {
         selectedBlocks.update((s) => {
           const blockId = Number(block.id);
-          const newSet = new Set(s);
+          const newSet = new SvelteSet(s);
           if (newSet.has(blockId)) {
             newSet.delete(blockId);
           } else {
@@ -153,7 +153,7 @@
       conns.filter((c) => Number(c.from) !== blockId && Number(c.to) !== blockId)
     );
     selectedBlocks.update((s) => {
-      const newSet = new Set(s);
+      const newSet = new SvelteSet(s);
       newSet.delete(blockId);
       return newSet;
     });
@@ -623,6 +623,10 @@
   :global([data-type="zero_padding_2d"]),
   :global([data-type="zero_padding_3d"]) {
     --category-color: #f39c12;
+  }
+  :global([data-type="lstm"]),
+  :global([data-type="simple_rnn"]) {
+    --category-color: #e67e22;
   }
 
   /* 오버레이: 설정창이 펼쳐질 때만 블록 아래에 핸들 가림막 */
