@@ -2912,7 +2912,15 @@
         const newConnections = restoreConnectionsFromServer(data.project);
         blocks.set(mergedBlocks);
         connections.set(newConnections);
-        showToastMessage("레이어 최적화가 완료되었습니다.", "success");
+
+        // duration이 있으면 초 단위로 변환하여 토스트 메시지 표시
+        if (data.duration) {
+          const durationInSeconds = Math.round(data.duration / 1000);
+          showToastMessage(`레이어 최적화 완료! (${durationInSeconds}초 소요)`, "success");
+        } else {
+          showToastMessage("레이어 최적화가 완료되었습니다.", "success");
+        }
+
         saveCanvasState("optimize");
         showOptimizeModal = false;
         if (optimizeConnectionCheckInterval) {
