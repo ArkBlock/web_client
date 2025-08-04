@@ -739,7 +739,7 @@
   }
   .block-title {
     font-weight: 600;
-    font-size: 1rem;
+    font-size: 0.94rem;
     word-break: break-word;
     white-space: normal;
   }
