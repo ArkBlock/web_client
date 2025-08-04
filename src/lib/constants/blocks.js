@@ -294,27 +294,6 @@ const _availableBlocks = [
           choices: paddingChoices.concat("causal")
         },
         {
-          key: "data_format",
-          label: "Data Format",
-          type: "select",
-          value: "channels_last",
-          choices: dataFormatChoices
-        },
-        {
-          key: "dilation_rate",
-          label: "Dilation Rate",
-          type: "text",
-          value: 1,
-          filter: "onlyNumbers"
-        },
-        {
-          key: "groups",
-          label: "Groups",
-          type: "text",
-          value: 1,
-          filter: "onlyNumbers"
-        },
-        {
           key: "activation",
           label: "Activation",
           type: "select",
@@ -359,27 +338,6 @@ const _availableBlocks = [
           type: "select",
           value: "valid",
           choices: paddingChoices
-        },
-        {
-          key: "data_format",
-          label: "Data Format",
-          type: "select",
-          value: "channels_last",
-          choices: dataFormatChoices
-        },
-        {
-          key: "dilation_rate",
-          label: "Dilation Rate",
-          type: "number[]",
-          value: [1, 1],
-          filter: "numbersAndComma"
-        },
-        {
-          key: "groups",
-          label: "Groups",
-          type: "text",
-          value: 1,
-          filter: "onlyNumbers"
         },
         {
           key: "activation",
@@ -428,27 +386,6 @@ const _availableBlocks = [
           choices: paddingChoices
         },
         {
-          key: "data_format",
-          label: "Data Format",
-          type: "select",
-          value: "channels_last",
-          choices: dataFormatChoices
-        },
-        {
-          key: "dilation_rate",
-          label: "Dilation Rate",
-          type: "number[]",
-          value: [1, 1, 1],
-          filter: "numbersAndComma"
-        },
-        {
-          key: "groups",
-          label: "Groups",
-          type: "text",
-          value: 1,
-          filter: "onlyNumbers"
-        },
-        {
           key: "activation",
           label: "Activation",
           type: "select",
@@ -487,20 +424,6 @@ const _availableBlocks = [
           type: "select",
           value: "valid",
           choices: paddingChoices
-        },
-        {
-          key: "data_format",
-          label: "Data Format",
-          type: "select",
-          value: "channels_last",
-          choices: dataFormatChoices
-        },
-        {
-          key: "dilation_rate",
-          label: "Dilation Rate",
-          type: "text",
-          value: 1,
-          filter: "onlyNumbers"
         },
         {
           key: "depth_multiplier",
@@ -556,20 +479,6 @@ const _availableBlocks = [
           choices: paddingChoices
         },
         {
-          key: "data_format",
-          label: "Data Format",
-          type: "select",
-          value: "channels_last",
-          choices: dataFormatChoices
-        },
-        {
-          key: "dilation_rate",
-          label: "Dilation Rate",
-          type: "number[]",
-          value: [1, 1],
-          filter: "numbersAndComma"
-        },
-        {
           key: "depth_multiplier",
           label: "Depth Multiplier",
           type: "text",
@@ -623,20 +532,6 @@ const _availableBlocks = [
           filter: "onlyNumbers"
         },
         {
-          key: "data_format",
-          label: "Data Format",
-          type: "select",
-          value: "channels_last",
-          choices: dataFormatChoices
-        },
-        {
-          key: "dilation_rate",
-          label: "Dilation Rate",
-          type: "text",
-          value: 1,
-          filter: "onlyNumbers"
-        },
-        {
           key: "activation",
           label: "Activation",
           type: "select",
@@ -683,20 +578,6 @@ const _availableBlocks = [
           filter: "onlyNumbers"
         },
         {
-          key: "data_format",
-          label: "Data Format",
-          type: "select",
-          value: "channels_last",
-          choices: dataFormatChoices
-        },
-        {
-          key: "dilation_rate",
-          label: "Dilation Rate",
-          type: "number[]",
-          value: [1, 1],
-          filter: "numbersAndComma"
-        },
-        {
           key: "activation",
           label: "Activation",
           type: "select",
@@ -735,20 +616,6 @@ const _availableBlocks = [
           type: "select",
           value: "valid",
           choices: paddingChoices
-        },
-        {
-          key: "data_format",
-          label: "Data Format",
-          type: "select",
-          value: "channels_last",
-          choices: dataFormatChoices
-        },
-        {
-          key: "dilation_rate",
-          label: "Dilation Rate",
-          type: "text",
-          value: 1,
-          filter: "onlyNumbers"
         },
         {
           key: "activation",
@@ -797,20 +664,6 @@ const _availableBlocks = [
           choices: paddingChoices
         },
         {
-          key: "data_format",
-          label: "Data Format",
-          type: "select",
-          value: "channels_last",
-          choices: dataFormatChoices
-        },
-        {
-          key: "dilation_rate",
-          label: "Dilation Rate",
-          type: "number[]",
-          value: [1, 1],
-          filter: "numbersAndComma"
-        },
-        {
           key: "activation",
           label: "Activation",
           type: "select",
@@ -857,20 +710,6 @@ const _availableBlocks = [
           choices: paddingChoices
         },
         {
-          key: "data_format",
-          label: "Data Format",
-          type: "select",
-          value: "channels_last",
-          choices: dataFormatChoices
-        },
-        {
-          key: "dilation_rate",
-          label: "Dilation Rate",
-          type: "number[]",
-          value: [1, 1, 1],
-          filter: "numbersAndComma"
-        },
-        {
           key: "activation",
           label: "Activation",
           type: "select",
@@ -904,13 +743,6 @@ const _availableBlocks = [
           type: "select",
           value: "valid",
           choices: paddingChoices
-        },
-        {
-          key: "data_format",
-          label: "Data Format",
-          type: "select",
-          value: "channels_last",
-          choices: dataFormatChoices
         }
       ]
     },
@@ -920,11 +752,7 @@ const _availableBlocks = [
       parameters: [
         { name: "pool_size", explanation: "최댓값을 추출할 영역의 크기." },
         { name: "strides", explanation: "이동 거리. 'none'이면 pool_size와 동일." },
-        { name: "padding", explanation: "패딩 방법. 'valid' 또는 'same'." },
-        {
-          name: "data_format",
-          explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
-        }
+        { name: "padding", explanation: "패딩 방법. 'valid' 또는 'same'." }
       ]
     }
   },
@@ -948,13 +776,6 @@ const _availableBlocks = [
           type: "select",
           value: "valid",
           choices: paddingChoices
-        },
-        {
-          key: "data_format",
-          label: "Data Format",
-          type: "select",
-          value: "channels_last",
-          choices: dataFormatChoices
         }
       ]
     },
@@ -964,11 +785,7 @@ const _availableBlocks = [
       parameters: [
         { name: "pool_size", explanation: "최댓값을 추출할 영역의 크기." },
         { name: "strides", explanation: "이동 거리. 'none'이면 pool_size와 동일." },
-        { name: "padding", explanation: "패딩 방법. 'valid' 또는 'same'." },
-        {
-          name: "data_format",
-          explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
-        }
+        { name: "padding", explanation: "패딩 방법. 'valid' 또는 'same'." }
       ]
     }
   },
@@ -992,13 +809,6 @@ const _availableBlocks = [
           type: "select",
           value: "valid",
           choices: paddingChoices
-        },
-        {
-          key: "data_format",
-          label: "Data Format",
-          type: "select",
-          value: "channels_last",
-          choices: dataFormatChoices
         }
       ]
     },
@@ -1008,11 +818,7 @@ const _availableBlocks = [
       parameters: [
         { name: "pool_size", explanation: "최댓값을 추출할 영역의 크기." },
         { name: "strides", explanation: "이동 거리. 'none'이면 pool_size와 동일." },
-        { name: "padding", explanation: "패딩 방법. 'valid' 또는 'same'." },
-        {
-          name: "data_format",
-          explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
-        }
+        { name: "padding", explanation: "패딩 방법. 'valid' 또는 'same'." }
       ]
     }
   },
@@ -1030,13 +836,6 @@ const _availableBlocks = [
           type: "select",
           value: "valid",
           choices: paddingChoices
-        },
-        {
-          key: "data_format",
-          label: "Data Format",
-          type: "select",
-          value: "channels_last",
-          choices: dataFormatChoices
         }
       ]
     },
@@ -1046,11 +845,7 @@ const _availableBlocks = [
       parameters: [
         { name: "pool_size", explanation: "평균을 계산할 영역의 크기." },
         { name: "strides", explanation: "이동 거리. 'none'이면 pool_size와 동일." },
-        { name: "padding", explanation: "패딩 방법. 'valid' 또는 'same'." },
-        {
-          name: "data_format",
-          explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
-        }
+        { name: "padding", explanation: "패딩 방법. 'valid' 또는 'same'." }
       ]
     }
   },
@@ -1080,13 +875,6 @@ const _availableBlocks = [
           type: "select",
           value: "valid",
           choices: paddingChoices
-        },
-        {
-          key: "data_format",
-          label: "Data Format",
-          type: "select",
-          value: "channels_last",
-          choices: dataFormatChoices
         }
       ]
     },
@@ -1096,11 +884,7 @@ const _availableBlocks = [
       parameters: [
         { name: "pool_size", explanation: "평균을 계산할 영역의 크기." },
         { name: "strides", explanation: "이동 거리. 'none'이면 pool_size와 동일." },
-        { name: "padding", explanation: "패딩 방법. 'valid' 또는 'same'." },
-        {
-          name: "data_format",
-          explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
-        }
+        { name: "padding", explanation: "패딩 방법. 'valid' 또는 'same'." }
       ]
     }
   },
@@ -1130,13 +914,6 @@ const _availableBlocks = [
           type: "select",
           value: "valid",
           choices: paddingChoices
-        },
-        {
-          key: "data_format",
-          label: "Data Format",
-          type: "select",
-          value: "channels_last",
-          choices: dataFormatChoices
         }
       ]
     },
@@ -1146,11 +923,7 @@ const _availableBlocks = [
       parameters: [
         { name: "pool_size", explanation: "평균을 계산할 영역의 크기." },
         { name: "strides", explanation: "이동 거리. 'none'이면 pool_size와 동일." },
-        { name: "padding", explanation: "패딩 방법. 'valid' 또는 'same'." },
-        {
-          name: "data_format",
-          explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
-        }
+        { name: "padding", explanation: "패딩 방법. 'valid' 또는 'same'." }
       ]
     }
   },
