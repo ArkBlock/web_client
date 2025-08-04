@@ -199,8 +199,8 @@
   // 숫자만 입력 가능하도록 필터링
   function filterNumbersOnly(value, min, max) {
     let num = parseInt(value.replace(/[^0-9]/g, ""), 10);
-    if (!num) {
-      num = 0;
+    if (Number.isNaN(num)) {
+      num = 1;
     }
     return Math.min(max ?? num, Math.max(min ?? num, num));
   }
