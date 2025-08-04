@@ -83,7 +83,9 @@ const categoryMap = Object.assign({
   UpSampling3D: "변환",
   ZeroPadding1D: "변환",
   ZeroPadding2D: "변환",
-  ZeroPadding3D: "변환"
+  ZeroPadding3D: "변환",
+  SimpleRNN: "순환",
+  LSTM: "순환"
 });
 
 // 기존 availableBlocks 배열을 _availableBlocks로 변경
@@ -1757,6 +1759,308 @@ const _availableBlocks = [
         {
           name: "data_format",
           explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
+        }
+      ]
+    }
+  },
+  {
+    title: "SimpleRNN",
+    type: "simple_rnn",
+    apiDataTemplate: {
+      type: "simple_rnn",
+      options: [
+        { key: "units", label: "Units", type: "number", value: 32, filter: "onlyNumbers" },
+        {
+          key: "activation",
+          label: "Activation",
+          type: "select",
+          value: "tanh",
+          choices: activationFunctionChoices
+        },
+        {
+          key: "use_bias",
+          label: "Use Bias",
+          type: "select",
+          value: true,
+          choices: isUseBiasChoices
+        },
+        {
+          key: "kernel_initializer",
+          label: "Kernel Initializer",
+          type: "text",
+          value: "glorot_uniform"
+        },
+        {
+          key: "recurrent_initializer",
+          label: "Recurrent Initializer",
+          type: "text",
+          value: "orthogonal"
+        },
+        {
+          key: "bias_initializer",
+          label: "Bias Initializer",
+          type: "text",
+          value: "zeros"
+        },
+        {
+          key: "kernel_regularizer",
+          label: "Kernel Regularizer",
+          type: "text",
+          value: "none"
+        },
+        {
+          key: "recurrent_regularizer",
+          label: "Recurrent Regularizer",
+          type: "text",
+          value: "none"
+        },
+        {
+          key: "bias_regularizer",
+          label: "Bias Regularizer",
+          type: "text",
+          value: "none"
+        },
+        {
+          key: "activity_regularizer",
+          label: "Activity Regularizer",
+          type: "text",
+          value: "none"
+        },
+        {
+          key: "kernel_constraint",
+          label: "Kernel Constraint",
+          type: "text",
+          value: "none"
+        },
+        {
+          key: "recurrent_constraint",
+          label: "Recurrent Constraint",
+          type: "text",
+          value: "none"
+        },
+        {
+          key: "bias_constraint",
+          label: "Bias Constraint",
+          type: "text",
+          value: "none"
+        },
+        { key: "dropout", label: "Dropout", type: "number", value: 0, filter: "onlyNumbers" },
+        {
+          key: "recurrent_dropout",
+          label: "Recurrent Dropout",
+          type: "number",
+          value: 0,
+          filter: "onlyNumbers"
+        },
+        { key: "seed", label: "Seed", type: "number", value: null, filter: "onlyNumbers" },
+        {
+          key: "return_sequences",
+          label: "Return Sequences",
+          type: "select",
+          value: false,
+          choices: [true, false]
+        },
+        {
+          key: "return_state",
+          label: "Return State",
+          type: "select",
+          value: false,
+          choices: [true, false]
+        },
+        {
+          key: "go_backwards",
+          label: "Go Backwards",
+          type: "select",
+          value: false,
+          choices: [true, false]
+        },
+        {
+          key: "stateful",
+          label: "Stateful",
+          type: "select",
+          value: false,
+          choices: [true, false]
+        },
+        {
+          key: "unroll",
+          label: "Unroll",
+          type: "select",
+          value: false,
+          choices: [true, false]
+        }
+      ]
+    },
+    details: {
+      description: "완전히 연결된 순환 신경망 레이어입니다.",
+      usage: "시계열 데이터나 순차적 데이터를 처리할 때 사용됩니다.",
+      parameters: [
+        { name: "units", explanation: "출력 공간의 차원입니다. 양의 정수입니다." },
+        { name: "activation", explanation: "사용할 활성화 함수입니다. 기본적으로 tanh입니다." },
+        { name: "use_bias", explanation: "레이어가 바이어스 벡터를 사용해야 하는지 여부입니다." },
+        { name: "return_sequences", explanation: "시퀀스 전체 출력을 반환할지 여부입니다." },
+        {
+          name: "return_state",
+          explanation: "마지막 은닉 상태를 출력에 추가로 반환할지 여부입니다."
+        }
+      ]
+    }
+  },
+  {
+    title: "LSTM",
+    type: "lstm",
+    apiDataTemplate: {
+      type: "lstm",
+      options: [
+        { key: "units", label: "Units", type: "number", value: 32, filter: "onlyNumbers" },
+        {
+          key: "activation",
+          label: "Activation",
+          type: "select",
+          value: "tanh",
+          choices: activationFunctionChoices
+        },
+        {
+          key: "recurrent_activation",
+          label: "Recurrent Activation",
+          type: "select",
+          value: "sigmoid",
+          choices: activationFunctionChoices
+        },
+        {
+          key: "use_bias",
+          label: "Use Bias",
+          type: "select",
+          value: true,
+          choices: isUseBiasChoices
+        },
+        {
+          key: "kernel_initializer",
+          label: "Kernel Initializer",
+          type: "text",
+          value: "glorot_uniform"
+        },
+        {
+          key: "recurrent_initializer",
+          label: "Recurrent Initializer",
+          type: "text",
+          value: "orthogonal"
+        },
+        {
+          key: "bias_initializer",
+          label: "Bias Initializer",
+          type: "text",
+          value: "zeros"
+        },
+        {
+          key: "unit_forget_bias",
+          label: "Unit Forget Bias",
+          type: "select",
+          value: true,
+          choices: [true, false]
+        },
+        {
+          key: "kernel_regularizer",
+          label: "Kernel Regularizer",
+          type: "text",
+          value: "none"
+        },
+        {
+          key: "recurrent_regularizer",
+          label: "Recurrent Regularizer",
+          type: "text",
+          value: "none"
+        },
+        {
+          key: "bias_regularizer",
+          label: "Bias Regularizer",
+          type: "text",
+          value: "none"
+        },
+        {
+          key: "activity_regularizer",
+          label: "Activity Regularizer",
+          type: "text",
+          value: "none"
+        },
+        {
+          key: "kernel_constraint",
+          label: "Kernel Constraint",
+          type: "text",
+          value: "none"
+        },
+        {
+          key: "recurrent_constraint",
+          label: "Recurrent Constraint",
+          type: "text",
+          value: "none"
+        },
+        {
+          key: "bias_constraint",
+          label: "Bias Constraint",
+          type: "text",
+          value: "none"
+        },
+        { key: "dropout", label: "Dropout", type: "number", value: 0, filter: "onlyNumbers" },
+        {
+          key: "recurrent_dropout",
+          label: "Recurrent Dropout",
+          type: "number",
+          value: 0,
+          filter: "onlyNumbers"
+        },
+        { key: "seed", label: "Seed", type: "number", value: null, filter: "onlyNumbers" },
+        {
+          key: "return_sequences",
+          label: "Return Sequences",
+          type: "select",
+          value: false,
+          choices: [true, false]
+        },
+        {
+          key: "return_state",
+          label: "Return State",
+          type: "select",
+          value: false,
+          choices: [true, false]
+        },
+        {
+          key: "go_backwards",
+          label: "Go Backwards",
+          type: "select",
+          value: false,
+          choices: [true, false]
+        },
+        {
+          key: "stateful",
+          label: "Stateful",
+          type: "select",
+          value: false,
+          choices: [true, false]
+        },
+        {
+          key: "unroll",
+          label: "Unroll",
+          type: "select",
+          value: false,
+          choices: [true, false]
+        }
+      ]
+    },
+    details: {
+      description: "Long Short-Term Memory 순환 신경망 레이어입니다.",
+      usage: "장기 의존성을 가진 시계열 데이터나 순차적 데이터를 처리할 때 사용됩니다.",
+      parameters: [
+        { name: "units", explanation: "출력 공간의 차원입니다. 양의 정수입니다." },
+        { name: "activation", explanation: "사용할 활성화 함수입니다. 기본적으로 tanh입니다." },
+        {
+          name: "recurrent_activation",
+          explanation: "재귀 단계에 사용할 활성화 함수입니다. 기본적으로 sigmoid입니다."
+        },
+        { name: "use_bias", explanation: "레이어가 바이어스 벡터를 사용해야 하는지 여부입니다." },
+        { name: "return_sequences", explanation: "시퀀스 전체 출력을 반환할지 여부입니다." },
+        {
+          name: "return_state",
+          explanation: "마지막 은닉 상태와 캐리 상태를 출력에 추가로 반환할지 여부입니다."
         }
       ]
     }

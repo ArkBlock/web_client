@@ -2,6 +2,7 @@
   // @ts-nocheck
   import { createEventDispatcher } from "svelte";
   import { onMount } from "svelte";
+  import { SvelteSet } from "svelte";
   import DeleteButton from "./DeleteButton.svelte";
   import { Settings } from "@lucide/svelte";
 
@@ -47,14 +48,14 @@
     }
     if (e.button === 2) {
       if (!selected) {
-        selectedBlocks.set(new Set([Number(block.id)])); // enforce int
+        selectedBlocks.set(new SvelteSet([Number(block.id)])); // enforce int
       }
       return;
     }
     if (e.button === 0) {
       if (e.shiftKey) {
         selectedBlocks.update((s) => {
-          const newSet = new Set(Array.from(s).map(Number)); // enforce int
+          const newSet = new SvelteSet(Array.from(s).map(Number)); // enforce int
           if (newSet.has(Number(block.id))) {
             newSet.delete(Number(block.id));
           } else {
@@ -64,7 +65,7 @@
         });
       } else {
         if (!$selectedBlocks.has(Number(block.id))) {
-          selectedBlocks.set(new Set([Number(block.id)])); // enforce int
+          selectedBlocks.set(new SvelteSet([Number(block.id)])); // enforce int
         }
       }
     }
@@ -152,7 +153,7 @@
       conns.filter((c) => Number(c.from) !== blockId && Number(c.to) !== blockId)
     );
     selectedBlocks.update((s) => {
-      const newSet = new Set(Array.from(s).map(Number)); // enforce int
+      const newSet = new SvelteSet(Array.from(s).map(Number)); // enforce int
       newSet.delete(blockId);
       return newSet;
     });
@@ -304,7 +305,12 @@
   data-block-id={block.id}
   data-type={block.apiData.type}
 >
-  <div class="layer-block block" class:selected class:hasError style="background: {block.color};">
+  <div
+    class="layer-block block"
+    class:selected
+    class:hasError
+    style="background: {block.color}; --category-color: {block.color};"
+  >
     <div class="block-header bg-accent dark:bg-[#343434]">
       {#if block.apiData.type !== "dataset" && block.apiData.type !== "custom_dataset"}
         <button
