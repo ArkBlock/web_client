@@ -3118,7 +3118,6 @@
         width: (rect.width ?? 240) / scale,
         height: (rect.height ?? 50) / scale
       });
-      console.log(block);
     });
     $connections.forEach((connection) => {
       g.setEdge(connection.from, connection.to);
