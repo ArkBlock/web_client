@@ -31,12 +31,23 @@
     }
   }
 
-  // 숫자 이외의 문자 입력 방지
+  // 숫자 이외의 문자 입력 방지 및 최소값 검증
   function onlyNumber(e) {
     if (e.key === "e" || e.key === "E" || e.key === "." || e.key === "-" || e.key === "+") {
       e.preventDefault();
     }
   }
+
+  // 최소값 검증 함수
+  function validateMinValue(value, minValue = 1) {
+    return Math.max(Number(value) || minValue, minValue);
+  }
+
+  // 에포크 값 변경 시 최소값 검증
+  $: localEpochs = validateMinValue(localEpochs, 1);
+
+  // 배치 사이즈 값 변경 시 최소값 검증
+  $: localBatchSize = validateMinValue(localBatchSize, 1);
 
   onMount(() => {
     // 컴포넌트가 마운트될 때 이벤트 리스너 추가
