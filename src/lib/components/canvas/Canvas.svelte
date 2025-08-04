@@ -2608,55 +2608,79 @@
     const allBlocks = get(blocks);
     const allConnections = get(connections);
 
-    // 1. 연결이 하나도 없는(허공) 블록 제외
-    const connectedBlockIds = new Set();
-    allConnections.forEach((c) => {
-      connectedBlockIds.add(c.from);
-      connectedBlockIds.add(c.to);
-    });
-    const connectedBlocks = allBlocks.filter((b) => connectedBlockIds.has(b.id));
+    // 1. 연결된 컴포넌트들을 분리하여 찾기
+    const components = findConnectedComponents(allBlocks, allConnections);
 
-    // 2. in-degree, out-degree 계산
-    const inDegree = new Map();
-    const outDegree = new Map();
-    connectedBlocks.forEach((b) => {
-      inDegree.set(b.id, 0);
-      outDegree.set(b.id, 0);
-    });
-    allConnections.forEach((c) => {
-      inDegree.set(c.to, (inDegree.get(c.to) || 0) + 1);
-      outDegree.set(c.from, (outDegree.get(c.from) || 0) + 1);
-    });
+    // 2. 연결된 데이터셋 블록이 포함된 컴포넌트 개수 체크
+    let datasetComponentCount = 0;
+    let datasetComponentBlocks = [];
 
-    // 3. 데이터셋 블록과 출력 블록 판별
-    const datasetBlocks = connectedBlocks.filter(
-      (b) => b.apiData?.type === "dataset" || b.apiData?.type === "custom_dataset"
-    );
-    const outputBlocks = connectedBlocks.filter((b) => outDegree.get(b.id) === 0);
+    for (const component of components) {
+      const datasetBlocks = component.filter(
+        (b) => b.apiData?.type === "dataset" || b.apiData?.type === "custom_dataset"
+      );
+      // 연결된 데이터셋 블록이 있는 컴포넌트만 카운트
+      if (datasetBlocks.length > 0 && component.length > 1) {
+        datasetComponentCount++;
+        datasetComponentBlocks.push(...datasetBlocks);
+      }
+    }
 
     let hasError = false;
     let errorBlockSet = new Set();
     let errorMsg = "";
 
-    // 데이터셋 블록이 1개가 아니면 오류
-    if (datasetBlocks.length !== 1) {
+    // 연결된 데이터셋이 포함된 컴포넌트가 1개가 아니면 오류
+    if (datasetComponentCount !== 1) {
       hasError = true;
-      datasetBlocks.forEach((b) => errorBlockSet.add(b.id));
-      if (datasetBlocks.length === 0) {
-        errorMsg += `[데이터셋 블록]은 반드시 1개여야 합니다. 현재: 0개.\n`;
+      datasetComponentBlocks.forEach((b) => errorBlockSet.add(b.id));
+      if (datasetComponentCount === 0) {
+        errorMsg += `[데이터셋이 포함된 블록 구성]은 반드시 1개여야 합니다. 현재: 0개.\n`;
       } else {
-        errorMsg += `[데이터셋 블록]은 반드시 1개여야 합니다. 현재: ${datasetBlocks.length}개.\n`;
+        errorMsg += `[데이터셋이 포함된 블록 구성]은 반드시 1개여야 합니다. 현재: ${datasetComponentCount}개.\n`;
       }
     }
 
-    // 출력 블록이 1개가 아니면 오류
-    if (outputBlocks.length !== 1) {
-      hasError = true;
-      outputBlocks.forEach((b) => errorBlockSet.add(b.id));
-      if (outputBlocks.length === 0) {
-        errorMsg += `[출력 블록]은 반드시 1개여야 합니다. 현재: 0개.`;
-      } else {
-        errorMsg += `[출력 블록]은 반드시 1개여야 합니다. 현재: ${outputBlocks.length}개.`;
+    // 3. 각 컴포넌트별로 출력 블록 개수 체크 (데이터셋이 포함된 컴포넌트만)
+    for (const component of components) {
+      const componentBlocks = component;
+      const componentBlockIds = new Set(componentBlocks.map((b) => b.id));
+
+      // 이 컴포넌트의 연결만 필터링
+      const componentConnections = allConnections.filter(
+        (c) => componentBlockIds.has(c.from) && componentBlockIds.has(c.to)
+      );
+
+      // in-degree, out-degree 계산
+      const inDegree = new Map();
+      const outDegree = new Map();
+      componentBlocks.forEach((b) => {
+        inDegree.set(b.id, 0);
+        outDegree.set(b.id, 0);
+      });
+      componentConnections.forEach((c) => {
+        inDegree.set(c.to, (inDegree.get(c.to) || 0) + 1);
+        outDegree.set(c.from, (outDegree.get(c.from) || 0) + 1);
+      });
+
+      // 데이터셋 블록과 출력 블록 판별
+      const datasetBlocks = componentBlocks.filter(
+        (b) => b.apiData?.type === "dataset" || b.apiData?.type === "custom_dataset"
+      );
+      const outputBlocks = componentBlocks.filter((b) => outDegree.get(b.id) === 0);
+
+      // 데이터셋이 포함된 컴포넌트에서만 출력 블록 개수 체크
+      if (datasetBlocks.length > 0) {
+        // 출력 블록이 1개가 아니면 오류
+        if (outputBlocks.length !== 1) {
+          hasError = true;
+          outputBlocks.forEach((b) => errorBlockSet.add(b.id));
+          if (outputBlocks.length === 0) {
+            errorMsg += `[출력 블록]은 반드시 1개여야 합니다. 현재: 0개.`;
+          } else {
+            errorMsg += `[출력 블록]은 반드시 1개여야 합니다. 현재: ${outputBlocks.length}개.`;
+          }
+        }
       }
     }
 
@@ -2675,6 +2699,49 @@
         errorConfiguration = null;
       }
     }
+  }
+
+  // 연결된 컴포넌트들을 찾는 함수
+  function findConnectedComponents(allBlocks, allConnections) {
+    const visited = new Set();
+    const components = [];
+
+    for (const block of allBlocks) {
+      if (!visited.has(block.id)) {
+        const component = [];
+        const stack = [block];
+
+        while (stack.length > 0) {
+          const currentBlock = stack.pop();
+          if (!visited.has(currentBlock.id)) {
+            visited.add(currentBlock.id);
+            component.push(currentBlock);
+
+            // 연결된 블록들 찾기
+            allConnections.forEach((conn) => {
+              if (conn.from === currentBlock.id) {
+                const nextBlock = allBlocks.find((b) => b.id === conn.to);
+                if (nextBlock && !visited.has(nextBlock.id)) {
+                  stack.push(nextBlock);
+                }
+              }
+              if (conn.to === currentBlock.id) {
+                const prevBlock = allBlocks.find((b) => b.id === conn.from);
+                if (prevBlock && !visited.has(prevBlock.id)) {
+                  stack.push(prevBlock);
+                }
+              }
+            });
+          }
+        }
+
+        if (component.length > 0) {
+          components.push(component);
+        }
+      }
+    }
+
+    return components;
   }
 
   // === 실시간 에러 체크: blocks/connections 변경 시 차원 에러 체크 ===
