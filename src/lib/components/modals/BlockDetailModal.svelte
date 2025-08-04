@@ -2,6 +2,10 @@
   // @ts-nocheck
   import { createEventDispatcher, onMount, onDestroy, afterUpdate } from "svelte";
   import { Lightbulb, Wand, CheckCheck } from "@lucide/svelte";
+  import mnistImage from "$lib/assets/images/datasets/mnist_1.png";
+  import cifar10Image from "$lib/assets/images/datasets/cifar_10_1.png";
+  import cifar100Image from "$lib/assets/images/datasets/cifar_100_1.jpg";
+  import fashionMnistImage from "$lib/assets/images/datasets/fashion_mnist_1.png";
 
   export let blockInfo;
   export let x = 0; // x 좌표
@@ -9,6 +13,32 @@
   export let modalDivRef = null;
   export let categoryColor = "#2980b9"; // 기본 파랑, 부모에서 전달받음
   let modalDivEl;
+
+  // 각 데이터셋 블록인지 확인하는 함수들
+  function isMnistBlock() {
+    return blockInfo.title === "MNIST";
+  }
+
+  function isCifar10Block() {
+    return blockInfo.title === "CIFAR10";
+  }
+
+  function isCifar100Block() {
+    return blockInfo.title === "CIFAR100";
+  }
+
+  function isFashionMnistBlock() {
+    return blockInfo.title === "Fashion_MNIST";
+  }
+
+  // 현재 블록에 해당하는 이미지를 반환하는 함수
+  function getDatasetImage() {
+    if (isMnistBlock()) return mnistImage;
+    if (isCifar10Block()) return cifar10Image;
+    if (isCifar100Block()) return cifar100Image;
+    if (isFashionMnistBlock()) return fashionMnistImage;
+    return null;
+  }
 
   onMount(() => {
     if (modalDivRef) modalDivRef(modalDivEl);
@@ -63,6 +93,17 @@
   </div>
   <div class="modal-body">
     {#if blockInfo.details}
+      <!-- 데이터셋 블록일 때 이미지 표시 -->
+      {#if getDatasetImage()}
+        <div class="dataset-image-section">
+          <img
+            src={getDatasetImage()}
+            alt="{blockInfo.title} 데이터셋 예시"
+            class="dataset-image"
+          />
+        </div>
+      {/if}
+
       <div
         class="detail-section"
         style="border-left: 4px solid {categoryColor}; background: {categoryColor}10;"
@@ -214,5 +255,17 @@
     color: #222;
     display: block;
     margin-bottom: 4px;
+  }
+
+  .dataset-image-section {
+    margin-bottom: 16px;
+    text-align: center;
+  }
+
+  .dataset-image {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   }
 </style>
