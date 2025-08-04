@@ -792,14 +792,14 @@
   }
 
   .disabled-block::after {
-    content: "구현중인 블럭입니다!";
+    content: "구현중인 블록입니다!";
     position: absolute;
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
     background-color: rgba(0, 0, 0, 0.8);
     color: white;
-    padding: 4px 8px;
+    padding: 4px 4px;
     border-radius: 4px;
     font-size: 0.75rem;
     font-weight: 600;

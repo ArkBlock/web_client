@@ -195,7 +195,7 @@
   $: gridPositionX = $canvasView.x % gridSize;
   $: gridPositionY = $canvasView.y % gridSize;
 
-  //블럭이 바뀔때마다 콘솔솔에찍어서 테스트할라고
+  //블록이 바뀔때마다 콘솔솔에찍어서 테스트할라고
   // $: {
   //   blocks.subscribe((v) => {
   //     console.log("blocks 배열 상태:", v);
@@ -934,7 +934,7 @@
             const errType = (err.type || "").toLowerCase();
             const blockId = err.block_id !== undefined ? err.block_id : "Unknown";
             if (errType === "dimensionerror" && err.data) {
-              return `블록 #${blockId} 블럭아이디 오류: 출력 블럭 [${err.data.output_tensor}] => 입력 블럭 [${err.data.input_tensor}] 불일치`;
+              return `블록 #${blockId} 블록아이디 오류: 출력 블록 [${err.data.output_tensor}] => 입력 블록 [${err.data.input_tensor}] 불일치`;
             }
             if (err.message)
               return `블록 #${blockId} 오류: ${err.message.replace(/\n/g, " ").trim()}`;
@@ -965,7 +965,7 @@
         return;
       }
 
-      //블럭 다시깔면 에러아이콘 지워야하니까 블럭 그리기 전에 지워줌
+      //블록 다시깔면 에러아이콘 지워야하니까 블록 그리기 전에 지워줌
       clearErrorHighlights();
 
       // 정상 블록 구성 + 서버 오류 없음 -> 모달을 바로 띄운다
@@ -1518,7 +1518,7 @@
   }
 
   // 클라이언트 내에 코드보기 기능 오류 체크
-  //지금 깔린 블럭의 오류를 서버한ㄴ테 요청하고 검사함
+  //지금 깔린 블록의 오류를 서버한ㄴ테 요청하고 검사함
   // 코드 생성 전에, 학습전에 오류 체크 함
   async function checkProjectErrors() {
     const projectData = generateTrainingJSON(false);
@@ -3138,8 +3138,8 @@
 
   <!-- 비활성화된 블록 모달 -->
   <ConfirmationModal
-    title="사용 불가능한 블럭"
-    message="이 블럭은 현재 서버에서 구현되지 않아 사용할 수 없습니다. 추후 업데이트를 기다려주세요."
+    title="사용 불가능한 블록"
+    message="이 블록은 현재 서버에서 구현되지 않아 사용할 수 없습니다. 추후 업데이트를 기다려주세요."
     open={showDisabledBlockModal}
     on:confirm={() => (showDisabledBlockModal = false)}
     on:cancel={() => (showDisabledBlockModal = false)}

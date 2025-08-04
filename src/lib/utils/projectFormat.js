@@ -19,7 +19,7 @@ export function convertToServerFormat(
     nextIdMap[conn.from].push(conn.to);
   });
 
-  // 2. 모든 블럭을 서버 명세에 맞게 inputs/layers로 분리
+  // 2. 모든 블록을 서버 명세에 맞게 inputs/layers로 분리
   const inputs = blocks
     .filter((b) => b.apiData?.type === "dataset" || b.apiData?.type === "custom_dataset")
     .map((b) => {
