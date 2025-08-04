@@ -526,7 +526,7 @@
 
       {#if selectedMainCategory === "데이터셋"}
         <div class="upload-container">
-          <Button class="ml-[-6px] w-full" disabled={!isLoggedIn} onclick={triggerFileUpload}>
+          <Button class="w-full" disabled={!isLoggedIn} onclick={triggerFileUpload}>
             <Upload />
             파일 업로드
           </Button>
@@ -681,15 +681,11 @@
     flex-grow: 1;
     display: flex;
     flex-direction: column;
-    padding: 16px;
-    gap: 16px;
+    align-items: stretch;
+    padding: 1rem;
+    gap: 1rem;
     overflow: hidden;
     width: auto;
-    min-width: 326px;
-    flex-shrink: 0;
-  }
-  .main-header {
-    flex-shrink: 0;
   }
   .category-title {
     font-size: 1.4rem;
@@ -698,7 +694,6 @@
   }
   .search-container {
     position: relative;
-    flex-shrink: 0;
   }
   .search-input {
     width: 100%;
@@ -706,20 +701,17 @@
     padding: 10px 16px;
     border-radius: 8px;
     font-size: 1rem;
-    margin-left: -7px;
   }
   .search-input:focus {
     outline: none;
   }
-
   .upload-container {
-    flex-shrink: 0;
     margin-bottom: 8px;
   }
   .block-list-container {
     flex-grow: 1;
     overflow-y: auto;
-    padding-right: 10px;
+    padding-right: 0.5rem;
     padding-top: 4px;
     max-width: 100%;
   }
