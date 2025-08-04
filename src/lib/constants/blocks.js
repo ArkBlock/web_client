@@ -46,7 +46,6 @@ const categoryMap = Object.assign({
   Activation: "기반",
   Embedding: "기반",
   Masking: "기반",
-  Identity: "기반",
   Conv1D: "합성곱",
   Conv2D: "합성곱",
   Conv3D: "합성곱",
@@ -167,6 +166,7 @@ const _availableBlocks = [
   {
     title: "EinsumDense",
     type: "einsum_dense",
+    disabled: true,
     apiDataTemplate: {
       type: "einsum_dense",
       options: [
@@ -228,6 +228,7 @@ const _availableBlocks = [
   {
     title: "Embedding",
     type: "embedding",
+    disabled: true,
     apiDataTemplate: {
       type: "embedding",
       options: [
@@ -263,6 +264,7 @@ const _availableBlocks = [
   {
     title: "Masking",
     type: "masking",
+    disabled: true,
     apiDataTemplate: {
       type: "masking",
       options: [
@@ -279,16 +281,6 @@ const _availableBlocks = [
       description: "시퀀스 데이터에서 특정 값을 계산에서 제외하도록 마스킹합니다.",
       usage: "가변 길이 시퀀스를 처리할 때 사용됩니다.",
       parameters: [{ name: "mask_value", explanation: "무시할 값. (기본값: 0.0)" }]
-    }
-  },
-  {
-    title: "Identity",
-    type: "identity",
-    apiDataTemplate: { type: "identity", options: [] },
-    details: {
-      description: "입력받은 데이터를 변경 없이 그대로 출력합니다.",
-      usage: "디버깅 또는 복잡한 모델에서 특정 경로를 명시할 때 사용됩니다.",
-      parameters: []
     }
   },
 
@@ -573,6 +565,7 @@ const _availableBlocks = [
   {
     title: "DepthwiseConv1D",
     type: "depthwise_conv_1d",
+    disabled: true,
     apiDataTemplate: {
       type: "depthwise_conv_1d",
       options: [
@@ -621,6 +614,7 @@ const _availableBlocks = [
   {
     title: "DepthwiseConv2D",
     type: "depthwise_conv_2d",
+    disabled: true,
     apiDataTemplate: {
       type: "depthwise_conv_2d",
       options: [
@@ -668,6 +662,7 @@ const _availableBlocks = [
   {
     title: "Conv1DTranspose",
     type: "conv_1d_transpose",
+    disabled: true,
     apiDataTemplate: {
       type: "conv_1d_transpose",
       options: [
@@ -723,6 +718,7 @@ const _availableBlocks = [
   {
     title: "Conv2DTranspose",
     type: "conv_2d_transpose",
+    disabled: true,
     apiDataTemplate: {
       type: "conv_2d_transpose",
       options: [
@@ -776,6 +772,7 @@ const _availableBlocks = [
   {
     title: "Conv3DTranspose",
     type: "conv_3d_transpose",
+    disabled: true,
     apiDataTemplate: {
       type: "conv_3d_transpose",
       options: [
@@ -1043,6 +1040,7 @@ const _availableBlocks = [
   {
     title: "GlobalMaxPooling1D",
     type: "global_max_pooling_1d",
+    disabled: true,
     apiDataTemplate: {
       type: "global_max_pooling_1d",
       options: [
@@ -1077,6 +1075,7 @@ const _availableBlocks = [
   {
     title: "GlobalMaxPooling2D",
     type: "global_max_pooling_2d",
+    disabled: true,
     apiDataTemplate: {
       type: "global_max_pooling_2d",
       options: [
@@ -1112,6 +1111,7 @@ const _availableBlocks = [
   {
     title: "GlobalMaxPooling3D",
     type: "global_max_pooling_3d",
+    disabled: true,
     apiDataTemplate: {
       type: "global_max_pooling_3d",
       options: [
@@ -1146,6 +1146,7 @@ const _availableBlocks = [
   {
     title: "GlobalAveragePooling1D",
     type: "global_average_pooling_1d",
+    disabled: true,
     apiDataTemplate: {
       type: "global_average_pooling_1d",
       options: [
@@ -1180,6 +1181,7 @@ const _availableBlocks = [
   {
     title: "GlobalAveragePooling2D",
     type: "global_average_pooling_2d",
+    disabled: true,
     apiDataTemplate: {
       type: "global_average_pooling_2d",
       options: [
@@ -1214,6 +1216,7 @@ const _availableBlocks = [
   {
     title: "GlobalAveragePooling3D",
     type: "global_average_pooling_3d",
+    disabled: true,
     apiDataTemplate: {
       type: "global_average_pooling_3d",
       options: [
@@ -1358,6 +1361,7 @@ const _availableBlocks = [
   {
     title: "Permute",
     type: "permute",
+    disabled: true,
     apiDataTemplate: {
       type: "permute",
       options: [
@@ -1373,6 +1377,7 @@ const _availableBlocks = [
   {
     title: "RepeatVector",
     type: "repeat_vector",
+    disabled: true,
     apiDataTemplate: {
       type: "repeat_vector",
       options: [{ key: "n", label: "n", type: "text", value: 2, filter: "onlyNumbers", min: 1 }]
@@ -1386,6 +1391,7 @@ const _availableBlocks = [
   {
     title: "Cropping1D",
     type: "cropping_1d",
+    disabled: true,
     apiDataTemplate: {
       type: "cropping_1d",
       options: [
@@ -1407,6 +1413,7 @@ const _availableBlocks = [
   {
     title: "Cropping2D",
     type: "cropping_2d",
+    disabled: true,
     apiDataTemplate: {
       type: "cropping_2d",
       options: [
@@ -1441,6 +1448,7 @@ const _availableBlocks = [
   {
     title: "Cropping3D",
     type: "cropping_3d",
+    disabled: true,
     apiDataTemplate: {
       type: "cropping_3d",
       options: [

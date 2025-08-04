@@ -90,6 +90,7 @@
   let showLogListModal = false;
   let errorMessages = [];
   let showConfirmClearModal = false;
+  let showDisabledBlockModal = false;
   let isEpochModalOpen = false;
   let trainingEpochs = 10;
   let trainingBatchSize = 128;
@@ -592,6 +593,12 @@
       blocks.update((bs) => [...bs, ...modelBlocks]);
       connections.update((cs) => [...cs, ...modelConnections]);
       saveCanvasState("drop_model");
+      return;
+    }
+
+    // disabled 블록 체크
+    if (dragData.disabled) {
+      showDisabledBlockModal = true;
       return;
     }
 
@@ -3127,6 +3134,15 @@
     open={showConfirmClearModal}
     on:confirm={handleConfirmClear}
     on:cancel={() => (showConfirmClearModal = false)}
+  />
+
+  <!-- 비활성화된 블록 모달 -->
+  <ConfirmationModal
+    title="사용 불가능한 블럭"
+    message="이 블럭은 현재 서버에서 구현되지 않아 사용할 수 없습니다. 추후 업데이트를 기다려주세요."
+    open={showDisabledBlockModal}
+    on:confirm={() => (showDisabledBlockModal = false)}
+    on:cancel={() => (showDisabledBlockModal = false)}
   />
 
   <!-- 저장 모달 -->

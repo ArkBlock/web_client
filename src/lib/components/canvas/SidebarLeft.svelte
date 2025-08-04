@@ -262,7 +262,8 @@
     const dragData = {
       title: blockInfo.title,
       category: blockInfo.category,
-      apiDataTemplate: JSON.parse(JSON.stringify(blockInfo.apiDataTemplate))
+      apiDataTemplate: JSON.parse(JSON.stringify(blockInfo.apiDataTemplate)),
+      disabled: blockInfo.disabled
     };
     e.dataTransfer.setData("application/json", JSON.stringify(dragData));
     e.dataTransfer.effectAllowed = "copy";
@@ -567,7 +568,9 @@
           {:else}
             <div
               role="presentation"
-              class="block-item bg-accent border-border border-2"
+              class="block-item bg-accent border-border border-2 {blockInfo.disabled
+                ? 'disabled-block'
+                : ''}"
               draggable="true"
               on:dragstart={(e) => handleDragStart(e, blockInfo)}
               style="--block-color: {mainCategories.find(
@@ -778,5 +781,39 @@
     background-color: #ffeaea;
     border-color: #e74c3c;
     color: #c0392b;
+  }
+
+  /* 비활성화된 블록 스타일 */
+  .disabled-block {
+    opacity: 0.5;
+    filter: grayscale(0.8);
+    cursor: not-allowed;
+    position: relative;
+  }
+
+  .disabled-block::after {
+    content: "구현중인 블럭입니다!";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background-color: rgba(0, 0, 0, 0.8);
+    color: white;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    z-index: 10;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .disabled-block:hover::after {
+    opacity: 1;
+  }
+
+  .disabled-block:hover {
+    transform: none;
+    box-shadow: none;
   }
 </style>
