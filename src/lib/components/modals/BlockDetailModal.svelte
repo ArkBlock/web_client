@@ -67,7 +67,7 @@
         class="detail-section"
         style="border-left: 4px solid {categoryColor}; background: {categoryColor}10;"
       >
-        <h4 style="display: flex; align-items: center; gap: 8px; color: #222;">
+        <h4 style="display: flex; align-items: center; gap: 8px; dark:">
           <Wand />어떤 블록인가요?
         </h4>
         <p>{blockInfo.details.description}</p>

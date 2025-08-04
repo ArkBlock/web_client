@@ -47,7 +47,7 @@
     }
     if (e.button === 2) {
       if (!selected) {
-        selectedBlocks.set([Number(block.id)]); // enforce int
+        selectedBlocks.set(new Set([Number(block.id)])); // enforce int
       }
       return;
     }
@@ -55,18 +55,17 @@
       if (e.shiftKey) {
         selectedBlocks.update((s) => {
           const blockId = Number(block.id);
-          const currentArray = Array.from(s).map(Number); // enforce int
-          const index = currentArray.indexOf(blockId);
-          if (index > -1) {
-            currentArray.splice(index, 1);
+          const newSet = new Set(s);
+          if (newSet.has(blockId)) {
+            newSet.delete(blockId);
           } else {
-            currentArray.push(blockId);
+            newSet.add(blockId);
           }
-          return currentArray;
+          return newSet;
         });
       } else {
         if (!$selectedBlocks.has(Number(block.id))) {
-          selectedBlocks.set([Number(block.id)]); // enforce int
+          selectedBlocks.set(new Set([Number(block.id)])); // enforce int
         }
       }
     }
@@ -154,12 +153,9 @@
       conns.filter((c) => Number(c.from) !== blockId && Number(c.to) !== blockId)
     );
     selectedBlocks.update((s) => {
-      const currentArray = Array.from(s).map(Number); // enforce int
-      const index = currentArray.indexOf(blockId);
-      if (index > -1) {
-        currentArray.splice(index, 1);
-      }
-      return currentArray;
+      const newSet = new Set(s);
+      newSet.delete(blockId);
+      return newSet;
     });
   }
 
@@ -357,6 +353,7 @@
                   type="text"
                   id={option.key}
                   value={option.value}
+                  min={option.min}
                   on:input={(e) => handleInputFilter(option, e)}
                 />
               {/if}
