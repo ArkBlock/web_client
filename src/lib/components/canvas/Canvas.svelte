@@ -3466,14 +3466,13 @@
           </span>
         {/if}
 
-        <!-- 레이어 최적화 버튼 -->
         <button
           class="optimize-button bg-green-500 {isOptimizeDisabled ? 'disabled-btn' : ''}"
           style="position: absolute; right: 0; bottom: 70px; width: 180px; height: 48px; border-radius: 1rem; font-size: 20px; font-weight: bold; color: white; border: none; cursor: pointer; box-shadow: 0 6px 16px rgba(0,0,0,0.12);"
           disabled={isTraining || isOptimizeDisabled}
           on:click={handleOptimizeClick}
         >
-          레이어 최적화
+          모델 최적화
         </button>
 
         <button
@@ -4035,7 +4034,6 @@
     z-index: 10;
   }
 
-  /* 추가: 레이어 최적화 버튼 스타일 */
   .optimize-button {
     display: flex;
     align-items: center;
