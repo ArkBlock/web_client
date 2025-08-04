@@ -44,88 +44,6 @@
   import github from "svelte-highlight/styles/github";
   import githubDark from "svelte-highlight/styles/github-dark";
 
-  // 카테고리별 색상 매핑
-  const categoryColors = {
-    데이터셋: "#2c3e50",
-    기반: "#16a085",
-    합성곱: "#2980b9",
-    풀링: "#8e44ad",
-    정규화: "#e74c3c",
-    변환: "#f39c12",
-    순환: "#9b59b6",
-    모델: "#2ecc71"
-  };
-
-  // 블록 타입을 카테고리로 매핑하는 함수
-  function getBlockCategory(blockTitle) {
-    const categoryMap = {
-      // 데이터셋
-      MNIST: "데이터셋",
-      CIFAR10: "데이터셋",
-      CIFAR100: "데이터셋",
-      Fashion_MNIST: "데이터셋",
-
-      // 기반
-      Dense: "기반",
-      EinsumDense: "기반",
-      Activation: "기반",
-      Embedding: "기반",
-      Masking: "기반",
-      Identity: "기반",
-
-      // 합성곱
-      Conv1D: "합성곱",
-      Conv2D: "합성곱",
-      Conv3D: "합성곱",
-      SeparableConv1D: "합성곱",
-      SeparableConv2D: "합성곱",
-      DepthwiseConv1D: "합성곱",
-      DepthwiseConv2D: "합성곱",
-      Conv1DTranspose: "합성곱",
-      Conv2DTranspose: "합성곱",
-      Conv3DTranspose: "합성곱",
-
-      // 풀링
-      MaxPooling1D: "풀링",
-      MaxPooling2D: "풀링",
-      MaxPooling3D: "풀링",
-      AveragePooling1D: "풀링",
-      AveragePooling2D: "풀링",
-      AveragePooling3D: "풀링",
-      GlobalMaxPooling1D: "풀링",
-      GlobalMaxPooling2D: "풀링",
-      GlobalMaxPooling3D: "풀링",
-      GlobalAveragePooling1D: "풀링",
-      GlobalAveragePooling2D: "풀링",
-      GlobalAveragePooling3D: "풀링",
-
-      // 정규화
-      Dropout: "정규화",
-      BatchNormalization: "정규화",
-
-      // 변환
-      Reshape: "변환",
-      Flatten: "변환",
-      RepeatVector: "변환",
-      Permute: "변환",
-      Cropping1D: "변환",
-      Cropping2D: "변환",
-      Cropping3D: "변환",
-      UpSampling1D: "변환",
-      UpSampling2D: "변환",
-      UpSampling3D: "변환",
-      ZeroPadding1D: "변환",
-      ZeroPadding2D: "변환",
-      ZeroPadding3D: "변환",
-
-      // 순환
-      SimpleRNN: "순환",
-      LSTM: "순환"
-    };
-
-    return categoryMap[blockTitle] || "기반";
-  }
-
   import OptimizeModal from "../modals/OptimizeModal.svelte";
   import LogListModal from "../modals/LogListModal.svelte";
   import { optimizeProjectSSE, checkProjectErrorsAPI, generateTrainCodeAPI } from "$lib/api/train";
@@ -664,17 +582,7 @@
       // 드롭 위치에 맞게 전체 이동
       const dx = dropX - centerX;
       const dy = dropY - centerY;
-      modelBlocks = modelBlocks.map((b) => {
-        const category = getBlockCategory(b.title);
-        const color = categoryColors[category] || "#bdc3c7";
-        return {
-          ...b,
-          id: b.id + offset,
-          x: b.x + dx,
-          y: b.y + dy,
-          color: color
-        };
-      });
+      modelBlocks = modelBlocks.map((b) => ({ ...b, id: b.id + offset, x: b.x + dx, y: b.y + dy }));
       modelConnections = modelConnections.map((c) => ({
         ...c,
         from: c.from + offset,
@@ -688,16 +596,12 @@
     }
 
     // 기존 블록 드롭 처리 (복구)
-    const category = getBlockCategory(dragData.title);
-    const color = categoryColors[category] || "#bdc3c7";
-
     const newBlock = {
       id: getNextBlockId(get(blocks)),
       ...dragData,
       title: dragData.title, // 언더바를 공백으로 바꾸지 않음
       x: dropX,
       y: dropY,
-      color: color,
       apiData: dragData.apiDataTemplate
         ? JSON.parse(JSON.stringify(dragData.apiDataTemplate))
         : null,
@@ -1105,32 +1009,6 @@
           console.log("[DEBUG] 초기화 패킷:", JSON.stringify(initPacket, null, 2));
           socket.send(JSON.stringify(initPacket));
           apiResponse = "블록 데이터 전송됨 - 학습 시작 요청 전송";
-
-          // 연결 상태 주기적 확인 시작 (500ms마다 확인)
-          trainingConnectionCheckInterval = setInterval(() => {
-            if (socket && socket.readyState !== WebSocket.OPEN) {
-              clearInterval(trainingConnectionCheckInterval);
-              trainingConnectionCheckInterval = null;
-              if (isTraining && showResultModal) {
-                showResultModal = false;
-                showToastMessage("학습 중 연결이 끊어졌습니다.", "error");
-                showRuntimeErrorModal = true;
-                runtimeErrorMessage = "학습 중 연결이 끊어졌습니다.";
-                isTraining = false;
-              }
-            }
-
-            // 추가: 네트워크 연결 상태 확인
-            if (!navigator.onLine && isTraining && showResultModal) {
-              clearInterval(trainingConnectionCheckInterval);
-              trainingConnectionCheckInterval = null;
-              showResultModal = false;
-              showToastMessage("네트워크 연결이 끊어졌습니다.", "error");
-              showRuntimeErrorModal = true;
-              runtimeErrorMessage = "네트워크 연결이 끊어졌습니다.";
-              isTraining = false;
-            }
-          }, 500); // 500ms마다 확인
         } catch (error) {
           console.log("[DEBUG] 블록 데이터 전송 실패:", error);
         }
@@ -1183,28 +1061,13 @@
           const msg = `서버 연결이 비정상적으로 끊어졌습니다.`;
           liveTrainingData = { ...liveTrainingData, status: "error", message: msg };
           errorMessages = [...errorMessages, msg];
-
-          // 학습 도중 연결이 끊어졌을 때 RuntimeError 모달 표시
-          if (isTraining && showResultModal) {
-            showResultModal = false;
-            showToastMessage("학습 중 연결이 끊어졌습니다.", "error");
-            showRuntimeErrorModal = true;
-            runtimeErrorMessage = "학습 중 연결이 끊어졌습니다.";
-          }
+          // showResultModal = false; // 에러 발생시 결과창은 유지하지 않음
         }
       };
       socket.onerror = (err) => {
         console.error("WebSocket error:", err);
         apiResponse = "연결 오류 발생.";
-
-        // 학습 도중 에러가 발생했을 때 RuntimeError 모달 표시
-        if (isTraining && showResultModal) {
-          showResultModal = false;
-          showToastMessage("학습 중 네트워크 오류가 발생했습니다.", "error");
-          showRuntimeErrorModal = true;
-          runtimeErrorMessage = "학습 중 네트워크 오류가 발생했습니다.";
-        }
-
+        // showResultModal = false; // 에러 발생시 결과창은 유지하지 않음
         reject(err);
       };
     });
@@ -1272,13 +1135,6 @@
           console.log(" 학습 완료 조건 통과!");
           socket.close(1000, "Training completed");
           isTraining = false;
-
-          // 학습 완료 시 연결 상태 확인 인터벌 정리
-          if (trainingConnectionCheckInterval) {
-            clearInterval(trainingConnectionCheckInterval);
-            trainingConnectionCheckInterval = null;
-          }
-
           // 학습 완료 시 로그 저장
           console.log(" 학습 완료 - 저장할 데이터:", liveTrainingData);
 
@@ -1328,13 +1184,6 @@
         showRuntimeErrorModal = true;
 
         showResultModal = false;
-        isTraining = false;
-
-        // 런타임 에러 발생 시 연결 상태 확인 인터벌 정리
-        if (trainingConnectionCheckInterval) {
-          clearInterval(trainingConnectionCheckInterval);
-          trainingConnectionCheckInterval = null;
-        }
         isTraining = false;
         if (socket?.readyState === WebSocket.OPEN) socket.close(1000, "Runtime error");
         // 런타임 오류 발생 시에도 로그 저장
@@ -1409,13 +1258,6 @@
         apiResponse = "❌ 블록 구성 오류 발생!";
         showResultModal = false;
         isTraining = false;
-
-        // 블록 에러 발생 시 연결 상태 확인 인터벌 정리
-        if (trainingConnectionCheckInterval) {
-          clearInterval(trainingConnectionCheckInterval);
-          trainingConnectionCheckInterval = null;
-        }
-
         if (socket?.readyState === WebSocket.OPEN) socket.close(4000, "Block error");
         // 블록 오류 발생 시에도 로그 저장
         if (liveTrainingData) {
@@ -1624,12 +1466,6 @@
     if (optimizeSocket) {
       optimizeSocket.close();
       optimizeSocket = null;
-    }
-
-    // 학습 관련 리소스 정리
-    if (trainingConnectionCheckInterval) {
-      clearInterval(trainingConnectionCheckInterval);
-      trainingConnectionCheckInterval = null;
     }
   });
 
@@ -3076,15 +2912,7 @@
         const newConnections = restoreConnectionsFromServer(data.project);
         blocks.set(mergedBlocks);
         connections.set(newConnections);
-
-        // duration이 있으면 초 단위로 변환하여 토스트 메시지 표시
-        if (data.duration) {
-          const durationInSeconds = Math.round(data.duration / 1000);
-          showToastMessage(`레이어 최적화 성공! (${durationInSeconds}초 소요)`, "success");
-        } else {
-          showToastMessage("레이어 최적화가 완료되었습니다.", "success");
-        }
-
+        showToastMessage("레이어 최적화가 완료되었습니다.", "success");
         saveCanvasState("optimize");
         showOptimizeModal = false;
         if (optimizeConnectionCheckInterval) {
@@ -3170,11 +2998,9 @@
 
   let optimizeSocket = null;
   let optimizeConnectionCheckInterval = null;
-  let trainingConnectionCheckInterval = null;
 
   // 네트워크 상태 변화 감지 함수
   function handleNetworkChange() {
-    // 최적화 중 네트워크 연결 끊어짐 처리
     if (!navigator.onLine && showOptimizeModal) {
       showOptimizeModal = false;
       showToastMessage("네트워크 연결이 끊어졌습니다.", "error");
@@ -3189,19 +3015,6 @@
       if (optimizeSocket) {
         optimizeSocket.close();
         optimizeSocket = null;
-      }
-    }
-
-    // 학습 중 네트워크 연결 끊어짐 처리
-    if (!navigator.onLine && isTraining && showResultModal) {
-      showResultModal = false;
-      showToastMessage("네트워크 연결이 끊어졌습니다.", "error");
-      showRuntimeErrorModal = true;
-      runtimeErrorMessage = "네트워크 연결이 끊어졌습니다.";
-
-      if (socket) {
-        socket.close();
-        socket = null;
       }
     }
   }

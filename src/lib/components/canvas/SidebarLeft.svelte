@@ -31,7 +31,6 @@
     { name: "풀링", icon: Layers, color: "#8e44ad" },
     { name: "정규화", icon: Network, color: "#e74c3c" },
     { name: "변환", icon: Shuffle, color: "#f39c12" },
-    { name: "순환", icon: Network, color: "#9b59b6" },
     { name: "모델", icon: Blocks, color: "#2ecc71" }
   ];
 
@@ -126,8 +125,7 @@
             },
             category: "dataset",
             isUploadedFile: true,
-            datasetId: dataset.id, // dataset.id를 사용해야 함 (name이 아님)
-            color: "#2c3e50"
+            datasetId: dataset.id // dataset.id를 사용해야 함 (name이 아님)
           }));
 
         console.log("Created uploaded blocks:", uploadedBlocks);
@@ -212,9 +210,7 @@
     UpSampling3D: "변환",
     ZeroPadding1D: "변환",
     ZeroPadding2D: "변환",
-    ZeroPadding3D: "변환",
-    SimpleRNN: "순환",
-    LSTM: "순환"
+    ZeroPadding3D: "변환"
   };
 
   function handleCategoryClick(categoryName) {
@@ -379,8 +375,7 @@
           },
           category: "dataset",
           isUploadedFile: true,
-          datasetId: datasetId,
-          color: "#2c3e50"
+          datasetId: datasetId
         };
         uploadedFiles = [...uploadedFiles, newFileBlock];
       }
