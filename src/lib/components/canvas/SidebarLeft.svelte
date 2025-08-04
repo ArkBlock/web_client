@@ -12,8 +12,7 @@
     Shuffle,
     Upload,
     X,
-    Blocks,
-    Repeat
+    Blocks
   } from "@lucide/svelte";
   import NameInputModal from "$lib/components/modals/NameInputModal.svelte";
   import UploadProgressModal from "../modals/UploadProgressModal.svelte";
@@ -32,7 +31,7 @@
     { name: "풀링", icon: Layers, color: "#8e44ad" },
     { name: "정규화", icon: Network, color: "#e74c3c" },
     { name: "변환", icon: Shuffle, color: "#f39c12" },
-    { name: "순환", icon: Repeat, color: "#9b59b6" },
+    { name: "순환", icon: Network, color: "#9b59b6" },
     { name: "모델", icon: Blocks, color: "#2ecc71" }
   ];
 

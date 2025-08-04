@@ -2,6 +2,7 @@
   // @ts-nocheck
   import { createEventDispatcher } from "svelte";
   import { onMount } from "svelte";
+  import { SvelteSet } from "svelte";
   import DeleteButton from "./DeleteButton.svelte";
   import { Settings } from "@lucide/svelte";
 
@@ -47,26 +48,24 @@
     }
     if (e.button === 2) {
       if (!selected) {
-        selectedBlocks.set([Number(block.id)]); // enforce int
+        selectedBlocks.set(new SvelteSet([Number(block.id)])); // enforce int
       }
       return;
     }
     if (e.button === 0) {
       if (e.shiftKey) {
         selectedBlocks.update((s) => {
-          const blockId = Number(block.id);
-          const currentArray = Array.from(s).map(Number); // enforce int
-          const index = currentArray.indexOf(blockId);
-          if (index > -1) {
-            currentArray.splice(index, 1);
+          const newSet = new SvelteSet(Array.from(s).map(Number)); // enforce int
+          if (newSet.has(Number(block.id))) {
+            newSet.delete(Number(block.id));
           } else {
-            currentArray.push(blockId);
+            newSet.add(Number(block.id));
           }
-          return currentArray;
+          return newSet;
         });
       } else {
         if (!$selectedBlocks.has(Number(block.id))) {
-          selectedBlocks.set([Number(block.id)]); // enforce int
+          selectedBlocks.set(new SvelteSet([Number(block.id)])); // enforce int
         }
       }
     }
@@ -154,12 +153,9 @@
       conns.filter((c) => Number(c.from) !== blockId && Number(c.to) !== blockId)
     );
     selectedBlocks.update((s) => {
-      const currentArray = Array.from(s).map(Number); // enforce int
-      const index = currentArray.indexOf(blockId);
-      if (index > -1) {
-        currentArray.splice(index, 1);
-      }
-      return currentArray;
+      const newSet = new SvelteSet(Array.from(s).map(Number)); // enforce int
+      newSet.delete(blockId);
+      return newSet;
     });
   }
 
