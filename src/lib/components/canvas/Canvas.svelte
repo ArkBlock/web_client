@@ -1204,6 +1204,10 @@
         }
         break;
       case "BlockErrorAck": {
+        // 런타임 오류 모달 표시
+        runtimeErrorMessage = "레이어 구성이 잘못되었습니다";
+        showRuntimeErrorModal = true;
+
         if (data.errors && Array.isArray(data.errors)) {
           // 오류가 있는 블록 ID들을 수집
           errorBlockIds = new Set();
@@ -2935,6 +2939,17 @@
         );
         showRuntimeErrorModal = true;
         runtimeErrorMessage = data.message || "최적화 중 서버 오류 발생";
+        if (optimizeConnectionCheckInterval) {
+          clearInterval(optimizeConnectionCheckInterval);
+          optimizeConnectionCheckInterval = null;
+        }
+        if (optimizeSocket) optimizeSocket.close();
+        optimizeSocket = null;
+      } else if (data.id === "BlockErrorAck") {
+        showOptimizeModal = false;
+        showToastMessage("최적화 중 레이어 구성 오류가 발생했습니다.", "error");
+        showRuntimeErrorModal = true;
+        runtimeErrorMessage = "레이어 구성이 잘못되었습니다";
         if (optimizeConnectionCheckInterval) {
           clearInterval(optimizeConnectionCheckInterval);
           optimizeConnectionCheckInterval = null;
