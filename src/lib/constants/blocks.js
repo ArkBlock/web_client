@@ -1,4 +1,4 @@
-// 블럭 옵션 관련 상수 및 배열
+// 블록 옵션 관련 상수 및 배열
 
 export const activationFunctionChoices = [
   "none",
