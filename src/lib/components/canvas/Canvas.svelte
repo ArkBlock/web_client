@@ -26,7 +26,8 @@
     Copy,
     Download,
     AlertCircle,
-    FileText
+    FileText,
+    LucideNetwork
   } from "@lucide/svelte";
   import {
     convertToServerFormat,
@@ -50,6 +51,7 @@
 
   import { PUBLIC_APP_BASE } from "$env/static/public";
   import { toast } from "svelte-sonner";
+  import Dagre from "@dagrejs/dagre";
 
   export let blocks = writable([]);
   export const canvasView = writable({
@@ -3096,6 +3098,51 @@
       }
     }
   }
+
+  const handleLayoutBlocks = () => {
+    const g = new Dagre.graphlib.Graph().setDefaultEdgeLabel(() => ({}));
+    g.setGraph({ rankdir: "TB", edgesep: 300 });
+
+    const canvasRect = document.getElementById("canvas-container").getBoundingClientRect();
+    const scale = $canvasView.zoom;
+    const offsetX = (-$canvasView.x + canvasRect.width / 2) / scale;
+    const offsetY = (-$canvasView.y + canvasRect.height / 4) / scale;
+
+    $blocks.forEach((block) => {
+      const rect = document
+        .getElementById("canvas-content")
+        .querySelector(`div[data-block-id="${block.id}"]`)
+        .getBoundingClientRect();
+
+      g.setNode(block.id, {
+        width: (rect.width ?? 240) / scale,
+        height: (rect.height ?? 50) / scale
+      });
+    });
+    $connections.forEach((connection) => {
+      g.setEdge(connection.from, connection.to);
+    });
+
+    Dagre.layout(g);
+
+    blocks.set(
+      $blocks.map((block) => {
+        const node = g.node(block.id);
+        const rect = document
+          .getElementById("canvas-content")
+          .querySelector(`div[data-block-id="${block.id}"]`)
+          .getBoundingClientRect();
+
+        const x = node.x - (rect.width ?? 240) / scale / 2;
+        const y = node.y - (rect.height ?? 50) / scale / 2;
+
+        block.x = x + offsetX;
+        block.y = y + offsetY;
+
+        return block;
+      })
+    );
+  };
 </script>
 
 <svelte:head>
@@ -3289,6 +3336,10 @@
             <FileText size={30} />
           </button>
         {/if}
+
+        <button class="toolbar-button" on:click={handleLayoutBlocks} title="블록 정렬">
+          <LucideNetwork size={30} />
+        </button>
       </div>
 
       <!-- 오른쪽 툴바 (배율만 있음)-->
