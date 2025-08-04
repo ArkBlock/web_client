@@ -773,7 +773,7 @@
               "strides",
               "pool_size",
               "cropping",
-              //"padding", 절대 주석 빼지 말 것.
+              "padding",
               "dims",
               "target_shape",
               "units",

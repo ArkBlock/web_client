@@ -64,6 +64,7 @@ export function convertToServerFormat(
               "strides",
               "pool_size",
               "cropping",
+              "padding",
               "dims",
               "target_shape",
               "units"

@@ -1458,7 +1458,7 @@ const _availableBlocks = [
           key: "target_shape",
           label: "Target Shape",
           type: "text",
-          value: "28,28",
+          value: "28,28,1",
           filter: "numbersAndComma"
         }
       ]
@@ -1466,7 +1466,7 @@ const _availableBlocks = [
     details: {
       description: "입력 텐서의 형태를 지정된 형태로 바꿉니다.",
       usage: "데이터의 차원 구조를 특정 레이어의 입력 요구사항에 맞게 변경할 때 사용됩니다.",
-      parameters: [{ name: "target_shape", explanation: "변경할 목표 형태. (예: 28,28)" }]
+      parameters: [{ name: "target_shape", explanation: "변경할 목표 형태. (예: 28,28,1)" }]
     }
   },
   {
@@ -1608,7 +1608,7 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "up_sampling_2d",
       options: [
-        { key: "size", label: "Size", type: "text", value: [2, 2], filter: "onlyNumbers" },
+        { key: "size", label: "Size", type: "text", value: "2,2", filter: "numbersAndComma" },
         {
           key: "data_format",
           label: "Data Format",
@@ -1644,7 +1644,7 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "up_sampling_3d",
       options: [
-        { key: "size", label: "Size", type: "text", value: [2, 2, 2], filter: "onlyNumbers" },
+        { key: "size", label: "Size", type: "text", value: "2,2,2", filter: "numbersAndComma" },
         {
           key: "data_format",
           label: "Data Format",
@@ -1672,7 +1672,7 @@ const _availableBlocks = [
     apiDataTemplate: {
       type: "zero_padding_1d",
       options: [
-        { key: "padding", label: "Padding", type: "text", value: 1, filter: "numbersAndComma" },
+        { key: "padding", label: "Padding", type: "text", value: 1, filter: "onlyNumbers" },
         {
           key: "data_format",
           label: "Data Format",
@@ -1704,7 +1704,7 @@ const _availableBlocks = [
           key: "padding",
           label: "Padding",
           type: "text",
-          value: [1, 1],
+          value: "1,1",
           filter: "numbersAndComma"
         },
         {
@@ -1737,9 +1737,8 @@ const _availableBlocks = [
         {
           key: "padding",
           label: "Padding",
-          type: "text",
-          value: [1, 1, 1],
-          filter: "numbersAndComma"
+          type: "number[3]",
+          value: [1, 1, 1]
         },
         {
           key: "data_format",
