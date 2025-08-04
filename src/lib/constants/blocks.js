@@ -41,14 +41,12 @@ const categoryMap = Object.assign({
   CIFAR10: "데이터셋",
   CIFAR100: "데이터셋",
   Fashion_MNIST: "데이터셋",
-
   Dense: "기반",
   EinsumDense: "기반",
   Activation: "기반",
   Embedding: "기반",
   Masking: "기반",
   Identity: "기반",
-
   Conv1D: "합성곱",
   Conv2D: "합성곱",
   Conv3D: "합성곱",
@@ -59,7 +57,6 @@ const categoryMap = Object.assign({
   Conv1DTranspose: "합성곱",
   Conv2DTranspose: "합성곱",
   Conv3DTranspose: "합성곱",
-
   MaxPooling1D: "풀링",
   MaxPooling2D: "풀링",
   MaxPooling3D: "풀링",
@@ -72,10 +69,8 @@ const categoryMap = Object.assign({
   GlobalAveragePooling1D: "풀링",
   GlobalAveragePooling2D: "풀링",
   GlobalAveragePooling3D: "풀링",
-
   Dropout: "정규화",
   BatchNormalization: "정규화",
-
   Reshape: "변환",
   Flatten: "변환",
   RepeatVector: "변환",
@@ -89,7 +84,6 @@ const categoryMap = Object.assign({
   ZeroPadding1D: "변환",
   ZeroPadding2D: "변환",
   ZeroPadding3D: "변환",
-  
   SimpleRNN: "순환",
   LSTM: "순환"
 });
@@ -1851,7 +1845,13 @@ const _availableBlocks = [
           value: "none"
         },
         { key: "dropout", label: "Dropout", type: "number", value: 0, filter: "onlyNumbers" },
-        { key: "recurrent_dropout", label: "Recurrent Dropout", type: "number", value: 0, filter: "onlyNumbers" },
+        {
+          key: "recurrent_dropout",
+          label: "Recurrent Dropout",
+          type: "number",
+          value: 0,
+          filter: "onlyNumbers"
+        },
         { key: "seed", label: "Seed", type: "number", value: null, filter: "onlyNumbers" },
         {
           key: "return_sequences",
@@ -1898,7 +1898,10 @@ const _availableBlocks = [
         { name: "activation", explanation: "사용할 활성화 함수입니다. 기본적으로 tanh입니다." },
         { name: "use_bias", explanation: "레이어가 바이어스 벡터를 사용해야 하는지 여부입니다." },
         { name: "return_sequences", explanation: "시퀀스 전체 출력을 반환할지 여부입니다." },
-        { name: "return_state", explanation: "마지막 은닉 상태를 출력에 추가로 반환할지 여부입니다." }
+        {
+          name: "return_state",
+          explanation: "마지막 은닉 상태를 출력에 추가로 반환할지 여부입니다."
+        }
       ]
     }
   },
@@ -1998,7 +2001,13 @@ const _availableBlocks = [
           value: "none"
         },
         { key: "dropout", label: "Dropout", type: "number", value: 0, filter: "onlyNumbers" },
-        { key: "recurrent_dropout", label: "Recurrent Dropout", type: "number", value: 0, filter: "onlyNumbers" },
+        {
+          key: "recurrent_dropout",
+          label: "Recurrent Dropout",
+          type: "number",
+          value: 0,
+          filter: "onlyNumbers"
+        },
         { key: "seed", label: "Seed", type: "number", value: null, filter: "onlyNumbers" },
         {
           key: "return_sequences",
@@ -2043,10 +2052,16 @@ const _availableBlocks = [
       parameters: [
         { name: "units", explanation: "출력 공간의 차원입니다. 양의 정수입니다." },
         { name: "activation", explanation: "사용할 활성화 함수입니다. 기본적으로 tanh입니다." },
-        { name: "recurrent_activation", explanation: "재귀 단계에 사용할 활성화 함수입니다. 기본적으로 sigmoid입니다." },
+        {
+          name: "recurrent_activation",
+          explanation: "재귀 단계에 사용할 활성화 함수입니다. 기본적으로 sigmoid입니다."
+        },
         { name: "use_bias", explanation: "레이어가 바이어스 벡터를 사용해야 하는지 여부입니다." },
         { name: "return_sequences", explanation: "시퀀스 전체 출력을 반환할지 여부입니다." },
-        { name: "return_state", explanation: "마지막 은닉 상태와 캐리 상태를 출력에 추가로 반환할지 여부입니다." }
+        {
+          name: "return_state",
+          explanation: "마지막 은닉 상태와 캐리 상태를 출력에 추가로 반환할지 여부입니다."
+        }
       ]
     }
   }
