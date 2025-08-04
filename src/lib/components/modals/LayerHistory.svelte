@@ -13,46 +13,201 @@
     console.log("LayerHistory 모달 열림:", { open, layerData });
   }
 
-  // 레이어 타입별 아이콘 매핑
-  const layerIcons = {
-    input: Database,
-    conv2d: Cpu,
-    conv_2d: Cpu,
-    maxpooling2d: Network,
-    max_pooling_2d: Network,
-    dense: Network,
-    dropout: Shuffle,
-    flatten: Shuffle,
-    batch_normalization: Network,
-    activation: Shuffle,
-    dataset: Database
+  // 카테고리별 아이콘 매핑
+  const categoryIcons = {
+    데이터셋: Database,
+    기반: Network,
+    합성곱: Cpu,
+    풀링: Network,
+    정규화: Shuffle,
+    변환: Shuffle,
+    순환: Network
   };
 
-  // 레이어 타입별 색상 (실제 블록 색상과 일치)
-  const layerColors = {
-    dataset: "#2c3e50", // dataset, custom_dataset
-    dense: "#16a085", // dense, einsum_dense, activation, embedding, masking, identity
-    conv_2d: "#2980b9", // conv_1d, conv_2d, conv_3d, separable_conv_1d, separable_conv_2d, depthwise_conv_1d, depthwise_conv_2d, conv_1d_transpose, conv_2d_transpose, conv_3d_transpose
-    max_pooling_2d: "#8e44ad", // max_pooling_1d, max_pooling_2d, max_pooling_3d, average_pooling_1d, average_pooling_2d, average_pooling_3d, global_max_pooling_1d, global_max_pooling_2d, global_max_pooling_3d, global_average_pooling_1d, global_average_pooling_2d, global_average_pooling_3d
-    dropout: "#e74c3c", // dropout
-    flatten: "#f39c12", // reshape, flatten, permute, repeat_vector, cropping_1d, cropping_2d, cropping_3d, up_sampling_1d, up_sampling_2d, up_sampling_3d, zero_padding_1d, zero_padding_2d, zero_padding_3d
-    input: "#2c3e50", // dataset과 동일
-    conv2d: "#2980b9", // conv_2d와 동일
-    maxpooling2d: "#8e44ad", // max_pooling_2d와 동일
-    batch_normalization: "#16a085", // dense와 동일
-    activation: "#16a085" // dense와 동일
+  // 카테고리별 색상 매핑 (실제 블록 색상과 일치)
+  const categoryColors = {
+    데이터셋: "#2c3e50",
+    기반: "#16a085",
+    합성곱: "#2980b9",
+    풀링: "#8e44ad",
+    정규화: "#e74c3c",
+    변환: "#f39c12",
+    순환: "#e67e22"
   };
+
+  // 카테고리별 이름 매핑
+  const categoryNames = {
+    데이터셋: "데이터셋",
+    기반: "완전연결 레이어",
+    합성곱: "합성곱 레이어",
+    풀링: "풀링 레이어",
+    정규화: "정규화 레이어",
+    변환: "변환 레이어",
+    순환: "순환 레이어"
+  };
+
+  // 카테고리별 설명 매핑
+  const categoryDescriptions = {
+    데이터셋: "데이터 입력 레이어",
+    기반: "완전 연결 레이어 - 분류 수행",
+    합성곱: "합성곱 레이어 - 이미지 특징 추출",
+    풀링: "풀링 레이어 - 차원 축소",
+    정규화: "정규화 레이어 - 학습 안정화",
+    변환: "변환 레이어 - 데이터 형태 변경",
+    순환: "순환 레이어 - 시퀀스 데이터 처리"
+  };
+
+  // 레이어 타입을 카테고리로 매핑하는 함수
+  function getLayerCategory(layerType) {
+    const categoryMap = {
+      // 데이터셋
+      mnist: "데이터셋",
+      cifar10: "데이터셋",
+      cifar100: "데이터셋",
+      fashion_mnist: "데이터셋",
+      custom_dataset: "데이터셋",
+
+      // 기반
+      dense: "기반",
+      einsum_dense: "기반",
+      activation: "기반",
+      embedding: "기반",
+      masking: "기반",
+      identity: "기반",
+
+      // 합성곱
+      conv_1d: "합성곱",
+      conv_2d: "합성곱",
+      conv_3d: "합성곱",
+      separable_conv_1d: "합성곱",
+      separable_conv_2d: "합성곱",
+      depthwise_conv_1d: "합성곱",
+      depthwise_conv_2d: "합성곱",
+      conv_1d_transpose: "합성곱",
+      conv_2d_transpose: "합성곱",
+      conv_3d_transpose: "합성곱",
+      conv2d: "합성곱", // 하위 호환성
+      conv1d: "합성곱", // 하위 호환성
+
+      // 풀링
+      max_pooling_1d: "풀링",
+      max_pooling_2d: "풀링",
+      max_pooling_3d: "풀링",
+      average_pooling_1d: "풀링",
+      average_pooling_2d: "풀링",
+      average_pooling_3d: "풀링",
+      global_max_pooling_1d: "풀링",
+      global_max_pooling_2d: "풀링",
+      global_max_pooling_3d: "풀링",
+      global_average_pooling_1d: "풀링",
+      global_average_pooling_2d: "풀링",
+      global_average_pooling_3d: "풀링",
+      maxpooling2d: "풀링", // 하위 호환성
+      maxpooling1d: "풀링", // 하위 호환성
+
+      // 정규화
+      dropout: "정규화",
+      batch_normalization: "정규화",
+
+      // 변환
+      reshape: "변환",
+      flatten: "변환",
+      repeat_vector: "변환",
+      permute: "변환",
+      cropping_1d: "변환",
+      cropping_2d: "변환",
+      cropping_3d: "변환",
+      up_sampling_1d: "변환",
+      up_sampling_2d: "변환",
+      up_sampling_3d: "변환",
+      zero_padding_1d: "변환",
+      zero_padding_2d: "변환",
+      zero_padding_3d: "변환",
+
+      // 순환
+      simple_rnn: "순환",
+      lstm: "순환"
+    };
+
+    return categoryMap[layerType] || "기반";
+  }
+
+  // 카테고리별 파라미터 포맷팅 함수
+  function formatLayerParameters(layer) {
+    const category = getLayerCategory(layer.type);
+
+    switch (category) {
+      case "데이터셋": {
+        if (layer.config?.batch_input_shape) {
+          const shape = layer.config.batch_input_shape;
+          return `(${shape[1] || "?"}x${shape[2] || "?"}x${shape[3] || "?"})`;
+        }
+        return "";
+      }
+
+      case "합성곱": {
+        const filters = layer.config?.filters || "?";
+        const kernelSize = layer.config?.kernel_size || "?";
+        return `(${filters} filters, ${kernelSize}x${kernelSize})`;
+      }
+
+      case "풀링": {
+        const poolSize = layer.config?.pool_size || "?";
+        return `(${poolSize}x${poolSize})`;
+      }
+
+      case "기반": {
+        if (layer.type === "dense") {
+          const units = layer.config?.units || "?";
+          return `(${units} units)`;
+        }
+        return "";
+      }
+
+      case "정규화": {
+        if (layer.type === "dropout") {
+          const rate = layer.config?.rate || "?";
+          return `(${rate})`;
+        }
+        return "";
+      }
+
+      case "변환": {
+        if (layer.type === "flatten") {
+          return "";
+        }
+        return "";
+      }
+
+      case "순환": {
+        if (layer.type === "lstm") {
+          const units = layer.config?.units || "?";
+          return `(${units} units)`;
+        }
+        if (layer.type === "simple_rnn") {
+          const units = layer.config?.units || "?";
+          return `(${units} units)`;
+        }
+        return "";
+      }
+
+      default:
+        return "";
+    }
+  }
 
   function handleClose() {
     dispatch("close");
   }
 
-  function getLayerIcon(type) {
-    return layerIcons[type] || Layers;
+  function getLayerIcon(layer) {
+    const category = getLayerCategory(layer.type);
+    return categoryIcons[category] || Layers;
   }
 
-  function getLayerColor(type) {
-    return layerColors[type] || "#6B7280";
+  function getLayerColor(layer) {
+    const category = getLayerCategory(layer.type);
+    return categoryColors[category] || "#6B7280";
   }
 
   function formatLayerName(layer) {
@@ -61,29 +216,13 @@
       return layer.name;
     }
 
+    const category = getLayerCategory(layer.type);
+    const categoryName = categoryNames[category] || layer.type;
+    const parameters = formatLayerParameters(layer);
+
+    // 특별한 케이스들
     if (layer.type === "input") {
-      return `입력 (${layer.config?.batch_input_shape?.[1] || "?"}x${layer.config?.batch_input_shape?.[2] || "?"}x${layer.config?.batch_input_shape?.[3] || "?"})`;
-    }
-
-    if (layer.type === "conv2d" || layer.type === "conv_2d") {
-      const filters = layer.config?.filters || "?";
-      const kernelSize = layer.config?.kernel_size || "?";
-      return `Conv2D (${filters} filters, ${kernelSize}x${kernelSize})`;
-    }
-
-    if (layer.type === "maxpooling2d" || layer.type === "max_pooling_2d") {
-      const poolSize = layer.config?.pool_size || "?";
-      return `MaxPooling2D (${poolSize}x${poolSize})`;
-    }
-
-    if (layer.type === "dense") {
-      const units = layer.config?.units || "?";
-      return `Dense (${units} units)`;
-    }
-
-    if (layer.type === "dropout") {
-      const rate = layer.config?.rate || "?";
-      return `Dropout (${rate})`;
+      return `입력 ${parameters}`;
     }
 
     if (layer.type === "flatten") {
@@ -99,39 +238,13 @@
       return `Activation (${activation})`;
     }
 
-    // 블록 타입 기반 이름 생성
-    const blockTypeNames = {
-      dataset: "데이터셋",
-      conv2d: "합성곱 레이어",
-      conv_2d: "합성곱 레이어",
-      maxpooling2d: "풀링 레이어",
-      max_pooling_2d: "풀링 레이어",
-      dense: "완전연결 레이어",
-      dropout: "드롭아웃",
-      flatten: "평탄화",
-      batch_normalization: "배치 정규화",
-      activation: "활성화 함수"
-    };
-
-    return blockTypeNames[layer.type] || layer.type;
+    // 카테고리 기반 이름 생성
+    return `${categoryName} ${parameters}`.trim();
   }
 
   function getLayerDescription(layer) {
-    const descriptions = {
-      input: "데이터 입력 레이어",
-      conv2d: "2D 합성곱 레이어 - 이미지 특징 추출",
-      conv_2d: "2D 합성곱 레이어 - 이미지 특징 추출",
-      maxpooling2d: "2D 최대 풀링 레이어 - 차원 축소",
-      max_pooling_2d: "2D 최대 풀링 레이어 - 차원 축소",
-      dense: "완전 연결 레이어 - 분류 수행",
-      dropout: "드롭아웃 레이어 - 과적합 방지",
-      flatten: "평탄화 레이어 - 1D로 변환",
-      batch_normalization: "배치 정규화 레이어 - 학습 안정화",
-      activation: "활성화 함수 레이어",
-      dataset: "데이터셋 - 학습 데이터"
-    };
-
-    return descriptions[layer.type] || "레이어";
+    const category = getLayerCategory(layer.type);
+    return categoryDescriptions[category] || "레이어";
   }
 </script>
 
@@ -167,8 +280,8 @@
             <div class="layer-flow">
               {#each layerData.layers as layer, index (`layer-${index}-${layer.type}-${layer.name || "unnamed"}`)}
                 <div class="layer-item">
-                  <div class="layer-icon" style="background-color: {getLayerColor(layer.type)}">
-                    <svelte:component this={getLayerIcon(layer.type)} size={20} color="white" />
+                  <div class="layer-icon" style="background-color: {getLayerColor(layer)}">
+                    <svelte:component this={getLayerIcon(layer)} size={20} color="white" />
                   </div>
 
                   <div class="layer-content">
