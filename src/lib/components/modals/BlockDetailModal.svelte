@@ -149,9 +149,9 @@
         style="border-left: 4px solid {categoryColor}; background: {categoryColor}10;"
       >
         <h4 style="display: flex; align-items: center; gap: 8px;">
-          <Wand />어떤 레이어인가요?
+          <Wand />어떤 모델인가요?
         </h4>
-        <p>내 맘대로 만든 레이어다.</p>
+        <p>각 데이터셋에 맞춰 서비스에서 제공하는 예시 모델입니다.</p>
       </div>
       <div
         class="detail-section"
@@ -160,7 +160,7 @@
         <h4 style="display: flex; align-items: center; gap: 8px;">
           <Lightbulb />언제 사용하나요 ?
         </h4>
-        <p>심심하면 그냥 써본다.</p>
+        <p>레이어 구성에 어려움이 있을때 각 데이터셋에 맞는 예시 모델을 사용해보세요!</p>
       </div>
       <div
         class="detail-section"
@@ -171,8 +171,8 @@
         </h4>
         <ul>
           <li>
-            <strong>설정 없음</strong>
-            <span>설정은 내가 다 해놨다.</span>
+            <strong>설정값</strong>
+            <span>블럭들이 종합적으로 배치된 레이어입니다. 최적화 기능을 이용해보세요!</span>
           </li>
         </ul>
       </div>
