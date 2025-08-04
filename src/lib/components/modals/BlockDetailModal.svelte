@@ -87,10 +87,11 @@
   bind:this={modalDivEl}
 >
   <div class="modal-header">
-    <h3>{blockInfo.title} 상세 설명</h3>
+    <h3 class="font-bold">{blockInfo.title} 상세 설명</h3>
 
     <button class="close-button" on:click={closeModal} title="닫기">&times</button>
   </div>
+
   <div class="modal-body">
     {#if blockInfo.details}
       <!-- 데이터셋 블록일 때 이미지 표시 -->
@@ -108,20 +109,20 @@
         class="detail-section"
         style="border-left: 4px solid {categoryColor}; background: {categoryColor}10;"
       >
-        <h4 style="display: flex; align-items: center; gap: 8px; dark:">
+        <h4 style="display: flex; align-items: center; gap: 8px;">
           <Wand />어떤 블록인가요?
         </h4>
-        <p>{blockInfo.details.description}</p>
+        <p class="opacity-75">{blockInfo.details.description}</p>
       </div>
 
       <div
         class="detail-section"
         style="border-left: 4px solid {categoryColor}; background: {categoryColor}10;"
       >
-        <h4 style="display: flex; align-items: center; gap: 8px; color: #222;">
+        <h4 style="display: flex; align-items: center; gap: 8px;">
           <Lightbulb />언제 사용하나요 ?
         </h4>
-        <p>{blockInfo.details.usage}</p>
+        <p class="opacity-75">{blockInfo.details.usage}</p>
       </div>
 
       {#if blockInfo.details.parameters && blockInfo.details.parameters.length > 0}
@@ -129,14 +130,14 @@
           class="detail-section"
           style="border-left: 4px solid {categoryColor}; background: {categoryColor}10;"
         >
-          <h4 style="display: flex; align-items: center; gap: 8px; color: #222;">
+          <h4 style="display: flex; align-items: center; gap: 8px;">
             <CheckCheck /> 주요 설정값
           </h4>
           <ul>
             {#each blockInfo.details.parameters as param (param.name)}
               <li>
-                <strong style="color: #222">{param.name}:</strong>
-                <span>{param.explanation}</span>
+                <strong>{param.name}:</strong>
+                <span class="opacity-75">{param.explanation}</span>
               </li>
             {/each}
           </ul>
@@ -147,7 +148,7 @@
         class="detail-section"
         style="border-left: 4px solid {categoryColor}; background: {categoryColor}10;"
       >
-        <h4 style="display: flex; align-items: center; gap: 8px; color: #222;">
+        <h4 style="display: flex; align-items: center; gap: 8px;">
           <Wand />어떤 레이어인가요?
         </h4>
         <p>내 맘대로 만든 레이어다.</p>
@@ -156,7 +157,7 @@
         class="detail-section"
         style="border-left: 4px solid {categoryColor}; background: {categoryColor}10;"
       >
-        <h4 style="display: flex; align-items: center; gap: 8px; color: #222;">
+        <h4 style="display: flex; align-items: center; gap: 8px;">
           <Lightbulb />언제 사용하나요 ?
         </h4>
         <p>심심하면 그냥 써본다.</p>
@@ -165,12 +166,12 @@
         class="detail-section"
         style="border-left: 4px solid {categoryColor}; background: {categoryColor}10;"
       >
-        <h4 style="display: flex; align-items: center; gap: 8px; color: #222;">
+        <h4 style="display: flex; align-items: center; gap: 8px;">
           <CheckCheck /> 주요 설정값
         </h4>
         <ul>
           <li>
-            <strong style="color: #222">설정 없음</strong>
+            <strong>설정 없음</strong>
             <span>설정은 내가 다 해놨다.</span>
           </li>
         </ul>
@@ -198,7 +199,7 @@
     justify-content: space-between;
     align-items: center;
     border-bottom: 1px solid var(--border);
-    padding: 12px 16px;
+    padding: 1rem 1rem;
     flex-shrink: 0;
   }
   .modal-header h3 {
@@ -222,6 +223,7 @@
   }
   .detail-section {
     margin-bottom: 18px;
+    padding: 0.5rem;
   }
   .detail-section:last-child {
     margin-bottom: 0;
@@ -229,8 +231,6 @@
   .detail-section h4 {
     margin-top: 0;
     margin-bottom: 8px;
-    color: #222;
-    /* border-left: 4px solid var(--primary); */
     padding-left: 10px;
     font-size: 1em;
   }
@@ -252,7 +252,7 @@
     font-size: 0.9em;
   }
   .detail-section li strong {
-    color: #222;
+    font-weight: bold;
     display: block;
     margin-bottom: 4px;
   }
