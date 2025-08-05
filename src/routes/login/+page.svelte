@@ -1,35 +1,52 @@
-<script>
-  // @ts-nocheck
+<script lang="ts">
   import { goto } from "$app/navigation";
   import SEO from "$lib/components/layout/SEO.svelte";
   import { createEventDispatcher } from "svelte";
   import { Eye, EyeOff, Loader2 } from "@lucide/svelte";
-  import { LoginUser, createUser } from "$lib/api/user";
+  import {
+    LoginUser,
+    createUser,
+    type LoginUserRequest,
+    type CreateUserRequest
+  } from "$lib/api/user";
 
   const dispatch = createEventDispatcher();
 
-  // 폼 상태 관리
-  let mode = "login";
-  let loading = false;
-  let showPassword = false;
-  let message = "";
+  // 상태 관리 (Svelte 5 runes)
+  let mode = $state<"login" | "register">("login");
+  let loading = $state(false);
+  let showPassword = $state(false);
+  let message = $state("");
 
   // 폼 데이터
-  let formData = {
+  let formData = $state({
     email: "",
     username: "",
     password: ""
-  };
+  });
 
   // 에러 상태
-  let errors = {
+  let errors = $state({
     email: "",
     username: "",
     password: ""
-  };
+  });
 
-  /* 폼 검증 개선 */
-  function validateForm() {
+  // 파생 상태 (Svelte 5 runes)
+  let isLoginMode = $derived(mode === "login");
+  let isRegisterMode = $derived(mode === "register");
+  let isSuccessMessage = $derived(message.includes("성공") || message.includes("완료"));
+  let isErrorMessage = $derived(
+    message.includes("오류") ||
+      message.includes("실패") ||
+      message.includes("올바르지 않습니다") ||
+      message.includes("등록되지 않은") ||
+      message.includes("이미 등록된") ||
+      message.includes("이미 사용 중인")
+  );
+
+  // 폼 검증
+  function validateForm(): boolean {
     errors = { email: "", username: "", password: "" };
     let isValid = true;
 
@@ -43,7 +60,7 @@
     }
 
     // 사용자명 검증 (회원가입시만)
-    if (mode === "register") {
+    if (isRegisterMode) {
       if (!formData.username.trim()) {
         errors.username = "사용자명을 입력해주세요";
         isValid = false;
@@ -57,10 +74,10 @@
     if (!formData.password) {
       errors.password = "비밀번호를 입력해주세요";
       isValid = false;
-    } else if (mode === "register" && formData.password.length < 8) {
+    } else if (isRegisterMode && formData.password.length < 8) {
       errors.password = "비밀번호는 최소 8자 이상이어야 합니다";
       isValid = false;
-    } else if (mode === "login" && formData.password.length < 4) {
+    } else if (isLoginMode && formData.password.length < 4) {
       errors.password = "비밀번호가 너무 짧습니다";
       isValid = false;
     }
@@ -68,19 +85,14 @@
     return isValid;
   }
 
-  /**
-   * 필드 에러 클리어
-   */
-  function clearFieldError(field) {
+  // 필드 에러 클리어
+  function clearFieldError(field: keyof typeof errors) {
     errors[field] = "";
   }
 
-  /**
-   * 로그인 처리 - 성공 시 메인 페이지로 이동
-   */
+  // 로그인 처리
   async function handleLogin() {
-    if (!validateForm()) return;
-    if (loading) return;
+    if (!validateForm() || loading) return;
 
     loading = true;
     message = "";
@@ -88,15 +100,13 @@
     const response = await LoginUser({
       email: formData.email.trim(),
       password: formData.password
-    });
+    } as LoginUserRequest);
 
-    if ("success" in response && response.success) {
-      // 성공 메시지 표시
+    if (response && "success" in response && response.success) {
       message = response.message;
-      // 로그인 성공 이벤트 발생 - 메인 페이지로 이동
       dispatch("loginSuccess", { success: true });
       goto("/editor", { invalidateAll: true });
-    } else {
+    } else if (response && "type" in response) {
       // 서버 오류 타입에 따른 처리
       if (response.type === "USER_EMAIL_NOT_FOUND") {
         errors.email = "등록되지 않은 이메일입니다.";
@@ -108,19 +118,17 @@
         errors.password = "비밀번호가 올바르지 않습니다.";
         message = "비밀번호가 올바르지 않습니다. 다시 확인해주세요.";
       } else {
-        // 기타 에러의 경우 일반적인 메시지
         message = response.message || "로그인에 실패했습니다. 이메일과 비밀번호를 확인해주세요.";
       }
+    } else {
+      message = "로그인에 실패했습니다. 이메일과 비밀번호를 확인해주세요.";
     }
     loading = false;
   }
 
-  /**
-   * 회원가입 처리
-   */
+  // 회원가입 처리
   async function handleRegister() {
-    if (!validateForm()) return;
-    if (loading) return;
+    if (!validateForm() || loading) return;
 
     loading = true;
     message = "";
@@ -129,11 +137,9 @@
       email: formData.email.trim(),
       password: formData.password,
       username: formData.username.trim()
-    });
+    } as CreateUserRequest);
 
     if ("email" in response && "username" in response && "created_at" in response) {
-      // 성공
-      console.log(`회원가입자 정보: ${response}`);
       message = "회원가입이 완료되었습니다! 로그인해주세요.";
       setTimeout(() => {
         toggleMode();
@@ -144,41 +150,37 @@
           password: ""
         };
       }, 400);
-    } else {
-      // 실패
+    } else if ("type" in response) {
       if (response.type === "USER_EMAIL_USED") {
         errors.email = "이미 등록된 이메일입니다.";
         message = "다른 이메일로 변경하시거나 로그인을 시도해주세요.";
       } else if (response.type === "USER_USERNAME_USED") {
         errors.username = "이미 사용 중인 사용자명입니다.";
-        message = "이미 사용 중인 사용자명입니다.다른 사용자명을 선택해주세요.";
+        message = "이미 사용 중인 사용자명입니다. 다른 사용자명을 선택해주세요.";
       } else {
         message = response.message || "회원가입에 실패했습니다. 입력 정보를 확인해주세요.";
       }
+    } else {
+      message = "회원가입에 실패했습니다. 입력 정보를 확인해주세요.";
     }
     loading = false;
   }
 
-  /**
-   * 폼 제출
-   */
-  function handleSubmit(e) {
+  // 폼 제출
+  function handleSubmit(e: SubmitEvent) {
     e.preventDefault();
-    if (mode === "login") {
+    if (isLoginMode) {
       handleLogin();
     } else {
       handleRegister();
     }
   }
 
-  /**
-   * 모드 전환
-   */
+  // 모드 전환
   function toggleMode() {
-    mode = mode === "login" ? "register" : "login";
+    mode = isLoginMode ? "register" : "login";
     message = "";
     errors = { email: "", username: "", password: "" };
-    // 이메일은 유지
     formData = {
       email: formData.email,
       username: "",
@@ -188,24 +190,24 @@
 </script>
 
 <SEO
-  title={mode === "login" ? "로그인" : "회원가입"}
+  title={isLoginMode ? "로그인" : "회원가입"}
   description="로그인하여 더 많은 기능을 이용해 보세요."
 />
 
 <div class="auth-container">
   <div class="auth-content">
-    <!-- 로그인/회원가입 폼 -->
     <div class="auth-card">
       <div class="auth-header">
-        <h2>{mode === "login" ? "로그인" : "회원가입"}</h2>
+        <h2>{isLoginMode ? "로그인" : "회원가입"}</h2>
         <p>
-          {mode === "login"
+          {isLoginMode
             ? "계정에 로그인하여 더 많은 서비스를 이용하세요"
             : "새 계정을 만들어 서비스를 시작하세요"}
         </p>
       </div>
+
       <div class="auth-form-container">
-        <form on:submit={handleSubmit} class="auth-form">
+        <form onsubmit={handleSubmit} class="auth-form">
           <!-- 이메일 필드 -->
           <div class="form-field">
             <label for="email">이메일</label>
@@ -214,7 +216,7 @@
               type="email"
               placeholder="이메일을 입력하세요"
               bind:value={formData.email}
-              on:input={() => clearFieldError("email")}
+              oninput={() => clearFieldError("email")}
               disabled={loading}
               class:error={errors.email}
             />
@@ -224,7 +226,7 @@
           </div>
 
           <!-- 회원가입시 사용자명 필드 -->
-          {#if mode === "register"}
+          {#if isRegisterMode}
             <div class="form-field">
               <label for="username">사용자명</label>
               <input
@@ -232,7 +234,7 @@
                 type="text"
                 placeholder="사용자명을 입력하세요"
                 bind:value={formData.username}
-                on:input={() => clearFieldError("username")}
+                oninput={() => clearFieldError("username")}
                 disabled={loading}
                 class:error={errors.username}
               />
@@ -251,14 +253,14 @@
                 type={showPassword ? "text" : "password"}
                 placeholder="비밀번호를 입력하세요"
                 bind:value={formData.password}
-                on:input={() => clearFieldError("password")}
+                oninput={() => clearFieldError("password")}
                 disabled={loading}
                 class:error={errors.password}
               />
               <button
                 type="button"
                 class="password-toggle"
-                on:click={() => (showPassword = !showPassword)}
+                onclick={() => (showPassword = !showPassword)}
                 disabled={loading}
               >
                 {#if showPassword}
@@ -275,16 +277,7 @@
 
           <!-- 메시지 표시 -->
           {#if message}
-            <div
-              class="form-message"
-              class:success={message.includes("성공") || message.includes("완료")}
-              class:error={message.includes("오류") ||
-                message.includes("실패") ||
-                message.includes("올바르지 않습니다") ||
-                message.includes("등록되지 않은") ||
-                message.includes("이미 등록된") ||
-                message.includes("이미 사용 중인")}
-            >
+            <div class="form-message" class:success={isSuccessMessage} class:error={isErrorMessage}>
               {message}
             </div>
           {/if}
@@ -295,7 +288,7 @@
               <Loader2 class="animate-spin" size={16} />
               처리 중...
             {:else}
-              {mode === "login" ? "로그인" : "회원가입"}
+              {isLoginMode ? "로그인" : "회원가입"}
             {/if}
           </button>
 
@@ -315,10 +308,10 @@
           <!-- 모드 전환 -->
           <div class="mode-toggle">
             <span class="toggle-text">
-              {mode === "login" ? "계정이 없으신가요?" : "이미 계정이 있으신가요?"}
+              {isLoginMode ? "계정이 없으신가요?" : "이미 계정이 있으신가요?"}
             </span>
-            <button type="button" class="toggle-button" on:click={toggleMode} disabled={loading}>
-              {mode === "login" ? "회원가입" : "로그인"}
+            <button type="button" class="toggle-button" onclick={toggleMode} disabled={loading}>
+              {isLoginMode ? "회원가입" : "로그인"}
             </button>
           </div>
         </form>
@@ -327,21 +320,7 @@
   </div>
 </div>
 
-<!-- ///////////////////////////////////////////////////////////////////////////////////////////// -->
-
 <style>
-  .auth-container {
-    min-height: 100vh;
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1rem;
-  }
-
-  /*
-  * 로그인 페이지에 나오는 좌측 사이드 바 제거
-  */
   .auth-container {
     position: fixed !important;
     top: 0 !important;
@@ -349,6 +328,12 @@
     right: 0 !important;
     bottom: 0 !important;
     z-index: 99999 !important;
+    min-height: 100vh;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
   }
 
   .auth-content {
@@ -506,7 +491,6 @@
     cursor: not-allowed;
   }
 
-  /* 로그인 없이 접속 스타일 */
   .guest-access {
     display: flex;
     justify-content: center;
