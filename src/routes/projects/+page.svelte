@@ -55,6 +55,9 @@
   let toastShow = $state(false);
   let toastType = $state("error");
 
+  // 호버 상태 관리
+  let hoveredProject = $state(null);
+
   // 서버에서 받아온 데이터 (로그인 정보 등)
   let { data } = $props();
   let projects = $derived(data.projects);
@@ -433,7 +436,11 @@
     <main class="content-area">
       <div class="content-header">
         <Folder size={18} />
-        <h2>내 프로젝트</h2>
+        <h2>
+          {hoveredProject && hoveredProject.description
+            ? `${hoveredProject.name} : ${hoveredProject.description}`
+            : "내 프로젝트"}
+        </h2>
         <div class="header-actions">
           <Button
             variant="outline"
@@ -474,6 +481,8 @@
             <button
               class="delete-project-btn"
               onclick={(e) => handleDeleteProject(project.id, e)}
+              onmouseenter={() => (hoveredProject = project)}
+              onmouseleave={() => (hoveredProject = null)}
               title="프로젝트 삭제"
             >
               <X size={16} />
@@ -481,6 +490,8 @@
             <button
               class="copy-project-btn"
               onclick={(e) => copyProject(project, e)}
+              onmouseenter={() => (hoveredProject = project)}
+              onmouseleave={() => (hoveredProject = null)}
               title="프로젝트 복사"
             >
               {#if copiedProjectId === project.id}
@@ -489,7 +500,13 @@
                 <Copy size={16} />
               {/if}
             </button>
-            <div class="project-card" role="presentation" onclick={() => openProject(project.id)}>
+            <div
+              class="project-card"
+              role="presentation"
+              onclick={() => openProject(project.id)}
+              onmouseenter={() => (hoveredProject = project)}
+              onmouseleave={() => (hoveredProject = null)}
+            >
               <div class="icon-wrapper">
                 <Folder size={80} />
               </div>
@@ -502,6 +519,8 @@
                   infoProject = project;
                   infoModalOpen = true;
                 }}
+                onmouseenter={() => (hoveredProject = project)}
+                onmouseleave={() => (hoveredProject = null)}
               >
                 <Info size={20} />
               </button>
@@ -619,6 +638,10 @@
     font-size: 20px;
     font-weight: 600;
     margin: 0;
+    transition: all 0.3s ease;
+    min-height: 24px;
+    display: flex;
+    align-items: center;
   }
   .header-actions {
     display: flex;
