@@ -47,7 +47,7 @@
     }
     if (e.button === 2) {
       if (!selected) {
-        selectedBlocks.set(new Set([Number(block.id)])); // enforce int
+        selectedBlocks.set([Number(block.id)]); // enforce int
       }
       return;
     }
@@ -55,17 +55,18 @@
       if (e.shiftKey) {
         selectedBlocks.update((s) => {
           const blockId = Number(block.id);
-          const newSet = new Set(s);
-          if (newSet.has(blockId)) {
-            newSet.delete(blockId);
+          const newArray = [...s];
+          const index = newArray.indexOf(blockId);
+          if (index > -1) {
+            newArray.splice(index, 1);
           } else {
-            newSet.add(blockId);
+            newArray.push(blockId);
           }
-          return newSet;
+          return newArray;
         });
       } else {
-        if (!$selectedBlocks.has(Number(block.id))) {
-          selectedBlocks.set(new Set([Number(block.id)])); // enforce int
+        if (!$selectedBlocks.includes(Number(block.id))) {
+          selectedBlocks.set([Number(block.id)]); // enforce int
         }
       }
     }
@@ -153,9 +154,12 @@
       conns.filter((c) => Number(c.from) !== blockId && Number(c.to) !== blockId)
     );
     selectedBlocks.update((s) => {
-      const newSet = new Set(s);
-      newSet.delete(blockId);
-      return newSet;
+      const newArray = [...s];
+      const index = newArray.indexOf(blockId);
+      if (index > -1) {
+        newArray.splice(index, 1);
+      }
+      return newArray;
     });
   }
 

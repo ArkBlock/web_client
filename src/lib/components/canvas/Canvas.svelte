@@ -1134,20 +1134,12 @@
         };
         apiResponse = isComplete ? "🎉 학습 완료!" : `📊 에포크 ${cleanedData.epochs.length} 완료.`;
 
-        console.log(" 학습 진행 중 - isComplete:", isComplete);
-        console.log(" socket?.readyState:", socket?.readyState);
-        console.log(" 조건 확인:", isComplete && socket?.readyState === WebSocket.OPEN);
-
         if (isComplete && socket?.readyState === WebSocket.OPEN) {
-          console.log(" 학습 완료 조건 통과!");
           socket.close(1000, "Training completed");
           isTraining = false;
-          // 학습 완료 시 로그 저장
-          console.log(" 학습 완료 - 저장할 데이터:", liveTrainingData);
 
           // 모델 구조 정보 추가 (연결 순서대로)
           const sortedBlocks = getBlocksInOrder();
-          console.log(" sortedBlocks:", sortedBlocks);
 
           const trainingDataWithModel = {
             ...liveTrainingData,
@@ -1160,11 +1152,7 @@
               total_params: sortedBlocks.length
             }
           };
-
-          console.log(" 모델 구조 정보:", trainingDataWithModel.model_summary);
-          console.log(" saveTrainingLog 호출 직전");
           saveTrainingLog(trainingDataWithModel);
-          console.log(" saveTrainingLog 호출 완료");
         } else {
           console.log(
             " 학습 완료 조건 실패 - isComplete:",
@@ -1179,7 +1167,7 @@
         //콘솔에서 런타임에러 떴을때 확인하려면 아래 주석 해제!!
         //console.log("런타임 에러패킷:", data.message);
         const runtimeErrorMsg = data.message || "알 수 없는 런타임 오류가 발생했습니다.";
-        apiResponse = `❌ 런타임 오류 발생!`;
+        apiResponse = `❌ 런타임 오류 발생`;
         if (liveTrainingData)
           liveTrainingData = { ...liveTrainingData, status: "error", message: runtimeErrorMsg };
         errorMessages = [...errorMessages, runtimeErrorMsg];
