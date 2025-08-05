@@ -197,18 +197,6 @@
   $: gridPositionX = $canvasView.x % gridSize;
   $: gridPositionY = $canvasView.y % gridSize;
 
-  //블록이 바뀔때마다 콘솔솔에찍어서 테스트할라고
-  // $: {
-  //   blocks.subscribe((v) => {
-  //     console.log("blocks 배열 상태:", v);
-  //     if (Array.isArray(v)) {
-  //       v.forEach((b, i) => {
-  //         console.log(`[BLOCKS DEBUG] block[${i}] id=${b.id} x=${b.x} y=${b.y}`);
-  //       });
-  //     }
-  //   });
-  // }
-
   let splitterPosition = 60;
   let isDraggingSplitter = false;
   let splitterStartX = 0;
@@ -489,8 +477,6 @@
         localProject.metadata?.description || "임시 저장된 프로젝트입니다.";
 
       copiedBlocks = [];
-
-      console.log("임시 저장된 프로젝트를 불러왔습니다.");
     } else if (!project) {
       // 완전 새 프로젝트
       currentProjectId = undefined;
@@ -916,20 +902,16 @@
         return;
       }
 
-      // 디버깅: 서버로 전송할 데이터 출력
-      console.log("[DEBUG] 서버로 전송할 전체 데이터:", JSON.stringify(fullProjectData, null, 2));
-
       // 1.5. 서버에 요청 전에에 차원 등 오류를 미리 체크
       let errors;
       try {
         errors = await checkProjectErrors();
       } catch (e) {
-        console.log("[DEBUG] checkProjectErrors 예외 발생", e);
+        console.debug("[DEBUG] checkProjectErrors 예외 발생", e);
         isTraining = false;
         return;
       }
       if (errors && errors.length > 0) {
-        console.log("[DEBUG] 사전 오류 체크 실패", errors);
         errorMessages = errors.map((err) => {
           if (typeof err === "string") return err;
           if (typeof err === "object" && err !== null) {
@@ -976,9 +958,6 @@
       // 2. 학습에 불필요한 metadata는 제외하고 복사본을 만듭니다.
       const trainingData = { ...fullProjectData };
       delete trainingData.metadata;
-
-      // 디버깅: 학습용 데이터 출력
-      console.log("[DEBUG] 학습용 데이터 (metadata 제외):", JSON.stringify(trainingData, null, 2));
 
       // 3. 웹소켓으로 trainingData를 전송
       liveTrainingData = {
