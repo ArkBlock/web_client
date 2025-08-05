@@ -1,7 +1,6 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
   import SEO from "$lib/components/layout/SEO.svelte";
-  import { createEventDispatcher } from "svelte";
   import { Eye, EyeOff, Loader2 } from "@lucide/svelte";
   import {
     LoginUser,
@@ -9,8 +8,6 @@
     type LoginUserRequest,
     type CreateUserRequest
   } from "$lib/api/user";
-
-  const dispatch = createEventDispatcher();
 
   // 상태 관리 (Svelte 5 runes)
   let mode = $state<"login" | "register">("login");
@@ -104,7 +101,6 @@
 
     if (response && "success" in response && response.success) {
       message = response.message;
-      dispatch("loginSuccess", { success: true });
       goto("/editor", { invalidateAll: true });
     } else if (response && "type" in response) {
       // 서버 오류 타입에 따른 처리
