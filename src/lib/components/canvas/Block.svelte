@@ -55,7 +55,7 @@
       if (e.shiftKey) {
         selectedBlocks.update((s) => {
           const blockId = Number(block.id);
-          const newSet = new SvelteSet(s);
+          const newSet = new Set(s);
           if (newSet.has(blockId)) {
             newSet.delete(blockId);
           } else {
@@ -153,7 +153,7 @@
       conns.filter((c) => Number(c.from) !== blockId && Number(c.to) !== blockId)
     );
     selectedBlocks.update((s) => {
-      const newSet = new SvelteSet(s);
+      const newSet = new Set(s);
       newSet.delete(blockId);
       return newSet;
     });
