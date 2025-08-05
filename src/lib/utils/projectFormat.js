@@ -167,11 +167,10 @@ function getBlockTitleFromType(type) {
 
     // 기반
     dense: "Dense",
-    einsum_dense: "EinsumDense",
     activation: "Activation",
+    einsum_dense: "EinsumDense",
     embedding: "Embedding",
     masking: "Masking",
-    identity: "Identity",
 
     // 합성곱
     conv_1d: "Conv1D",

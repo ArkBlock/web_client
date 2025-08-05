@@ -69,11 +69,10 @@
 
       // 기반
       dense: "기반",
-      einsum_dense: "기반",
       activation: "기반",
+      einsum_dense: "기반",
       embedding: "기반",
       masking: "기반",
-      identity: "기반",
 
       // 합성곱
       conv_1d: "합성곱",

@@ -163,11 +163,10 @@
 
     // 기반
     Dense: "기반",
-    EinsumDense: "기반",
     Activation: "기반",
+    EinsumDense: "기반",
     Embedding: "기반",
     Masking: "기반",
-    Identity: "기반",
 
     // 합성곱
     Conv1D: "합성곱",

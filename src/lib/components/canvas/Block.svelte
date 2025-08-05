@@ -572,8 +572,8 @@
     --category-color: #2c3e50;
   }
   :global([data-type="dense"]),
-  :global([data-type="einsum_dense"]),
   :global([data-type="activation"]),
+  :global([data-type="einsum_dense"]),
   :global([data-type="embedding"]),
   :global([data-type="masking"]),
   :global([data-type="identity"]) {

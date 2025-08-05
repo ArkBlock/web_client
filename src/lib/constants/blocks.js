@@ -42,8 +42,8 @@ const categoryMap = Object.assign({
   CIFAR100: "데이터셋",
   Fashion_MNIST: "데이터셋",
   Dense: "기반",
-  EinsumDense: "기반",
   Activation: "기반",
+  EinsumDense: "기반",
   Embedding: "기반",
   Masking: "기반",
   Conv1D: "합성곱",
@@ -164,6 +164,28 @@ const _availableBlocks = [
     }
   },
   {
+    title: "Activation",
+    type: "activation",
+    apiDataTemplate: {
+      type: "activation",
+      options: [
+        {
+          key: "activation",
+          label: "Activation",
+          type: "select",
+          value: "relu",
+          choices: activationFunctionChoices
+        }
+      ]
+    },
+    details: {
+      description:
+        "계산 결과를 명확하게 결정하도록 변환시켜줍니다.\n또한, 활성화는 레이어, 인수를 통해 사용할 수 있습니다.",
+      usage: "각 은닉층, 출력층에서 최종 결과 형태를 결정할 때 사용됩니다.",
+      parameters: [{ name: "activation", explanation: "활성화 함수." }]
+    }
+  },
+  {
     title: "EinsumDense",
     type: "einsum_dense",
     disabled: true,
@@ -201,28 +223,6 @@ const _availableBlocks = [
         { name: "output_shape", explanation: "출력 데이터 모양." },
         { name: "activation", explanation: "활성화 함수." }
       ]
-    }
-  },
-  {
-    title: "Activation",
-    type: "activation",
-    apiDataTemplate: {
-      type: "activation",
-      options: [
-        {
-          key: "activation",
-          label: "Activation",
-          type: "select",
-          value: "relu",
-          choices: activationFunctionChoices
-        }
-      ]
-    },
-    details: {
-      description:
-        "계산 결과를 명확하게 결정하도록 변환시켜줍니다.\n또한, 활성화는 레이어, 인수를 통해 사용할 수 있습니다.",
-      usage: "각 은닉층, 출력층에서 최종 결과 형태를 결정할 때 사용됩니다.",
-      parameters: [{ name: "activation", explanation: "활성화 함수." }]
     }
   },
   {
@@ -1359,131 +1359,6 @@ const _availableBlocks = [
     }
   },
   {
-    title: "Permute",
-    type: "permute",
-    disabled: true,
-    apiDataTemplate: {
-      type: "permute",
-      options: [
-        { key: "dims", label: "Dims", type: "text", value: "2,1", filter: "numbersAndComma" }
-      ]
-    },
-    details: {
-      description: "주어진 패턴에 따라 입력 텐서의 차원을 재배열합니다.",
-      usage: "RNN과 Conv 레이어를 함께 사용할 때 등 차원 순서 변경이 필요할 때 사용됩니다.",
-      parameters: [{ name: "dims", explanation: "재배열할 차원의 패턴. (예: 2,1)" }]
-    }
-  },
-  {
-    title: "RepeatVector",
-    type: "repeat_vector",
-    disabled: true,
-    apiDataTemplate: {
-      type: "repeat_vector",
-      options: [{ key: "n", label: "n", type: "text", value: 2, filter: "onlyNumbers", min: 1 }]
-    },
-    details: {
-      description: "입력을 n번 반복합니다.",
-      usage: "Sequence-to-sequence 모델의 인코더와 디코더를 연결할 때 사용됩니다.",
-      parameters: [{ name: "n", explanation: "반복할 횟수." }]
-    }
-  },
-  {
-    title: "Cropping1D",
-    type: "cropping_1d",
-    disabled: true,
-    apiDataTemplate: {
-      type: "cropping_1d",
-      options: [
-        {
-          key: "cropping",
-          label: "Cropping",
-          type: "text",
-          value: "1,1",
-          filter: "numbersAndComma"
-        }
-      ]
-    },
-    details: {
-      description: "1D 입력(시퀀스)의 가장자리를 잘라냅니다.",
-      usage: "특징 맵의 크기를 조절할 때 사용됩니다.",
-      parameters: [{ name: "cropping", explanation: "잘라낼 크기. ((top, bottom), (left, right))" }]
-    }
-  },
-  {
-    title: "Cropping2D",
-    type: "cropping_2d",
-    disabled: true,
-    apiDataTemplate: {
-      type: "cropping_2d",
-      options: [
-        {
-          key: "cropping",
-          label: "Cropping",
-          type: "text",
-          value: "1,1",
-          filter: "numbersAndComma"
-        },
-        {
-          key: "data_format",
-          label: "Data Format",
-          type: "select",
-          value: "channels_last",
-          choices: dataFormatChoices
-        }
-      ]
-    },
-    details: {
-      description: "2D 입력(이미지)의 가장자리를 잘라냅니다.",
-      usage: "특징 맵의 크기를 조절할 때 사용됩니다.",
-      parameters: [
-        { name: "cropping", explanation: "잘라낼 크기. ((top, bottom), (left, right))" },
-        {
-          name: "data_format",
-          explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
-        }
-      ]
-    }
-  },
-  {
-    title: "Cropping3D",
-    type: "cropping_3d",
-    disabled: true,
-    apiDataTemplate: {
-      type: "cropping_3d",
-      options: [
-        {
-          key: "cropping",
-          label: "Cropping",
-          type: "text",
-          value: "1,1,1",
-          filter: "numbersAndComma"
-        },
-        {
-          key: "data_format",
-          label: "Data Format",
-          type: "select",
-          value: "channels_last",
-          choices: dataFormatChoices
-        }
-      ]
-    },
-    details: {
-      description: "3D 입력(비디오)의 가장자리를 잘라냅니다.",
-      usage: "특징 맵의 크기를 조절할 때 사용됩니다.",
-      parameters: [
-        {
-          name: "cropping",
-          explanation: "잘라낼 크기. ((top, bottom), (left, right), (front, back))"
-        },
-        {
-          name: "data_format",
-          explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
-        }
-      ]
-    }
-  },
-  {
     title: "UpSampling1D",
     type: "up_sampling_1d",
     apiDataTemplate: {
@@ -1650,6 +1525,131 @@ const _availableBlocks = [
       usage: "합성곱 연산 후에도 특징 맵의 크기를 유지하고 싶을 때 사용됩니다.",
       parameters: [
         { name: "padding", explanation: "패딩 크기. (left, right, depth)" },
+        {
+          name: "data_format",
+          explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
+        }
+      ]
+    }
+  },
+  {
+    title: "Permute",
+    type: "permute",
+    disabled: true,
+    apiDataTemplate: {
+      type: "permute",
+      options: [
+        { key: "dims", label: "Dims", type: "text", value: "2,1", filter: "numbersAndComma" }
+      ]
+    },
+    details: {
+      description: "주어진 패턴에 따라 입력 텐서의 차원을 재배열합니다.",
+      usage: "RNN과 Conv 레이어를 함께 사용할 때 등 차원 순서 변경이 필요할 때 사용됩니다.",
+      parameters: [{ name: "dims", explanation: "재배열할 차원의 패턴. (예: 2,1)" }]
+    }
+  },
+  {
+    title: "RepeatVector",
+    type: "repeat_vector",
+    disabled: true,
+    apiDataTemplate: {
+      type: "repeat_vector",
+      options: [{ key: "n", label: "n", type: "text", value: 2, filter: "onlyNumbers", min: 1 }]
+    },
+    details: {
+      description: "입력을 n번 반복합니다.",
+      usage: "Sequence-to-sequence 모델의 인코더와 디코더를 연결할 때 사용됩니다.",
+      parameters: [{ name: "n", explanation: "반복할 횟수." }]
+    }
+  },
+  {
+    title: "Cropping1D",
+    type: "cropping_1d",
+    disabled: true,
+    apiDataTemplate: {
+      type: "cropping_1d",
+      options: [
+        {
+          key: "cropping",
+          label: "Cropping",
+          type: "text",
+          value: "1,1",
+          filter: "numbersAndComma"
+        }
+      ]
+    },
+    details: {
+      description: "1D 입력(시퀀스)의 가장자리를 잘라냅니다.",
+      usage: "특징 맵의 크기를 조절할 때 사용됩니다.",
+      parameters: [{ name: "cropping", explanation: "잘라낼 크기. ((top, bottom), (left, right))" }]
+    }
+  },
+  {
+    title: "Cropping2D",
+    type: "cropping_2d",
+    disabled: true,
+    apiDataTemplate: {
+      type: "cropping_2d",
+      options: [
+        {
+          key: "cropping",
+          label: "Cropping",
+          type: "text",
+          value: "1,1",
+          filter: "numbersAndComma"
+        },
+        {
+          key: "data_format",
+          label: "Data Format",
+          type: "select",
+          value: "channels_last",
+          choices: dataFormatChoices
+        }
+      ]
+    },
+    details: {
+      description: "2D 입력(이미지)의 가장자리를 잘라냅니다.",
+      usage: "특징 맵의 크기를 조절할 때 사용됩니다.",
+      parameters: [
+        { name: "cropping", explanation: "잘라낼 크기. ((top, bottom), (left, right))" },
+        {
+          name: "data_format",
+          explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
+        }
+      ]
+    }
+  },
+  {
+    title: "Cropping3D",
+    type: "cropping_3d",
+    disabled: true,
+    apiDataTemplate: {
+      type: "cropping_3d",
+      options: [
+        {
+          key: "cropping",
+          label: "Cropping",
+          type: "text",
+          value: "1,1,1",
+          filter: "numbersAndComma"
+        },
+        {
+          key: "data_format",
+          label: "Data Format",
+          type: "select",
+          value: "channels_last",
+          choices: dataFormatChoices
+        }
+      ]
+    },
+    details: {
+      description: "3D 입력(비디오)의 가장자리를 잘라냅니다.",
+      usage: "특징 맵의 크기를 조절할 때 사용됩니다.",
+      parameters: [
+        {
+          name: "cropping",
+          explanation: "잘라낼 크기. ((top, bottom), (left, right), (front, back))"
+        },
         {
           name: "data_format",
           explanation: "데이터 형식. 'channels_last' 또는 'channels_first'."
