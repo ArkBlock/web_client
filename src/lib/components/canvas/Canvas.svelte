@@ -47,7 +47,6 @@
 
   import OptimizeModal from "../modals/OptimizeModal.svelte";
   import LogListModal from "../modals/LogListModal.svelte";
-  import { checkProjectErrorsAPI, generateTrainCodeAPI } from "$lib/api/train";
 
   import { PUBLIC_APP_BASE } from "$env/static/public";
   import { toast } from "svelte-sonner";

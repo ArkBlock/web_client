@@ -39,7 +39,8 @@
       message.includes("올바르지 않습니다") ||
       message.includes("등록되지 않은") ||
       message.includes("이미 등록된") ||
-      message.includes("이미 사용 중인")
+      message.includes("이미 사용 중인") ||
+      message.includes("다른 이메일로 변경하시거나 로그인을 시도해주세요.")
   );
 
   // 폼 검증
