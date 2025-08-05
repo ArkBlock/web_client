@@ -27,7 +27,7 @@
     Download,
     AlertCircle,
     FileText,
-    LucideNetwork
+    ArrowDownNarrowWide
   } from "@lucide/svelte";
   import {
     convertToServerFormat,
@@ -3338,7 +3338,7 @@
         {/if}
 
         <button class="toolbar-button" on:click={handleLayoutBlocks} title="블록 정렬">
-          <LucideNetwork size={30} />
+          <ArrowDownNarrowWide size={30} />
         </button>
       </div>
 

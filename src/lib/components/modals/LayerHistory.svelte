@@ -1,7 +1,17 @@
 <script>
   // @ts-nocheck
   import { createEventDispatcher } from "svelte";
-  import { X, Layers, ArrowRight, Database, Cpu, Network, Shuffle, Repeat } from "@lucide/svelte";
+  import {
+    X,
+    Layers,
+    ArrowRight,
+    Database,
+    Cpu,
+    Network,
+    Shuffle,
+    Repeat,
+    Box
+  } from "@lucide/svelte";
 
   export let open = false;
   export let layerData = null;
@@ -16,7 +26,7 @@
   // 카테고리별 아이콘 매핑
   const categoryIcons = {
     데이터셋: Database,
-    기반: Network,
+    기반: Box,
     합성곱: Cpu,
     풀링: Network,
     정규화: Shuffle,

@@ -70,6 +70,8 @@ const categoryMap = Object.assign({
   GlobalAveragePooling3D: "풀링",
   Dropout: "정규화",
   BatchNormalization: "정규화",
+  LSTM: "순환",
+  SimpleRNN: "순환",
   Reshape: "변환",
   Flatten: "변환",
   RepeatVector: "변환",
