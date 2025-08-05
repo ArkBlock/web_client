@@ -100,7 +100,7 @@
 
     <div class="modal-footer">
       <button class="btn btn-secondary" on:click={handleClose}>취소</button>
-      <button class="btn btn-primary" on:click={handleSave}>저장</button>
+      <button class="btn btn-primary" on:click={handleSave}>학습하기</button>
     </div>
   </div>
 </div>
