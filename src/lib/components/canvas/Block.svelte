@@ -22,6 +22,7 @@
   let dragStartPos = null;
   let isDraggingInputConnection = false;
   let dragInputStartPos = null;
+  let focusedInputId = null; // 현재 포커스된 입력 필드 ID
 
   onMount(() => {
     if (!blockWrapperElement) return;
@@ -197,12 +198,23 @@
   }
 
   // 숫자만 입력 가능하도록 필터링
-  function filterNumbersOnly(value, min, max) {
+  function filterNumbersOnly(value, min, max, isFocused = false) {
+    // 포커스가 있을 때는 최소값 제한을 적용하지 않음
+    if (isFocused && value === "") {
+      return "";
+    }
+
     let num = parseInt(value.replace(/[^0-9]/g, ""), 10);
     if (Number.isNaN(num)) {
-      num = 1;
+      num = min ?? 1;
     }
-    return Math.min(max ?? num, Math.max(min ?? num, num));
+
+    // 포커스가 없을 때만 최소값 제한 적용
+    if (!isFocused) {
+      num = Math.min(max ?? num, Math.max(min ?? num, num));
+    }
+
+    return num;
   }
 
   // 영문자만 입력 가능하도록 필터링
@@ -211,7 +223,7 @@
   }
 
   // 숫자, 소수점
-  function filterNumbersAndDot(value, min, max) {
+  function filterNumbersAndDot(value, min, max, isFocused = false) {
     // 숫자와 점만 허용, 다른 문자는 모두 제거
     let filteredValue = value.replace(/[^0-9.]/g, "");
 
@@ -238,8 +250,10 @@
       return "";
     }
 
-    // 최소값, 최대값 제한
-    num = Math.min(max ?? num, Math.max(min ?? num, num));
+    // 포커스가 없을 때만 최소값, 최대값 제한 적용
+    if (!isFocused) {
+      num = Math.min(max ?? num, Math.max(min ?? num, num));
+    }
 
     // 정수인 경우 소수점 표시하지 않음 (사용자가 편집하기 쉽게)
     if (Math.floor(num) === num) {
@@ -289,14 +303,15 @@
   // 실시간 입력 필터링 처리
   function handleInputFilter(option, event) {
     let value = event.target.value;
+    const isFocused = focusedInputId === option.key;
 
     // 필터 적용
     if (option.filter === "onlyNumbers") {
-      value = filterNumbersOnly(value, option.min, option.max);
+      value = filterNumbersOnly(value, option.min, option.max, isFocused);
     } else if (option.filter === "onlyEnglish") {
       value = filterEnglishOnly(value);
     } else if (option.filter === "numbersAndDot") {
-      value = filterNumbersAndDot(value, option.min, option.max);
+      value = filterNumbersAndDot(value, option.min, option.max, isFocused);
     } else if (option.filter === "numbersAndComma") {
       value = filterNumbersAndComma(value);
     } else if (option.filter === "noneNumbersComma") {
@@ -314,6 +329,51 @@
 
     // 옵션 변경 처리
     handleOptionChange(option, event);
+  }
+
+  // 포커스 이벤트 처리
+  function handleFocus(option) {
+    focusedInputId = option.key;
+  }
+
+  // 블러 이벤트 처리 (포커스 해제)
+  function handleBlur(option, event) {
+    focusedInputId = null;
+    let value = event.target.value;
+
+    // 빈 값이면 최소값으로 설정
+    if (value === "" || value === null) {
+      if (option.min !== undefined) {
+        value = option.min;
+        event.target.value = value;
+        // 옵션 변경 처리
+        handleOptionChange(option, event);
+      }
+    }
+
+    // 숫자 필터가 있는 경우 최소값/최대값 제한 적용
+    if (option.filter === "onlyNumbers") {
+      value = filterNumbersOnly(value, option.min, option.max, false);
+      event.target.value = value;
+      handleOptionChange(option, event);
+    } else if (option.filter === "numbersAndDot") {
+      value = filterNumbersAndDot(value, option.min, option.max, false);
+      event.target.value = value;
+      handleOptionChange(option, event);
+    } else if (option.type === "number") {
+      // 숫자 타입 입력 필드에 대해서도 최소값/최대값 제한 적용
+      let num = parseFloat(value);
+      if (!isNaN(num)) {
+        if (option.min !== undefined) {
+          num = Math.max(option.min, num);
+        }
+        if (option.max !== undefined) {
+          num = Math.min(option.max, num);
+        }
+        event.target.value = num;
+        handleOptionChange(option, event);
+      }
+    }
   }
 </script>
 
@@ -374,7 +434,11 @@
                   type="number"
                   id={option.key}
                   value={option.value}
+                  min={option.min}
+                  max={option.max}
                   on:input={(e) => handleOptionChange(option, e)}
+                  on:focus={() => handleFocus(option)}
+                  on:blur={(e) => handleBlur(option, e)}
                   step="any"
                 />
               {:else}
@@ -384,6 +448,8 @@
                   value={option.value}
                   min={option.min}
                   on:input={(e) => handleInputFilter(option, e)}
+                  on:focus={() => handleFocus(option)}
+                  on:blur={(e) => handleBlur(option, e)}
                 />
               {/if}
             </div>
