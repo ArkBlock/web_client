@@ -212,18 +212,41 @@
 
   // 숫자, 소수점
   function filterNumbersAndDot(value, min, max) {
-    if (value.endsWith(".")) {
-      value += "0";
+    // 숫자와 점만 허용, 다른 문자는 모두 제거
+    let filteredValue = value.replace(/[^0-9.]/g, "");
+
+    // 점이 여러 개 있는 경우 첫 번째 점만 유지
+    const dotIndex = filteredValue.indexOf(".");
+    if (dotIndex !== -1) {
+      const beforeDot = filteredValue.substring(0, dotIndex);
+      const afterDot = filteredValue.substring(dotIndex + 1).replace(/\./g, "");
+      filteredValue = beforeDot + "." + afterDot;
     }
-    let num = parseFloat(value);
-    if (!num) {
-      num = 0.0;
+
+    // 빈 문자열이거나 점만 있는 경우 처리
+    if (filteredValue === "" || filteredValue === ".") {
+      return filteredValue;
     }
+
+    // 점으로 끝나는 경우 (사용자가 입력 중인 상태)
+    if (filteredValue.endsWith(".")) {
+      return filteredValue;
+    }
+
+    let num = parseFloat(filteredValue);
+    if (isNaN(num)) {
+      return "";
+    }
+
+    // 최소값, 최대값 제한
     num = Math.min(max ?? num, Math.max(min ?? num, num));
+
+    // 정수인 경우 소수점 표시하지 않음 (사용자가 편집하기 쉽게)
     if (Math.floor(num) === num) {
-      num = String(num) + ".0";
+      return String(num);
     }
-    return num;
+
+    return String(num);
   }
 
   // 숫자, 콤마
