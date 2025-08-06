@@ -1,29 +1,21 @@
-dev.bit41.net:3000
-
 메인창
 dev.bit41.net:3000/editor
 
+-실행-
+npm run dev
 
-홈페이지
-dev.bit41.net:3000
-
-
-bun run svelte-kit sync 
-bun run vite dev
-= bun run dev인데 안됨 ㅋㅋ
-
+-커밋 전-
+npm run check
+npm run foramt
+npm run lint 
+----------------------------사용 XX
 킹줄요약
-bun run svelte-kit sync && bun run vite 
+npm run svelte-kit sync && npm run vite 
 
 커밋하기 전 할 일
-bun run prettier --write . && bun run svelte-check --tsconfig ./tsconfig.json && bun run prettier --check . && bun run eslint . 
+npm run prettier --write . && npm run svelte-check --tsconfig ./tsconfig.json && npm run prettier --check . && npm run eslint . 
 
-✅ 2. 커맨드 팔레트로 열기
-Ctrl + Shift + P 눌러서 커맨드 팔레트 열기..
 
-Ask Copilot 또는 Copilot: Open Ask 입력
-
-클릭해서 실행
 
 
 

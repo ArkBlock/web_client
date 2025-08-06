@@ -97,7 +97,6 @@
     if (isLoggedIn) {
       try {
         const datasets = await getCustomDatasets();
-        console.log("Loaded datasets from server:", datasets);
 
         const uploadedBlocks = datasets
           .filter((dataset) => dataset.is_uploaded)
@@ -130,10 +129,9 @@
             datasetId: dataset.id // dataset.id를 사용해야 함 (name이 아님)
           }));
 
-        console.log("Created uploaded blocks:", uploadedBlocks);
         uploadedFiles = uploadedBlocks;
-      } catch (err) {
-        console.error("Failed to load uploaded datasets:", err);
+      } catch {
+        // 에러 무시
       }
     }
 
@@ -424,21 +422,15 @@
     if (!pendingDeleteBlock) return;
 
     const fileToDelete = uploadedFiles.find((f) => f.title === pendingDeleteBlock.title);
-    console.log("Attempting to delete block:", pendingDeleteBlock);
-    console.log("Found file to delete:", fileToDelete);
 
     if (fileToDelete && fileToDelete.datasetId) {
       try {
-        console.log("Deleting dataset with ID:", fileToDelete.datasetId);
         await deleteCustomDataset(fileToDelete.datasetId);
         uploadedFiles = uploadedFiles.filter((f) => f.title !== pendingDeleteBlock.title);
-        console.log("사용자 데이터셋 삭제 ㅇㅋ");
-      } catch (err) {
+      } catch {
         // 404 에러는 이미 dataset.ts에서 처리되므로 여기서는 무시
-        console.log("Dataset deletion error:", err);
       }
     } else {
-      console.log("사용자 데이터셋 삭제 실패: No datasetId found, removing from local list only");
       // datasetId가 없는 경우 로컬에서만 삭제
       uploadedFiles = uploadedFiles.filter((f) => f.title !== pendingDeleteBlock.title);
     }

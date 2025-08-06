@@ -55,6 +55,7 @@
       if (e.shiftKey) {
         selectedBlocks.update((s) => {
           const blockId = Number(block.id);
+          // eslint-disable-next-line svelte/prefer-svelte-reactivity
           const newSet = new Set(s);
           if (newSet.has(blockId)) {
             newSet.delete(blockId);
@@ -153,6 +154,7 @@
       conns.filter((c) => Number(c.from) !== blockId && Number(c.to) !== blockId)
     );
     selectedBlocks.update((s) => {
+      // eslint-disable-next-line svelte/prefer-svelte-reactivity
       const newSet = new Set(s);
       newSet.delete(blockId);
       return newSet;

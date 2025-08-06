@@ -1287,7 +1287,6 @@
 
   function handleLogSelect(event) {
     const { log } = event.detail;
-    console.log("로그 선택됨:", log);
 
     showLogListModal = false;
 
@@ -1310,8 +1309,6 @@
       val_acc: log.data.val_acc || [],
       epoch_time: log.data.epoch_time || []
     };
-
-    console.log("ResultModal용 데이터:", resultData);
 
     liveTrainingData = resultData;
     showResultModal = true;
@@ -1792,11 +1789,6 @@
           const block = get(blocks).find((b) => b.id === id);
           if (block) blockOriginalPositions.set(id, { x: block.x, y: block.y });
         }
-
-        // 블록 이동 시작 시 에러 표시 초기화
-        // if (errorBlockIds.size > 0) {
-        //   clearErrorHighlights();
-        // }
 
         window.addEventListener("mousemove", handleMoveSelectedBlocks);
         window.addEventListener("mouseup", handleMoveSelectedBlocksEnd);

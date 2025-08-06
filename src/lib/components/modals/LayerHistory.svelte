@@ -18,11 +18,6 @@
 
   const dispatch = createEventDispatcher();
 
-  // 디버깅을 위한 reactive statement
-  $: if (open) {
-    console.log("LayerHistory 모달 열림:", { open, layerData });
-  }
-
   // 카테고리별 아이콘 매핑
   const categoryIcons = {
     데이터셋: Database,
