@@ -31,6 +31,10 @@ export default ts.config(
         parser: ts.parser,
         svelteConfig
       }
+    },
+    rules: {
+      // Svelte 규칙들을 명시적으로 활성화
+      "svelte/prefer-svelte-reactivity": "error"
     }
   }
 );
