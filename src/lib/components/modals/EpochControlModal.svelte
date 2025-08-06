@@ -180,7 +180,7 @@
           on:keydown={onlyPositiveNumber}
         />
         <p class="description">
-          학습 과정에서 가중치를 얼마나 크게 업데이트할지 결정하는 양의 실수입니다.
+          학습 과정에서 가중치를 얼마나 크게 업데이트할지 결정하는 값(기본값: 0.001)
         </p>
       </div>
 
@@ -191,7 +191,7 @@
             <option value={option}>{option}</option>
           {/each}
         </select>
-        <p class="description">모델의 예측값과 실제값 간의 차이를 측정하는 함수를 선택합니다.</p>
+        <p class="description">모델의 예측값과 실제값 간 차이를 측정하는 함수를 선택합니다.</p>
       </div>
     </div>
 
@@ -238,6 +238,7 @@
     margin: 0;
     font-size: 1.25rem;
     font-weight: 600;
+    color: var(--text-dark);
   }
 
   .close-button {
@@ -269,6 +270,7 @@
     font-weight: 600;
     margin-bottom: 8px;
     font-size: 0.95rem;
+    color: var(--text-dark);
   }
 
   .form-control {
@@ -279,18 +281,22 @@
     transition:
       border-color 0.2s,
       box-shadow 0.2s;
-    background-color: #f8fafc;
+    background-color: var(--background);
+    color: var(--text-dark);
   }
 
   .form-control:focus {
     outline: none;
     border-color: #3b82f6;
     box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-    background-color: white;
+    background-color: var(--background);
+    color: var(--text-dark);
   }
 
   .form-control:hover {
     border-color: #3b82f6;
+    background-color: var(--background);
+    color: var(--text-dark);
   }
 
   select.form-control {
@@ -308,9 +314,23 @@
     background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%233b82f6' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e");
   }
 
+  /* Select 옵션들의 다크모드 스타일 */
+  select.form-control option {
+    background-color: var(--background);
+    color: var(--text-dark);
+  }
+
+  /* Select 드롭다운이 열렸을 때의 스타일 */
+  select.form-control:focus option:hover,
+  select.form-control:focus option:focus {
+    background-color: var(--accent);
+    color: var(--text-dark);
+  }
+
   .description {
     font-size: 0.85rem;
     margin: 8px 0 0 0;
+    color: var(--text-muted);
   }
 
   .modal-footer {
