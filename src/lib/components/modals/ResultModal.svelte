@@ -38,7 +38,6 @@
   let showConfirm = false;
 
   onMount(() => {
-    console.log("ResultModal - onMount 시작");
     initializeCharts();
 
     return () => {
@@ -48,23 +47,18 @@
   });
 
   function initializeCharts() {
-    console.log("ResultModal - 차트 초기화 시작");
-
     // 기존 차트가 있으면 먼저 제거
     if (lossChart) {
-      console.log("기존 손실 차트 제거");
       lossChart.destroy();
       lossChart = null;
     }
     if (accChart) {
-      console.log("기존 정확도 차트 제거");
       accChart.destroy();
       accChart = null;
     }
 
     const lossCtx = lossCanvas?.getContext("2d");
     if (lossCtx) {
-      console.log("손실 차트 컨텍스트 생성");
       lossChart = new Chart(lossCtx, {
         type: "line",
         data: {
@@ -103,12 +97,10 @@
           }
         }
       });
-      console.log("손실 차트 초기화 완료");
     }
 
     const accCtx = accCanvas?.getContext("2d");
     if (accCtx) {
-      console.log("정확도 차트 컨텍스트 생성");
       accChart = new Chart(accCtx, {
         type: "line",
         data: {
@@ -147,12 +139,10 @@
           }
         }
       });
-      console.log("정확도 차트 초기화 완료");
     }
   }
 
   $: if (liveData) {
-    console.log("ResultModal - liveData 업데이트:", liveData);
     // 모달이 열린 후 차트 초기화를 위해 약간의 지연
     setTimeout(() => {
       updateChartsAndTable(liveData);
@@ -162,7 +152,6 @@
 
   // 모달이 열릴 때 차트 초기화 (한 번만)
   $: if (open && liveData && !lossChart && !accChart) {
-    console.log("ResultModal - 모달 열림, 차트 초기화");
     setTimeout(() => {
       initializeCharts();
       updateChartsAndTable(liveData);
@@ -170,45 +159,27 @@
   }
 
   function updateChartsAndTable(data) {
-    console.log("ResultModal - 그래프 업데이트 시작:", data);
     const epochs = data.epochs || [];
     const epoch_times = data.epoch_time || [];
 
-    console.log("그래프 데이터 확인:", {
-      epochs,
-      loss: data.loss,
-      acc: data.acc,
-      val_loss: data.val_loss,
-      val_acc: data.val_acc,
-      epoch_times
-    });
-
     // 차트가 없으면 초기화 (한 번만)
     if ((!lossChart || !accChart) && lossCanvas && accCanvas) {
-      console.log("차트가 없어서 초기화합니다");
       initializeCharts();
     }
 
     if (lossChart && epochs.length > 0) {
-      console.log("손실 그래프 업데이트 중...");
       lossChart.data.labels = epochs;
       lossChart.data.datasets[0].data = data.loss || [];
       lossChart.data.datasets[1].data = data.val_loss || [];
       lossChart.update("none"); // 애니메이션 없이 즉시 업데이트
-      console.log("손실 그래프 업데이트 완료");
     } else {
-      console.log("손실 차트 업데이트 실패 - 차트 또는 데이터 없음");
     }
 
     if (accChart && epochs.length > 0) {
-      console.log("정확도 그래프 업데이트 중...");
       accChart.data.labels = epochs;
       accChart.data.datasets[0].data = data.acc || [];
       accChart.data.datasets[1].data = data.val_acc || [];
       accChart.update("none"); // 애니메이션 없이 즉시 업데이트
-      console.log("정확도 그래프 업데이트 완료");
-    } else {
-      console.log("정확도 차트 업데이트 실패 - 차트 또는 데이터 없음");
     }
     tableData =
       epochs.length > 0

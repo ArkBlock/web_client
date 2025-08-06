@@ -180,10 +180,6 @@ export const uploadCustomDataset = async (
       });
 
       progressCallback(partNumber + 1, chunkCount);
-
-      // console.log(
-      //   `File server upload progress: ( start: ${start}, end: ${end}, chunkSize: ${chunk.size} ) [ ${partNumber + 1} / ${chunkCount} ]`
-      // );
     }
 
     // upload complete

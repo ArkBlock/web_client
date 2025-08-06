@@ -144,9 +144,6 @@ export const updateProject = async (id: string, projectData: any) => {
       updated = JSON.parse(text);
     }
 
-    // 프로젝트 이름, 설명 디버깅용
-    //console.log("[DEBUG] Project updated successfully:", { id, name: projectData.name, description: projectData.description });
-
     return updated;
   } catch (err: unknown) {
     console.error("Cannot update the project.", err);
