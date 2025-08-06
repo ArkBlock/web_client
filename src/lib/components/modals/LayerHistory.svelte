@@ -133,7 +133,7 @@
       lstm: "순환"
     };
 
-    return categoryMap[layerType] || "기반";
+    return categoryMap[layerType] || "데이터셋";
   }
 
   // 카테고리별 파라미터 포맷팅 함수
