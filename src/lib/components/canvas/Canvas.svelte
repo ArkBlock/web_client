@@ -1483,7 +1483,7 @@
   }
 
   // 클라이언트 내에 코드보기 기능 오류 체크
-  //지금 깔린 블록의 오류를 서버한ㄴ테 요청하고 검사함
+  //지금 깔린 블록의 오류를 서버한테 요청하고 검사함
   // 코드 생성 전에, 학습전에 오류 체크 함
   async function checkProjectErrors() {
     const projectData = generateTrainingJSON(false);
@@ -2623,6 +2623,20 @@
     let hasError = false;
     let errorBlockSet = new Set();
     let errorMsg = "";
+
+    // 2-1. 같은 데이터셋이 여러 개 연결된 경우 체크
+    for (const component of components) {
+      const datasetBlocks = component.filter(
+        (b) => b.apiData?.type === "dataset" || b.apiData?.type === "custom_dataset"
+      );
+
+      // 같은 컴포넌트 내에 데이터셋 블록이 2개 이상 있으면 오류
+      if (datasetBlocks.length > 1) {
+        hasError = true;
+        datasetBlocks.forEach((b) => errorBlockSet.add(b.id));
+        errorMsg += `[데이터셋 블록]은 같은 레이어 블록과 연결할 수 없습니다. 현재 ${datasetBlocks.length}개의 데이터셋이 연결되어 있습니다.\n`;
+      }
+    }
 
     // 연결된 데이터셋이 포함된 컴포넌트가 1개가 아니면 오류
     if (datasetComponentCount !== 1) {
