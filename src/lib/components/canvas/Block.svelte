@@ -333,7 +333,13 @@
       {#if block.apiData.type !== "dataset" && block.apiData.type !== "custom_dataset"}
         <button
           class="settings-btn"
-          on:click={() => (isSettingsOpen = !isSettingsOpen)}
+          on:click={() => {
+            // 설정 버튼 클릭 시 블록을 선택하고 앞으로 나오게 함
+            if (!$selectedBlocks.has(Number(block.id))) {
+              selectedBlocks.set(new Set([Number(block.id)]));
+            }
+            isSettingsOpen = !isSettingsOpen;
+          }}
           title="블록 설정"
           disabled={block.apiData.type === "flatten"}
         >
