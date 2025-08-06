@@ -1495,7 +1495,7 @@
   }
 
   // 클라이언트 내에 코드보기 기능 오류 체크
-  //지금 깔린 블록의 오류를 서버한ㄴ테 요청하고 검사함
+  //지금 깔린 블록의 오류를 서버한테 요청하고 검사함
   // 코드 생성 전에, 학습전에 오류 체크 함
   async function checkProjectErrors() {
     const projectData = generateTrainingJSON(false);
@@ -2369,6 +2369,14 @@
                 .replace(/ErrorLine:\s*\d+,?\s*/g, "")
                 .trim();
               msg = cleanMessage;
+            } else if (errType === "outputdimensionerror" && err.message) {
+              // 출력 차원 에러: 서버 메시지를 정리하여 표시
+              const cleanMessage = err.message
+                .replace(/\n/g, " ")
+                .replace(/Error\s*:\s*/g, "")
+                .replace(/ErrorLine:\s*\d+,?\s*/g, "")
+                .trim();
+              msg = cleanMessage;
             } else if (err.message) {
               // 일반적인 에러 메시지 정리
               const cleanMessage = err.message
@@ -2639,6 +2647,20 @@
     let hasError = false;
     let errorBlockSet = new Set();
     let errorMsg = "";
+
+    // 2-1. 같은 데이터셋이 여러 개 연결된 경우 체크
+    for (const component of components) {
+      const datasetBlocks = component.filter(
+        (b) => b.apiData?.type === "dataset" || b.apiData?.type === "custom_dataset"
+      );
+
+      // 같은 컴포넌트 내에 데이터셋 블록이 2개 이상 있으면 오류
+      if (datasetBlocks.length > 1) {
+        hasError = true;
+        datasetBlocks.forEach((b) => errorBlockSet.add(b.id));
+        errorMsg += `[데이터셋 블록]은 같은 레이어 블록과 연결할 수 없습니다. 현재 ${datasetBlocks.length}개의 데이터셋이 연결되어 있습니다.\n`;
+      }
+    }
 
     // 연결된 데이터셋이 포함된 컴포넌트가 1개가 아니면 오류
     if (datasetComponentCount !== 1) {
@@ -3407,6 +3429,45 @@
                     </div>
                   {/if}
 
+                  <!-- 차원 불일치 오류 (DimensionError) -->
+                  {#if codeErrors && codeErrors.some((e) => (e.type || "")
+                          .toLowerCase()
+                          .includes("dimension") && !(e.type || "")
+                          .toLowerCase()
+                          .includes("outputdimensionerror"))}
+                    <div class="error-section mb-3">
+                      <h5 class="mb-1 font-normal text-red-500 dark:text-red-400">
+                        차원 불일치 오류
+                      </h5>
+                      <p class="mb-2 text-sm">다음 블록에서 차원 불일치 오류가 발생했습니다:</p>
+                      <ul class="mb-2">
+                        {#each codeErrors.filter((e) => (e.type || "")
+                              .toLowerCase()
+                              .includes("dimension") && !(e.type || "")
+                              .toLowerCase()
+                              .includes("outputdimensionerror")) as err}
+                          <li class="mb-2">
+                            <div class="error-block-header">
+                              <strong>블록 #{err.block_id} Dimension Error</strong>
+                            </div>
+                            {#if err.data && (err.data.input_tensor || err.data.output_tensor)}
+                              <div class="error-dimension-info">
+                                <span class="text-xs text-gray-500">
+                                  입력 텐서: {err.data.input_tensor || "N/A"} | 출력 텐서: {err.data
+                                    .output_tensor || "N/A"}
+                                </span>
+                              </div>
+                            {/if}
+                            <div class="error-suggestion">
+                              블록 #{err.block_id} 번째 블록에서 차원 에러가 발생했습니다.<br />
+                              블록 구성을 확인해주세요.
+                            </div>
+                          </li>
+                        {/each}
+                      </ul>
+                    </div>
+                  {/if}
+
                   <!-- 값 오류 (ValueError) -->
                   {#if codeErrors && codeErrors.some((e) => (e.type || "")
                         .toLowerCase()
@@ -3422,50 +3483,9 @@
                             <div class="error-block-header">
                               <strong>블록 #{err.block_id} Value Error</strong>
                             </div>
-                            <div class="error-detail-message">
-                              {err.message}
-                            </div>
                             <div class="error-suggestion">
                               블록 #{err.block_id} 번째에서 설정값 에러가 발생했습니다.<br />
                               설정값을 확인해주세요.
-                            </div>
-                          </li>
-                        {/each}
-                      </ul>
-                    </div>
-                  {/if}
-
-                  <!-- 차원 불일치 오류 (DimensionError) -->
-                  {#if codeErrors && codeErrors.some((e) => (e.type || "")
-                        .toLowerCase()
-                        .includes("dimension"))}
-                    <div class="error-section mb-3">
-                      <h5 class="mb-1 font-normal text-red-500 dark:text-red-400">
-                        차원 불일치 오류
-                      </h5>
-                      <p class="mb-2 text-sm">다음 블록에서 차원 불일치 오류가 발생했습니다:</p>
-                      <ul class="mb-2">
-                        {#each codeErrors.filter((e) => (e.type || "")
-                            .toLowerCase()
-                            .includes("dimension")) as err}
-                          <li class="mb-2">
-                            <div class="error-block-header">
-                              <strong>블록 #{err.block_id} Dimension Error</strong>
-                            </div>
-                            <!-- <div class="error-detail-message">
-                              {err.message}
-                            </div> -->
-                            {#if err.data && (err.data.input_tensor || err.data.output_tensor)}
-                              <div class="error-dimension-info">
-                                <span class="text-xs text-gray-500">
-                                  입력 텐서: {err.data.input_tensor || "N/A"} | 출력 텐서: {err.data
-                                    .output_tensor || "N/A"}
-                                </span>
-                              </div>
-                            {/if}
-                            <div class="error-suggestion">
-                              블록 #{err.block_id} 번째 블록에서 차원 에러가 발생했습니다.<br />
-                              블록 구성을 확인해주세요.
                             </div>
                           </li>
                         {/each}
@@ -3490,13 +3510,38 @@
                             <div class="error-block-header">
                               <strong>블록 #{err.block_id} Tensor Merge Error</strong>
                             </div>
-                            <!-- <div class="error-detail-message">
-                              {err.message}
-                            </div> -->
                             <div class="error-suggestion">
                               블록 #{err.block_id} 번째 블록에서 텐서 머지 에러가 발생했습니다.<br
                               />
                               텐서 연결을 확인해주세요.
+                            </div>
+                          </li>
+                        {/each}
+                      </ul>
+                    </div>
+                  {/if}
+
+                  <!-- 출력 차원 오류 -->
+                  {#if codeErrors && codeErrors.some((e) => (e.type || "")
+                        .toLowerCase()
+                        .includes("outputdimensionerror"))}
+                    <div class="error-section mb-3">
+                      <h5 class="mb-1 font-normal text-red-500 dark:text-red-400">
+                        출력 차원 오류
+                      </h5>
+                      <p class="mb-2 text-sm">다음 블록에서 출력 차원 오류가 발생했습니다:</p>
+                      <ul class="mb-2">
+                        {#each codeErrors.filter((e) => (e.type || "")
+                            .toLowerCase()
+                            .includes("outputdimensionerror")) as err}
+                          <li class="mb-2">
+                            <div class="error-block-header">
+                              <strong>블록 #{err.block_id} Output Dimension Error</strong>
+                            </div>
+                            <div class="error-suggestion">
+                              블록 #{err.block_id} 번째 블록에서 출력 차원 에러가 발생했습니다.<br
+                              />
+                              출력 차원을 확인해주세요.
                             </div>
                           </li>
                         {/each}
@@ -3511,7 +3556,9 @@
                           .toLowerCase()
                           .includes("value") && !(e.type || "")
                           .toLowerCase()
-                          .includes("tensormerge"))}
+                          .includes("tensormerge") && !(e.type || "")
+                          .toLowerCase()
+                          .includes("outputdimensionerror"))}
                     <div class="error-section mb-3">
                       <h5 class="mb-1 font-normal text-red-500 dark:text-red-400">기타 오류</h5>
                       <p class="mb-2 text-sm">다음 블록에서 기타 오류가 발생했습니다:</p>
@@ -3522,7 +3569,9 @@
                               .toLowerCase()
                               .includes("value") && !(e.type || "")
                               .toLowerCase()
-                              .includes("tensormerge")) as err}
+                              .includes("tensormerge") && !(e.type || "")
+                              .toLowerCase()
+                              .includes("outputdimensionerror")) as err}
                           <li class="mb-1 text-sm text-red-600">
                             {err.message}
                           </li>

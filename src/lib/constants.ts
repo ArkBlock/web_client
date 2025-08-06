@@ -1,5 +1,4 @@
 // --- 레이어 블록 ---
-// [수정] 가장 긴 블록 이름("Max_pooling_2d")이 잘리지 않도록 너비 증가 (200 -> 250) [1]
 export const LAYER_BLOCK_CORE_WIDTH = 300;
 export const LAYER_BLOCK_PADDING = 1;
 export const LAYER_BLOCK_BORDER = 1;
