@@ -116,7 +116,10 @@ export function convertToServerFormat(
 
   // 5. compile/fit 정보
   const compileObj = compile || {
-    optimizer: "adam",
+    optimizer: {
+      type: "adam",
+      learning_rate: 0.001
+    },
     loss: "sparse_categorical_crossentropy",
     metrics: ["accuracy"]
   };

@@ -5,18 +5,62 @@
 
   export let epochs = 50;
   export let batchSize = 32;
+  export let optimizer = "adam";
+  export let learningRate = 0.001;
+  export let loss = "sparse_categorical_crossentropy";
 
   const dispatch = createEventDispatcher();
+
+  // Optimizer 종류
+  const optimizerOptions = [
+    "sgd",
+    "rmsprop",
+    "adam",
+    "adamw",
+    "adadelta",
+    "adagrad",
+    "adamax",
+    "adafactor",
+    "nadam",
+    "ftrl",
+    "lion",
+    "lamb",
+    "lossscaleoptimizer",
+    "muon"
+  ];
+
+  // Loss 종류
+  const lossOptions = [
+    "binary_crossentropy",
+    "categorical_crossentropy",
+    "sparse_categorical_crossentropy",
+    "mean_squared_error",
+    "mean_absolute_error",
+    "huber_loss",
+    "poisson",
+    "logcosh"
+  ];
 
   // 내부 상태 관리를 위한 변수
   let localEpochs = epochs;
   let localBatchSize = batchSize;
+  let localOptimizer = optimizer;
+  let localLearningRate = learningRate;
+  let localLoss = loss;
 
   function handleSave() {
     // 부모에게 변경된 값을 전달
     dispatch("save", {
       epochs: Number(localEpochs),
-      batchSize: Number(localBatchSize)
+      batchSize: Number(localBatchSize),
+      compile: {
+        optimizer: {
+          type: localOptimizer,
+          learning_rate: Number(localLearningRate)
+        },
+        loss: localLoss,
+        metrics: ["accuracy"]
+      }
     });
   }
 
@@ -38,9 +82,22 @@
     }
   }
 
+  // 학습률 입력 시 양의 실수만 허용
+  function onlyPositiveNumber(e) {
+    if (e.key === "e" || e.key === "E" || e.key === "-" || e.key === "+") {
+      e.preventDefault();
+    }
+  }
+
   // 최소값 검증 함수
   function validateMinValue(value, minValue = 1) {
     return Math.max(Number(value) || minValue, minValue);
+  }
+
+  // 양의 실수 검증 함수
+  function validatePositiveFloat(value, defaultValue = 0.001) {
+    const num = Number(value);
+    return num > 0 ? num : defaultValue;
   }
 
   // 에포크 값 변경 시 최소값 검증
@@ -48,6 +105,9 @@
 
   // 배치 사이즈 값 변경 시 최소값 검증
   $: localBatchSize = validateMinValue(localBatchSize, 1);
+
+  // 학습률 값 변경 시 양의 실수 검증
+  $: localLearningRate = validatePositiveFloat(localLearningRate, 0.001);
 
   onMount(() => {
     // 컴포넌트가 마운트될 때 이벤트 리스너 추가
@@ -83,6 +143,7 @@
         />
         <p class="description">전체 데이터셋을 몇 번 반복하여 학습할지 설정합니다.</p>
       </div>
+
       <div class="form-group">
         <label for="batchsize-input">배치 사이즈 (Batch Size)</label>
         <input
@@ -95,6 +156,42 @@
           on:keydown={onlyNumber}
         />
         <p class="description">한 번의 학습 단계(Iteration)에서 사용할 데이터의 개수입니다.</p>
+      </div>
+
+      <div class="form-group">
+        <label for="optimizer-select">최적화 함수 (Optimizer)</label>
+        <select id="optimizer-select" bind:value={localOptimizer} class="form-control">
+          {#each optimizerOptions as option (option)}
+            <option value={option}>{option}</option>
+          {/each}
+        </select>
+        <p class="description">신경망의 가중치를 업데이트하는 최적화 알고리즘을 선택합니다.</p>
+      </div>
+
+      <div class="form-group">
+        <label for="learning-rate-input">학습률 (Learning Rate)</label>
+        <input
+          type="number"
+          id="learning-rate-input"
+          bind:value={localLearningRate}
+          min="0.0001"
+          step="0.0001"
+          class="form-control"
+          on:keydown={onlyPositiveNumber}
+        />
+        <p class="description">
+          학습 과정에서 가중치를 얼마나 크게 업데이트할지 결정하는 양의 실수입니다.
+        </p>
+      </div>
+
+      <div class="form-group">
+        <label for="loss-select">손실함수 (Loss Function)</label>
+        <select id="loss-select" bind:value={localLoss} class="form-control">
+          {#each lossOptions as option (option)}
+            <option value={option}>{option}</option>
+          {/each}
+        </select>
+        <p class="description">모델의 예측값과 실제값 간의 차이를 측정하는 함수를 선택합니다.</p>
       </div>
     </div>
 
@@ -182,12 +279,30 @@
     transition:
       border-color 0.2s,
       box-shadow 0.2s;
+    background-color: #f8fafc;
   }
 
   .form-control:focus {
     outline: none;
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    background-color: white;
+  }
+
+  .form-control:hover {
+    border-color: #3b82f6;
+  }
+
+  select.form-control {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e");
+    background-position: right 8px center;
+    background-repeat: no-repeat;
+    background-size: 16px;
+    padding-right: 40px;
+  }
+
+  select.form-control:focus {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%233b82f6' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e");
   }
 
   .description {

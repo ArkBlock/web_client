@@ -72,7 +72,10 @@
     const connections = [];
     const canvas = { x: 0, y: 0, zoom: 1 };
     const compile = {
-      optimizer: "adam",
+      optimizer: {
+        type: "adam",
+        learning_rate: 0.001
+      },
       loss: "sparse_categorical_crossentropy",
       metrics: ["accuracy"]
     };
@@ -209,7 +212,10 @@
         zoom: fullProjectData.data?.metadata?.camera?.zoom || 1
       };
       const compile = fullProjectData.data?.compile || {
-        optimizer: "adam",
+        optimizer: {
+          type: "adam",
+          learning_rate: 0.001
+        },
         loss: "sparse_categorical_crossentropy",
         metrics: ["accuracy"]
       };
@@ -338,7 +344,10 @@
       const connections = projectData.data?.connections || [];
       const canvas = projectData.data?.canvas || { x: 0, y: 0, zoom: 1 };
       const compile = projectData.data?.compile || {
-        optimizer: "adam",
+        optimizer: {
+          type: "adam",
+          learning_rate: 0.001
+        },
         loss: "sparse_categorical_crossentropy",
         metrics: ["accuracy"]
       };

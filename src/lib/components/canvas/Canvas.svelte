@@ -95,6 +95,9 @@
   let isEpochModalOpen = false;
   let trainingEpochs = 10;
   let trainingBatchSize = 128;
+  let trainingOptimizer = "adam";
+  let trainingLearningRate = 0.001;
+  let trainingLoss = "sparse_categorical_crossentropy";
 
   //프로젝트 복사할때 저장할 변수
   let currentProjectId;
@@ -497,8 +500,11 @@
       canvasView.subscribe((v) => (canvas = v))();
 
       const compile = {
-        optimizer: "adam",
-        loss: "sparse_categorical_crossentropy",
+        optimizer: {
+          type: trainingOptimizer,
+          learning_rate: trainingLearningRate
+        },
+        loss: trainingLoss,
         metrics: ["accuracy"]
       };
       const fit = {
@@ -827,8 +833,11 @@
       inputs: inputs,
       layers: layers,
       compile: {
-        optimizer: "adam",
-        loss: "sparse_categorical_crossentropy",
+        optimizer: {
+          type: trainingOptimizer,
+          learning_rate: trainingLearningRate
+        },
+        loss: trainingLoss,
         metrics: ["accuracy"]
       },
       fit: {
@@ -875,6 +884,9 @@
   async function handleEpochSaveAndStartTraining(event) {
     trainingEpochs = event.detail.epochs;
     trainingBatchSize = event.detail.batchSize;
+    trainingOptimizer = event.detail.compile.optimizer.type;
+    trainingLearningRate = event.detail.compile.optimizer.learning_rate;
+    trainingLoss = event.detail.compile.loss;
     isEpochModalOpen = false;
     // 설정 저장 후 실제 학습 시작
     await startActualTraining();
@@ -1510,6 +1522,12 @@
     // --------------------------------------------------------
 
     try {
+      // 디버깅: 서버로 전송되는 데이터 확인
+      console.log(
+        "[DEBUG] Error check request data:",
+        JSON.stringify({ code_lang: "keras", project: errorCheckData }, null, 2)
+      );
+
       const response = await fetch(ERROR_PYTHON_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -2450,8 +2468,11 @@
 
     // compile/fit 정보 추출 (기본값 사용)
     const compile = {
-      optimizer: "adam",
-      loss: "sparse_categorical_crossentropy",
+      optimizer: {
+        type: trainingOptimizer,
+        learning_rate: trainingLearningRate
+      },
+      loss: trainingLoss,
       metrics: ["accuracy"]
     };
     const fit = {
@@ -2511,8 +2532,11 @@
     canvasView.subscribe((v) => (canvas = v))();
 
     const compile = {
-      optimizer: "adam",
-      loss: "sparse_categorical_crossentropy",
+      optimizer: {
+        type: trainingOptimizer,
+        learning_rate: trainingLearningRate
+      },
+      loss: trainingLoss,
       metrics: ["accuracy"]
     };
     const fit = {
@@ -2840,8 +2864,11 @@
     canvasView.subscribe((v) => (canvas = v))();
 
     const compile = {
-      optimizer: "adam",
-      loss: "sparse_categorical_crossentropy",
+      optimizer: {
+        type: trainingOptimizer,
+        learning_rate: trainingLearningRate
+      },
+      loss: trainingLoss,
       metrics: ["accuracy"]
     };
     const fit = {
@@ -3129,6 +3156,9 @@
     <EpochControlModal
       epochs={trainingEpochs}
       batchSize={trainingBatchSize}
+      optimizer={trainingOptimizer}
+      learningRate={trainingLearningRate}
+      loss={trainingLoss}
       on:save={handleEpochSaveAndStartTraining}
       on:close={() => (isEpochModalOpen = false)}
     />
