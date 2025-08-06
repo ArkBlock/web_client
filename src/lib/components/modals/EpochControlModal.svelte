@@ -299,6 +299,9 @@
     background-repeat: no-repeat;
     background-size: 16px;
     padding-right: 40px;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
   }
 
   select.form-control:focus {
