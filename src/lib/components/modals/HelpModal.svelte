@@ -1,6 +1,8 @@
 <script>
   import { createEventDispatcher } from "svelte";
   import { X, ArrowLeft, ArrowRight } from "@lucide/svelte";
+  import dragndrop111Gif from "$lib/assets/images/gif/dragndrop111.gif";
+  import help2222Gif from "$lib/assets/images/gif/help2222.gif";
 
   /**
    * @typedef {object} Page
@@ -73,6 +75,20 @@
       <div class="modal-body">
         <div class="help-content">
           <h3>{helpPages[currentPageIndex].title}</h3>
+          {#if currentPageIndex === 0}
+            <img
+              src={dragndrop111Gif}
+              alt="도움말 예시 GIF"
+              style="max-width: 100%; width: 100%; max-height: 420px; margin-bottom: 16px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); object-fit: contain; height: auto;"
+            />
+          {/if}
+          {#if currentPageIndex === 1}
+            <img
+              src={help2222Gif}
+              alt="블록 연결 도움말 GIF"
+              style="max-width: 100%; width: 100%; max-height: 420px; margin-bottom: 16px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); object-fit: contain; height: auto;"
+            />
+          {/if}
           <p>{helpPages[currentPageIndex].content}</p>
         </div>
       </div>
@@ -113,7 +129,7 @@
 
   .modal-content {
     width: 100%;
-    max-width: 1000px;
+    max-width: 800px;
     border-radius: 13px;
     box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
     display: flex;
@@ -147,8 +163,8 @@
   }
 
   .modal-body {
-    padding: 32px;
-    min-height: 250px;
+    padding: 24px;
+    min-height: 200px;
     display: flex;
     align-items: center;
   }
