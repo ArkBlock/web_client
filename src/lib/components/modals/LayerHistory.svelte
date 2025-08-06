@@ -4,7 +4,7 @@
   import {
     X,
     Layers,
-    ArrowRight,
+    ArrowDown,
     Database,
     Cpu,
     Network,
@@ -309,7 +309,7 @@
 
                   {#if index < layerData.layers.length - 1}
                     <div class="layer-arrow">
-                      <ArrowRight size={16} />
+                      <ArrowDown size={18} />
                     </div>
                   {/if}
                 </div>
