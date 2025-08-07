@@ -2898,15 +2898,7 @@
       batch_size: trainingBatchSize
     };
 
-    const projectData = convertToServerFormat(
-      blockList,
-      connectionList,
-      canvas,
-      currentProjectName || "최적화",
-      currentProjectDescription || "최적화 프로젝트",
-      compile,
-      fit
-    );
+    const projectData = generateTrainingJSON();
     if (projectData.metadata) delete projectData.metadata;
 
     // WebSocket 연결
