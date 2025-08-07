@@ -275,6 +275,7 @@ export function restoreBlocksFromServer(data) {
           value: serverOptions[opt.key] !== undefined ? serverOptions[opt.key] : opt.value
         };
       });
+
       blocks.push({
         id: typeof b.id === "number" ? b.id : parseInt(b.id, 10),
         type: blockType,
@@ -285,7 +286,8 @@ export function restoreBlocksFromServer(data) {
         category: "input",
         apiData: {
           type: blockType,
-          options: mergedOptions
+          options: mergedOptions,
+          custom_id: serverOptions.custom_id
         },
         parameterChild: null,
         isSelected: false,
