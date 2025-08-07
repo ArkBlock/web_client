@@ -74,7 +74,9 @@
 
       if (browser) {
         try {
-          const key = `training_logs_${userId}_${projectId}`;
+          // loadSavedLogs와 동일한 키 사용
+          const projectIdToUse = projectId || "temp_project";
+          const key = `training_logs_${userId}_${projectIdToUse}`;
           localStorage.setItem(key, JSON.stringify(savedLogs));
         } catch (error) {
           console.error("로그 삭제 실패:", error);
