@@ -17,17 +17,25 @@
     "rmsprop",
     "adam",
     "adamw",
-    "adadelta",
-    "adagrad",
-    "adamax",
-    "adafactor",
     "nadam",
-    "ftrl",
-    "lion",
-    "lamb",
-    "lossscaleoptimizer",
-    "muon"
+    "adadelta",
+    "adamax",
+    "muon",
+    "lossscaleoptimizer"
   ];
+
+  // Optimizer 표시용 이름
+  const optimizerDisplayNames = {
+    sgd: "SGD",
+    rmsprop: "RMSprop",
+    adam: "Adam",
+    adamw: "AdamW",
+    nadam: "Nadam",
+    adadelta: "Adadelta",
+    adamax: "Adamax",
+    muon: "Muon",
+    lossscaleoptimizer: "LossScaleOptimizer"
+  };
 
   // Loss 종류
   const lossOptions = [
@@ -162,7 +170,7 @@
         <label for="optimizer-select">최적화 함수 (Optimizer)</label>
         <select id="optimizer-select" bind:value={localOptimizer} class="form-control">
           {#each optimizerOptions as option (option)}
-            <option value={option}>{option}</option>
+            <option value={option}>{optimizerDisplayNames[option]}</option>
           {/each}
         </select>
         <p class="description">신경망의 가중치를 업데이트하는 최적화 알고리즘을 선택합니다.</p>
