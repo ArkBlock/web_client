@@ -52,7 +52,7 @@ export function convertToServerFormat(
         type: inputType,
         options,
         next_ids: nextIdMap[b.id] || [],
-        image_size: b.image_size
+        image_size: b.apiData?.image_size
       };
     });
 
@@ -287,7 +287,8 @@ export function restoreBlocksFromServer(data) {
         apiData: {
           type: blockType,
           options: mergedOptions,
-          custom_id: serverOptions.custom_id
+          custom_id: serverOptions.custom_id,
+          image_size: b.type === "custom" ? b.image_size : null
         },
         parameterChild: null,
         isSelected: false,
