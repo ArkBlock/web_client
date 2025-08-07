@@ -113,7 +113,9 @@ export const getFirstImageInfoFromZip = async (zipFile: File): Promise<DatasetIm
   const imageEntry = Object.values(zip.files).find(
     (entry) =>
       !entry.dir &&
-      (entry.name.endsWith(".jpeg") || entry.name.endsWith(".jpg") || entry.name.endsWith(".png"))
+      (entry.name.toLowerCase().endsWith(".jpeg") ||
+        entry.name.toLowerCase().endsWith(".jpg") ||
+        entry.name.toLowerCase().endsWith(".png"))
   );
 
   if (!imageEntry) {
