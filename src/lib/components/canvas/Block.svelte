@@ -177,7 +177,9 @@
               if (
                 option.type === "number" ||
                 (option.type === "text" &&
-                  (option.filter === "numbers" || option.filter === "numbersAndDot"))
+                  (option.filter === "numbers" ||
+                    option.filter === "onlyNumbers" ||
+                    option.filter === "numbersAndDot"))
               ) {
                 finalValue = value === "" ? null : Number(value);
               } else if (
