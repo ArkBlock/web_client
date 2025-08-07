@@ -8,7 +8,7 @@
   const dispatch = createEventDispatcher();
 
   function close() {
-    dispatch("close");
+    dispatch("cancel"); // close 대신 cancel 이벤트 발생
   }
 </script>
 
@@ -35,7 +35,7 @@
       {#if error}
         <div class="upmodal-error">{error}</div>
       {/if}
-      <button class="upmodal-btn" type="button" on:click={close}>닫기</button>
+      <button class="upmodal-btn" type="button" on:click={close}>취소</button>
     </div>
   </div>
 {/if}
@@ -102,13 +102,13 @@
     font-size: 1rem;
     cursor: pointer;
     font-weight: 500;
-    background: var(--primary);
+    background: #e74c3c;
     color: #fff;
     margin-top: 8px;
     align-self: flex-end;
     transition: background 0.15s;
   }
   .upmodal-btn:hover {
-    background: var(--primary);
+    background: #c0392b;
   }
 </style>

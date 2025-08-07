@@ -102,7 +102,8 @@ export interface DatasetInfo {
 export const uploadCustomDataset = async (
   name: string,
   file: File,
-  progressCallback: (current: number, size: number) => void
+  progressCallback: (current: number, size: number) => void,
+  abortController?: AbortController
 ): Promise<string> => {
   let datasetId = null;
 
@@ -120,7 +121,8 @@ export const uploadCustomDataset = async (
       },
       body: JSON.stringify({
         name: name
-      })
+      }),
+      signal: abortController?.signal
     });
 
     if (!initRes.ok) {
@@ -137,6 +139,11 @@ export const uploadCustomDataset = async (
     progressCallback(0, chunkCount);
 
     for (let partNumber = 0; partNumber < chunkCount; partNumber++) {
+      // 취소 체크
+      if (abortController?.signal.aborted) {
+        throw new Error("Upload cancelled");
+      }
+
       const start = partNumber * FILE_UPLOAD_CHUNK_SIZE;
       const end = (partNumber + 1) * FILE_UPLOAD_CHUNK_SIZE;
       const chunk =
@@ -152,7 +159,8 @@ export const uploadCustomDataset = async (
         body: JSON.stringify({
           id: datasetId,
           part_number: partNumber
-        })
+        }),
+        signal: abortController?.signal
       });
 
       if (!presignRes.ok) {
@@ -167,7 +175,8 @@ export const uploadCustomDataset = async (
         headers: {
           "Content-Type": "application/octet-stream"
         },
-        body: chunk
+        body: chunk,
+        signal: abortController?.signal
       });
 
       if (!s3Res.ok) {
@@ -194,7 +203,8 @@ export const uploadCustomDataset = async (
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify(completeReq)
+      body: JSON.stringify(completeReq),
+      signal: abortController?.signal
     });
 
     if (!completeRes.ok) {
@@ -216,7 +226,8 @@ export const uploadCustomDataset = async (
           },
           body: JSON.stringify({
             id: datasetId
-          })
+          }),
+          signal: abortController?.signal
         });
       }
     } catch {

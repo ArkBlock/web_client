@@ -62,6 +62,7 @@
   let uploadModalOpen = false;
   let uploadProgress = { current: 0, size: 0 };
   let uploadError = "";
+  let uploadAbortController = null;
 
   // 삭제 확인 모달 상태
   let deleteModalOpen = false;
@@ -343,49 +344,80 @@
     if (fileInput) fileInput.value = "";
   }
 
+  // 파일명 중복 체크 및 번호 추가 함수
+  function generateUniqueFileName(baseName) {
+    let fileName = baseName;
+    let counter = 1;
+
+    // 현재 업로드된 파일들과 비교
+    while (uploadedFiles.some((f) => f.title === fileName)) {
+      fileName = `${baseName}(${counter})`;
+      counter++;
+    }
+
+    return fileName;
+  }
+
   async function startFileUploadWithModal(name, file) {
     uploadModalOpen = true;
     uploadProgress = { current: 0, size: 0 };
     uploadError = "";
+
+    // 새로운 AbortController 생성
+    uploadAbortController = new AbortController();
+
+    // 고유한 파일명 생성
+    const uniqueName = generateUniqueFileName(name);
+
     try {
-      const datasetId = await uploadCustomDataset(name, file, (current, size) => {
-        uploadProgress = { current, size };
-      });
-      // 업로드 성공 시 블록 추가 (이미 추가된 경우 중복 방지)
-      if (!uploadedFiles.some((f) => f.title === name)) {
-        const newFileBlock = {
-          title: name,
+      const datasetId = await uploadCustomDataset(
+        uniqueName,
+        file,
+        (current, size) => {
+          uploadProgress = { current, size };
+        },
+        uploadAbortController
+      );
+
+      // 업로드 성공 시 블록 추가
+      const newFileBlock = {
+        title: uniqueName,
+        type: "custom_dataset",
+        apiDataTemplate: {
           type: "custom_dataset",
-          apiDataTemplate: {
-            type: "custom_dataset",
-            custom_id: datasetId,
-            options: [
-              {
-                key: "fileInfo",
-                label: "Uploaded File",
-                type: "file",
-                value: {
-                  name: file.name,
-                  size: file.size,
-                  content: null
-                }
+          custom_id: datasetId,
+          options: [
+            {
+              key: "fileInfo",
+              label: "Uploaded File",
+              type: "file",
+              value: {
+                name: file.name,
+                size: file.size,
+                content: null
               }
-            ]
-          },
-          details: {
-            description: `업로드된 파일: ${file.name}`,
-            usage: "모델의 가장 처음에 위치하여 데이터를 제공합니다.",
-            parameters: [{ name: "파일명", explanation: file.name }]
-          },
-          category: "dataset",
-          isUploadedFile: true,
-          datasetId: datasetId
-        };
-        uploadedFiles = [...uploadedFiles, newFileBlock];
-      }
+            }
+          ]
+        },
+        details: {
+          description: `업로드된 파일: ${file.name}`,
+          usage: "모델의 가장 처음에 위치하여 데이터를 제공합니다.",
+          parameters: [{ name: "파일명", explanation: file.name }]
+        },
+        category: "dataset",
+        isUploadedFile: true,
+        datasetId: datasetId
+      };
+
+      uploadedFiles = [...uploadedFiles, newFileBlock];
       uploadModalOpen = false;
+      uploadAbortController = null;
     } catch (err) {
-      uploadError = err?.message || "업로드 실패";
+      if (err.message === "Upload cancelled") {
+        uploadError = "업로드가 취소되었습니다.";
+      } else {
+        uploadError = err?.message || "업로드 실패";
+      }
     }
   }
 
@@ -406,6 +438,16 @@
     pendingUploadFile = null;
   }
 
+  function handleUploadCancel() {
+    if (uploadAbortController) {
+      uploadAbortController.abort();
+      uploadAbortController = null;
+    }
+    uploadModalOpen = false;
+    uploadError = "";
+    uploadProgress = { current: 0, size: 0 };
+  }
+
   // 파일 업로드 버튼 클릭 처리
   function triggerFileUpload() {
     if (fileInput) {
@@ -418,20 +460,68 @@
     deleteModalOpen = true;
   }
 
+  // 서버에서 업로드된 데이터셋 다시 로드
+  async function reloadUploadedDatasets() {
+    if (isLoggedIn) {
+      try {
+        const datasets = await getCustomDatasets();
+
+        const uploadedBlocks = datasets
+          .filter((dataset) => dataset.is_uploaded)
+          .map((dataset) => ({
+            title: formatBlockTitle(dataset.name),
+            type: "custom_dataset",
+            apiDataTemplate: {
+              type: "custom_dataset",
+              custom_id: dataset.id,
+              options: [
+                {
+                  key: "fileInfo",
+                  label: "Uploaded File",
+                  type: "file",
+                  value: {
+                    name: dataset.name,
+                    size: 0,
+                    content: null
+                  }
+                }
+              ]
+            },
+            details: {
+              description: `업로드된 파일: ${dataset.name}`,
+              usage: "모델의 가장 처음에 위치하여 데이터를 제공합니다.",
+              parameters: [{ name: "파일명", explanation: dataset.name }]
+            },
+            category: "dataset",
+            isUploadedFile: true,
+            datasetId: dataset.id
+          }));
+
+        uploadedFiles = uploadedBlocks;
+      } catch (error) {
+        console.error("Failed to reload datasets:", error);
+      }
+    }
+  }
+
   async function confirmDelete() {
     if (!pendingDeleteBlock) return;
 
-    const fileToDelete = uploadedFiles.find((f) => f.title === pendingDeleteBlock.title);
+    const fileToDelete = uploadedFiles.find((f) => f.datasetId === pendingDeleteBlock.datasetId);
 
     if (fileToDelete && fileToDelete.datasetId) {
       try {
         await deleteCustomDataset(fileToDelete.datasetId);
-        uploadedFiles = uploadedFiles.filter((f) => f.title !== pendingDeleteBlock.title);
-      } catch {
-        // 404 에러는 이미 dataset.ts에서 처리되므로 여기서는 무시
+        // 서버 삭제 성공 후 서버에서 데이터 다시 로드
+        await reloadUploadedDatasets();
+        console.log(`Dataset ${fileToDelete.datasetId} deleted successfully`);
+      } catch (error) {
+        console.error("Failed to delete dataset:", error);
+        alert("데이터셋 삭제에 실패했습니다. 다시 시도해주세요.");
+        return;
       }
     } else {
-      // datasetId가 없는 경우 로컬에서만 삭제
+      // datasetId가 없는 경우 로컬에서만 삭제 (title로 비교)
       uploadedFiles = uploadedFiles.filter((f) => f.title !== pendingDeleteBlock.title);
     }
 
@@ -617,10 +707,7 @@
   open={uploadModalOpen}
   progress={uploadProgress}
   error={uploadError}
-  on:close={() => {
-    uploadModalOpen = false;
-    uploadError = "";
-  }}
+  on:cancel={handleUploadCancel}
 />
 
 <ConfirmationModal
