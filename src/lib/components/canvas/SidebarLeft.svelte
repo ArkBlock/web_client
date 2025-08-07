@@ -413,6 +413,9 @@
       uploadedFiles = [...uploadedFiles, newFileBlock];
       uploadModalOpen = false;
       uploadAbortController = null;
+
+      // 이러면 안 돼요... (3)
+      window.location.href = "/editor";
     } catch (err) {
       if (err.message === "Upload cancelled") {
         uploadError = "업로드가 취소되었습니다.";
