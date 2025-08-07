@@ -23,8 +23,8 @@
     데이터셋: Database,
     기반: Box,
     합성곱: Cpu,
-    풀링: Network,
-    정규화: Shuffle,
+    풀링: Layers,
+    정규화: Network,
     변환: Shuffle,
     순환: Repeat
   };
