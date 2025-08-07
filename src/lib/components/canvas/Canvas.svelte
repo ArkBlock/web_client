@@ -2898,6 +2898,17 @@
       batch_size: trainingBatchSize
     };
 
+    // 이러면 안 돼요...
+    const orderResult = getTopologicalOrder();
+    if (orderResult.error) {
+      if (showModalOnError) {
+        errorMessages = [orderResult.error];
+      }
+      return null;
+    }
+    const { oldIdToNewIdMap } = orderResult;
+    const newIdToOldIdMap = new Map(Array.from(oldIdToNewIdMap, ([key, value]) => [value, key]));
+
     const projectData = generateTrainingJSON();
     if (projectData.metadata) delete projectData.metadata;
 
@@ -2957,6 +2968,17 @@
         // 최적화 완료: 기존 프로젝트 덮어쓰기
         let oldBlocks;
         blocks.subscribe((v) => (oldBlocks = v))();
+
+        // 이러면 안 돼요... (2)
+        for (let input of data.project.inputs) {
+          input.id = newIdToOldIdMap.get(input.id);
+          input.next_ids = input.next_ids.map((nId) => newIdToOldIdMap.get(nId));
+        }
+        for (let layer of data.project.layers) {
+          layer.id = newIdToOldIdMap.get(layer.id);
+          layer.next_ids = layer.next_ids.map((nId) => newIdToOldIdMap.get(nId));
+        }
+
         const optimizedBlocks = restoreBlocksFromServer(data.project);
         const mergedBlocks = oldBlocks.map((oldBlock) => {
           const optBlock = optimizedBlocks.find((b) => b.id === oldBlock.id);
