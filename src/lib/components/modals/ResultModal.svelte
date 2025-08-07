@@ -214,10 +214,16 @@
   // 총 학습 시간 표시 함수 (분, 초 단위)
   function getTotalTimeSeconds(totalSec) {
     if (typeof totalSec !== "number" || isNaN(totalSec)) return "N/A";
-    let secRaw = totalSec / 1000;
-    let minutes = Math.floor(secRaw / 60);
-    let seconds = Math.floor(secRaw % 60);
-    return `${minutes}분 ${seconds}초`;
+
+    // 이미 초 단위인지 확인 (1000보다 작으면 초 단위로 간주)
+    let seconds = totalSec;
+    if (totalSec >= 1000) {
+      seconds = totalSec / 1000;
+    }
+
+    let minutes = Math.floor(seconds / 60);
+    let remainingSeconds = Math.floor(seconds % 60);
+    return `${minutes}분 ${remainingSeconds}초`;
   }
 
   // 에포크별 소요시간 표시 함수 (초 단위)

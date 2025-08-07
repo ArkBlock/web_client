@@ -5,6 +5,7 @@
   import { X, Folder, FileText, Calendar, Clock, Trash2, RefreshCw, Layers } from "@lucide/svelte";
   import { browser } from "$app/environment";
   import LayerHistory from "./LayerHistory.svelte";
+  import ConfirmationModal from "./ConfirmationModal.svelte";
 
   export let open = false;
   export let userId = "";
@@ -14,9 +15,10 @@
 
   let showLayerHistoryModal = false;
   let selectedLayerData = null;
+  let showDeleteConfirmModal = false;
+  let logToDelete = null;
 
   let savedLogs = [];
-  let selectedLog = null;
 
   onMount(() => {
     if (browser) {
@@ -57,15 +59,18 @@
   }
 
   function handleLogClick(log) {
-    selectedLog = log;
     dispatch("selectLog", { log });
   }
 
-  function handleDeleteLog(event, logId) {
+  function handleDeleteLog(event, log) {
     event.stopPropagation();
+    logToDelete = log;
+    showDeleteConfirmModal = true;
+  }
 
-    if (confirm("이 로그를 삭제하시겠습니까?")) {
-      savedLogs = savedLogs.filter((log) => log.id !== logId);
+  function handleDeleteConfirm() {
+    if (logToDelete) {
+      savedLogs = savedLogs.filter((log) => log.id !== logToDelete.id);
 
       if (browser) {
         try {
@@ -75,7 +80,14 @@
           console.error("로그 삭제 실패:", error);
         }
       }
+      logToDelete = null;
     }
+    showDeleteConfirmModal = false;
+  }
+
+  function handleDeleteCancel() {
+    logToDelete = null;
+    showDeleteConfirmModal = false;
   }
 
   function handleLayerHistory(event, log) {
@@ -158,15 +170,16 @@
         {#if savedLogs.length === 0}
           <div class="empty-state">
             <FileText size={48} class="text-muted-foreground" />
-            <h3>저장된 로그가 없습니다</h3>
-            <p>학습을 완료하면 여기에 로그가 저장됩니다.</p>
+            <h3>학습 로그가 없습니다</h3>
+            <p>학습을 완료하면 여기에 로그가 표시됩니다.</p>
           </div>
         {:else}
-          <div class="logs-container">
+          <div class="logs-list">
             {#each savedLogs as log (log.id)}
               <div
                 class="log-item"
-                class:selected={selectedLog?.id === log.id}
+                role="button"
+                tabindex="0"
                 on:click={() => handleLogClick(log)}
                 on:keydown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -174,16 +187,10 @@
                     handleLogClick(log);
                   }
                 }}
-                role="button"
-                tabindex="0"
               >
-                <div class="log-icon">
-                  <FileText size={20} class="text-primary" />
-                </div>
-
                 <div class="log-content">
                   <div class="log-header">
-                    <h4 class="log-title">{log.projectName || "무제 프로젝트"}</h4>
+                    <h4 class="log-title">{log.projectName}</h4>
                     <span class="log-status {getStatusColor(log.status)}">
                       {getStatusText(log.status)}
                     </span>
@@ -215,16 +222,24 @@
                 <div class="log-actions">
                   <button
                     class="action-button layer-button"
-                    on:click={(e) => handleLayerHistory(e, log)}
+                    on:click={(e) => {
+                      e.stopPropagation();
+                      handleLayerHistory(e, log);
+                    }}
                     title="레이어 구성 보기"
+                    type="button"
                   >
                     <Layers size={16} />
                   </button>
 
                   <button
                     class="action-button delete-button"
-                    on:click={(e) => handleDeleteLog(e, log.id)}
+                    on:click={(e) => {
+                      e.stopPropagation();
+                      handleDeleteLog(e, log);
+                    }}
                     title="삭제"
+                    type="button"
                   >
                     <Trash2 size={16} />
                   </button>
@@ -241,6 +256,15 @@
   {#if showLayerHistoryModal}
     <LayerHistory open={true} layerData={selectedLayerData} on:close={handleLayerHistoryClose} />
   {/if}
+
+  <!-- 삭제 확인 모달 -->
+  <ConfirmationModal
+    open={showDeleteConfirmModal}
+    title="로그 삭제"
+    message="이 학습 로그를 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다."
+    on:confirm={handleDeleteConfirm}
+    on:cancel={handleDeleteCancel}
+  />
 {/if}
 
 <style>
@@ -354,28 +378,27 @@
     padding: 16px;
     border: 1px solid var(--border);
     border-radius: 8px;
-    background-color: var(--background);
+    background: var(--background);
     cursor: pointer;
     transition: all 0.2s;
-    margin-bottom: 8px;
+    text-align: left;
+    width: 100%;
+    border: none;
+    background: none;
   }
 
   .log-item:hover {
     background-color: var(--muted);
-    border-color: var(--primary);
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   }
 
-  .log-item.selected {
-    background-color: var(--primary);
-    border-color: var(--primary);
-    color: white;
+  .log-item:focus {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
   }
 
-  .log-item.selected .log-title,
-  .log-item.selected .detail-item span {
-    color: white;
+  .log-item:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
   }
 
   .log-icon {
