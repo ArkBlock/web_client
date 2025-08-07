@@ -1,8 +1,13 @@
-<script>
+<script lang="ts">
   import { createEventDispatcher } from "svelte";
   import { X, ArrowLeft, ArrowRight } from "@lucide/svelte";
   import dragndrop111Gif from "$lib/assets/images/gif/dragndrop111.gif";
   import help2222Gif from "$lib/assets/images/gif/help2222.gif";
+  import toolbarcontrol1Gif from "$lib/assets/images/gif/toolbarcontrol1.gif";
+  import projectControl150Gif from "$lib/assets/images/gif/projectControl150.gif"; // 추가
+  import delete1Gif from "$lib/assets/images/gif/delete1.gif";
+  import extraFnGif from "$lib/assets/images/gif/extraFn.gif";
+  import { afterUpdate, onDestroy } from "svelte";
 
   /**
    * @typedef {object} Page
@@ -21,27 +26,27 @@
     {
       title: "1. 프로그램 사용하기",
       content:
-        "좌측 사이드바에서 원하는 레이어를 드래그 앤 드롭하여 추가할 수 있습니다. 모든 모델은 '데이터셋' 블록으로 시작해야 합니다. 블록의 자세한 활용법은 블록의 '?' 버튼을 사용해 확인 할 수 있습니다."
+        "좌측 사이드바에서 원하는 레이어를 드래그 앤 드롭하여 추가 후 연결선을 사용하여 각각의 블록을 연결 할 수 있습니다. 모든 모델은 '데이터셋' 블록으로 시작해야 합니다. 블록의 자세한 설명은 블록의 '?' 버튼을 사용해 확인 할 수 있습니다."
     },
     {
-      title: "2. 블록 연결하기",
+      title: "2. 블록 설정과 학습/최적화",
       content:
-        "블록의 하단에 있는 연결점을 클릭하여 드래그한 후, 다른 블록의 상단 연결점에 놓으면 두 블록이 연결됩니다. 이를 통해 모델의 흐름을 구성합니다."
+        "배치한 블럭의 세부설정을 이용해 더 정확한 모델을 구성 후 학습하기 버튼을 눌러 모델을 테스트 할 수 있습니다. AI에 익숙하지 않은 사용자는 최적화 기능을 이용해 알맞은 값 들을 자동으로 설정 할 수 있습니다."
     },
     {
-      title: "3. 블록 이동 및 선택",
+      title: "3. 툴바 사용법",
       content:
-        "블록을 클릭하고 드래그하여 위치를 옮길 수 있습니다. 마우스 오른쪽 버튼을 누른 채 드래그하면 여러 블록을 한 번에 선택할 수 있습니다. 선택된 블록들은 함께 이동시킬 수 있습니다."
+        "상단 툴바에선 도움말, 전체삭제, 저장, 코드보기, 학습로그, 블럭정렬 기능을 사용 할 수 있습니다. 일부 기능은 로그인 후 사용 가능합니다."
     },
     {
-      title: "4. 학습 시작하기",
+      title: "4. 프로젝트 생성/설정",
       content:
-        "모델 구성이 완료되면, 우측 하단의 '학습하기' 버튼을 눌러 학습을 시작합니다. 학습이 시작되면 결과 모달이 나타나 그래프와 상세 결과를 실시간으로 보여줍니다."
+        "프로젝트 페이지에선 새 프로젝트를 만들고 삭제, 전체삭제, 복사, 이름 변경 등 으로 프로젝트를 효율적으로 관리 할 수 있습니다."
     },
     {
       title: "5. 기타 기능",
       content:
-        "상단바의 아이콘들을 사용하여 캔버스를 초기화하거나, 생성된 파이썬 코드를 확인할 수 있습니다. 캔버스 확대/축소는 우측 하단의 컨트롤러 또는 마우스 휠로 가능합니다."
+        "마우스의 휠 버튼으로 화면 배율 조정, Ctrl+c,Ctrl+v 등 과 같은 단축키로 블록들을 제어 할 수 있습니다."
     }
   ];
 
@@ -63,6 +68,44 @@
   function handleClose() {
     dispatch("close");
   }
+
+  // 4번째 페이지(학습 시작하기)용 GIF 배열
+  const page4Gifs = [
+    { src: projectControl150Gif, alt: "프로젝트 컨트롤 도움말 GIF" },
+    { src: delete1Gif, alt: "삭제 도움말 GIF" }
+  ];
+  let currentGifIndex = 0;
+  let autoPlayInterval: ReturnType<typeof setInterval> | null = null;
+  let prevPageIndex = -1;
+
+  function startAutoPlay() {
+    stopAutoPlay();
+    autoPlayInterval = setInterval(() => {
+      currentGifIndex = (currentGifIndex + 1) % page4Gifs.length;
+    }, 9000);
+  }
+
+  function stopAutoPlay() {
+    if (autoPlayInterval) {
+      clearInterval(autoPlayInterval);
+      autoPlayInterval = null;
+    }
+  }
+
+  // 페이지가 바뀔 때만 자동재생을 제어
+  afterUpdate(() => {
+    if (currentPageIndex === 3 && prevPageIndex !== 3) {
+      startAutoPlay();
+    } else if (currentPageIndex !== 3 && prevPageIndex === 3) {
+      stopAutoPlay();
+      currentGifIndex = 0;
+    }
+    prevPageIndex = currentPageIndex;
+  });
+
+  onDestroy(() => {
+    stopAutoPlay();
+  });
 </script>
 
 {#if open}
@@ -86,6 +129,27 @@
             <img
               src={help2222Gif}
               alt="블록 연결 도움말 GIF"
+              style="max-width: 100%; width: 100%; max-height: 420px; margin-bottom: 16px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); object-fit: contain; height: auto;"
+            />
+          {/if}
+          {#if currentPageIndex === 2}
+            <img
+              src={toolbarcontrol1Gif}
+              alt="블록 이동 및 선택 도움말 GIF"
+              style="max-width: 100%; width: 100%; max-height: 420px; margin-bottom: 16px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); object-fit: contain; height: auto;"
+            />
+          {/if}
+          {#if currentPageIndex === 3}
+            <img
+              src={page4Gifs[currentGifIndex].src}
+              alt={page4Gifs[currentGifIndex].alt}
+              style="max-width: 100%; width: 100%; max-height: 420px; margin-bottom: 16px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); object-fit: contain; height: auto;"
+            />
+          {/if}
+          {#if currentPageIndex === 4}
+            <img
+              src={extraFnGif}
+              alt="기타 기능 도움말 GIF"
               style="max-width: 100%; width: 100%; max-height: 420px; margin-bottom: 16px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); object-fit: contain; height: auto;"
             />
           {/if}
