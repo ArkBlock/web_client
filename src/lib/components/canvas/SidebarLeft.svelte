@@ -118,7 +118,8 @@
                     content: null
                   }
                 }
-              ]
+              ],
+              image_size: dataset.image_size
             },
             details: {
               description: `업로드된 파일: ${dataset.name}`,

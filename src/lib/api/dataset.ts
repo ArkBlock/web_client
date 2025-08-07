@@ -1,3 +1,5 @@
+import JSZip from "jszip";
+
 export const FILE_UPLOAD_CHUNK_SIZE = 10 * 1024 * 1024; // 10MiB
 
 export interface DatasetUploadInitRequest {
@@ -99,6 +101,62 @@ export interface DatasetInfo {
   updated_at: string;
 }
 
+export interface DatasetImageInfo {
+  width: number;
+  height: number;
+  channels: number;
+}
+
+export const getFirstImageInfoFromZip = async (zipFile: File): Promise<DatasetImageInfo> => {
+  const zip = await JSZip.loadAsync(zipFile);
+
+  const imageEntry = Object.values(zip.files).find(
+    (entry) =>
+      !entry.dir &&
+      (entry.name.endsWith(".jpeg") || entry.name.endsWith(".jpg") || entry.name.endsWith(".png"))
+  );
+
+  if (!imageEntry) {
+    throw new Error("ZIP 안에 지원되는 이미지 파일이 없습니다.");
+  }
+
+  const blob = await imageEntry.async("blob");
+  return await new Promise((resolve, reject) => {
+    const img = new Image();
+
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = img.width;
+      canvas.height = img.height;
+
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw "Cannot get the canvas context.";
+
+      ctx.drawImage(img, 0, 0);
+
+      const imgData = ctx.getImageData(0, 0, img.width, img.height).data;
+
+      let hasAlpha = false;
+      for (let i = 3; i < imgData.length; i += 4) {
+        if (imgData[i] < 255) {
+          hasAlpha = true;
+          break;
+        }
+      }
+
+      URL.revokeObjectURL(img.src);
+      resolve({
+        width: img.width,
+        height: img.height,
+        channels: hasAlpha ? 4 : 3
+      });
+    };
+    img.onerror = () => reject(new Error("이미지 로드에 실패했습니다."));
+
+    img.src = URL.createObjectURL(blob);
+  });
+};
+
 export const uploadCustomDataset = async (
   name: string,
   file: File,
@@ -112,6 +170,10 @@ export const uploadCustomDataset = async (
       throw new Error(`The custom dataset must be ZIP file type not "${file.type}".`);
     }
 
+    // Get the ZIP file content image size.
+    const imageInfo = await getFirstImageInfoFromZip(file);
+    console.log("First image info from the dataset ZIP:", imageInfo);
+
     // upload init
     const initRes = await fetch(`/api/v1/datasets/upload/init`, {
       method: "POST",
@@ -120,7 +182,8 @@ export const uploadCustomDataset = async (
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        name: name
+        name: name,
+        image_size: [imageInfo.width, imageInfo.width, imageInfo.channels]
       }),
       signal: abortController?.signal
     });

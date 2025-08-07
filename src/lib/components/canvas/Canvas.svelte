@@ -728,7 +728,8 @@
         id: datasetNewId,
         type: isCustomInput ? "custom" : datasetBlock.title.toLowerCase().replace(/ /g, "_"),
         options: isCustomInput ? { custom_id: datasetApiData.custom_id } : {},
-        next_ids: newIdToNextIdsMap.get(datasetNewId) || []
+        next_ids: newIdToNextIdsMap.get(datasetNewId) || [],
+        image_size: isCustomInput ? datasetApiData.image_size : null
       }
     ];
 

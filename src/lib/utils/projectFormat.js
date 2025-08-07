@@ -41,12 +41,18 @@ export function convertToServerFormat(
       if (b.apiData.type === "custom_dataset" && b.apiData.options) {
         const customIdOpt = b.apiData.options.find((opt) => opt.key === "custom_id");
         if (customIdOpt) options.custom_id = customIdOpt.value;
+
+        // ??
+        if (b.apiData.custom_id) {
+          options.custom_id = b.apiData.custom_id;
+        }
       }
       return {
         id: b.id,
         type: inputType,
         options,
-        next_ids: nextIdMap[b.id] || []
+        next_ids: nextIdMap[b.id] || [],
+        image_size: b.image_size
       };
     });
 
