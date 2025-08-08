@@ -167,6 +167,16 @@
       </div>
 
       <div class="form-group">
+        <label for="loss-select">손실함수 (Loss Function)</label>
+        <select id="loss-select" bind:value={localLoss} class="form-control">
+          {#each lossOptions as option (option)}
+            <option value={option}>{option}</option>
+          {/each}
+        </select>
+        <p class="description">모델의 예측값과 실제값 간 차이를 측정하는 함수를 선택합니다.</p>
+      </div>
+
+      <div class="form-group">
         <label for="optimizer-select">최적화 함수 (Optimizer)</label>
         <select id="optimizer-select" bind:value={localOptimizer} class="form-control">
           {#each optimizerOptions as option (option)}
@@ -190,16 +200,6 @@
         <p class="description">
           학습 과정에서 가중치를 얼마나 크게 업데이트할지 결정하는 값(기본값: 0.001)
         </p>
-      </div>
-
-      <div class="form-group">
-        <label for="loss-select">손실함수 (Loss Function)</label>
-        <select id="loss-select" bind:value={localLoss} class="form-control">
-          {#each lossOptions as option (option)}
-            <option value={option}>{option}</option>
-          {/each}
-        </select>
-        <p class="description">모델의 예측값과 실제값 간 차이를 측정하는 함수를 선택합니다.</p>
       </div>
     </div>
 
