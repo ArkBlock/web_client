@@ -1,11 +1,20 @@
 const API_BASE = "/api/v1/models";
 
 export async function getModels(fetchFn: typeof fetch = fetch) {
-  const res = await fetchFn(API_BASE);
+  try {
+    const res = await fetchFn(API_BASE);
 
-  if (!res.ok) throw new Error("모델 목록을 불러오지 못했습니다.");
+    if (!res.ok) {
+      return undefined;
+    }
 
-  return await res.json();
+    const data = await res.json();
+
+    return data;
+  } catch (err) {
+    console.error("Cannot get the current user.", err);
+    return undefined;
+  }
 }
 
 export async function getModelById(id: string) {
