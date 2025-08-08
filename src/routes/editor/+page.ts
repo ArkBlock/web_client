@@ -21,7 +21,12 @@ export const load: PageLoad = async ({ data, fetch, url, depends }) => {
     redirect(307, "/login");
   }
 
-  const models = await getModels(fetch);
+  let models = await getModels(fetch);
+
+  // TODO: 예외 처리
+  if (!models) {
+    models = [];
+  }
 
   return { ...data, models, project, projectInfo, projectId };
 };
