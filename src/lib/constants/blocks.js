@@ -41,11 +41,11 @@ const categoryMap = Object.assign({
   CIFAR10: "데이터셋",
   CIFAR100: "데이터셋",
   Fashion_MNIST: "데이터셋",
-  Dense: "기반",
-  Activation: "기반",
-  EinsumDense: "기반",
-  Embedding: "기반",
-  Masking: "기반",
+  Dense: "회귀",
+  Activation: "회귀",
+  EinsumDense: "회귀",
+  Embedding: "회귀",
+  Masking: "회귀",
   Conv1D: "합성곱",
   Conv2D: "합성곱",
   Conv3D: "합성곱",
@@ -131,7 +131,7 @@ const _availableBlocks = [
     }
   },
 
-  // --- 기반 ---
+  // --- 회귀 ---
   {
     title: "Dense",
     type: "dense",

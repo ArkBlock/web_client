@@ -174,7 +174,7 @@ function getBlockTitleFromType(type) {
     cifar100: "CIFAR100",
     fashion_mnist: "Fashion MNIST",
 
-    // 기반
+    // 회귀
     dense: "Dense",
     activation: "Activation",
     einsum_dense: "EinsumDense",
