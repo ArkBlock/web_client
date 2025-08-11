@@ -5,7 +5,7 @@
   import BlockDetailModal from "$lib/components/modals/BlockDetailModal.svelte";
   import {
     Database,
-    Box,
+    ChartSpline,
     Cpu,
     Layers,
     Network,
@@ -27,7 +27,7 @@
   // 카테고리 목록 정의
   const mainCategories = [
     { name: "데이터셋", icon: Database, color: "#2c3e50" },
-    { name: "기반", icon: Box, color: "#16a085" },
+    { name: "회귀", icon: ChartSpline, color: "#16a085" },
     { name: "합성곱", icon: Cpu, color: "#2980b9" },
     { name: "풀링", icon: Layers, color: "#8e44ad" },
     { name: "정규화", icon: Network, color: "#e74c3c" },
@@ -162,11 +162,11 @@
     Fashion_MNIST: "데이터셋",
 
     // 기반
-    Dense: "기반",
-    Activation: "기반",
-    EinsumDense: "기반",
-    Embedding: "기반",
-    Masking: "기반",
+    Dense: "회귀",
+    Activation: "회귀",
+    EinsumDense: "회귀",
+    Embedding: "회귀",
+    Masking: "회귀",
 
     // 합성곱
     Conv1D: "합성곱",

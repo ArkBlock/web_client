@@ -10,7 +10,7 @@
     Network,
     Shuffle,
     Repeat,
-    Box
+    ChartSpline
   } from "@lucide/svelte";
 
   export let open = false;
@@ -21,7 +21,7 @@
   // 카테고리별 아이콘 매핑
   const categoryIcons = {
     데이터셋: Database,
-    기반: Box,
+    회귀: ChartSpline,
     합성곱: Cpu,
     풀링: Layers,
     정규화: Network,
@@ -32,7 +32,7 @@
   // 카테고리별 색상 매핑 (실제 블록 색상과 일치)
   const categoryColors = {
     데이터셋: "#2c3e50",
-    기반: "#16a085",
+    회귀: "#16a085",
     합성곱: "#2980b9",
     풀링: "#8e44ad",
     정규화: "#e74c3c",
@@ -43,7 +43,7 @@
   // 카테고리별 이름 매핑
   const categoryNames = {
     데이터셋: "데이터셋",
-    기반: "완전연결 레이어",
+    회귀: "완전연결 레이어",
     합성곱: "합성곱 레이어",
     풀링: "풀링 레이어",
     정규화: "정규화 레이어",
@@ -54,7 +54,7 @@
   // 카테고리별 설명 매핑
   const categoryDescriptions = {
     데이터셋: "데이터 입력 레이어",
-    기반: "완전 연결 레이어 - 분류 수행",
+    회귀: "완전 연결 레이어 - 분류 수행",
     합성곱: "합성곱 레이어 - 이미지 특징 추출",
     풀링: "풀링 레이어 - 차원 축소",
     정규화: "정규화 레이어 - 학습 안정화",
@@ -72,12 +72,12 @@
       fashion_mnist: "데이터셋",
       custom_dataset: "데이터셋",
 
-      // 기반
-      dense: "기반",
-      activation: "기반",
-      einsum_dense: "기반",
-      embedding: "기반",
-      masking: "기반",
+      // 회귀
+      dense: "회귀",
+      activation: "회귀",
+      einsum_dense: "회귀",
+      embedding: "회귀",
+      masking: "회귀",
 
       // 합성곱
       conv_1d: "합성곱",
@@ -160,7 +160,7 @@
         return `(${poolSize}x${poolSize})`;
       }
 
-      case "기반": {
+      case "회귀": {
         if (layer.type === "dense") {
           const units = layer.config?.units || "?";
           return `(${units} units)`;
