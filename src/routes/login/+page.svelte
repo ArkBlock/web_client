@@ -102,7 +102,7 @@
 
     if (response && "success" in response && response.success) {
       message = response.message;
-      goto("/editor", { invalidateAll: true });
+      goto("/projects", { invalidateAll: true });
     } else if (response && "type" in response) {
       // 서버 오류 타입에 따른 처리
       if (response.type === "USER_EMAIL_NOT_FOUND") {
