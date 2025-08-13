@@ -3468,7 +3468,7 @@
                             {#if err.data && (err.data.input_tensor || err.data.output_tensor)}
                               <div class="error-dimension-info">
                                 <span class="text-xs text-gray-500">
-                                  입력 텐서: {err.data.input_tensor || "N/A"} | 출력 텐서: {err.data
+                                  입력 차원: {err.data.input_tensor || "N/A"} | 출력 차원: {err.data
                                     .output_tensor || "N/A"}
                                 </span>
                               </div>
