@@ -1375,6 +1375,24 @@
     return orderedBlocks;
   }
 
+  // 데이터셋 이름을 가져오는 함수 추가
+  function getDatasetName() {
+    const allBlocks = get(blocks);
+
+    // 데이터셋 타입의 블록 찾기 (첫 번째 데이터셋 블록)
+    const datasetBlock = allBlocks.find(
+      (block) => block.apiData?.type === "dataset" || block.apiData?.type === "custom_dataset"
+    );
+
+    if (datasetBlock) {
+      // 데이터셋 블록의 제목 반환
+      return datasetBlock.title || "Unknown Dataset";
+    }
+
+    // 데이터셋 블록이 없으면 프로젝트 이름 사용
+    return currentProjectName || "무제 프로젝트";
+  }
+
   // 학습 완료 시 로그 저장
   function saveTrainingLog(data) {
     if (!authUser?.email) return;
@@ -1386,10 +1404,14 @@
         totalTimeSeconds = totalTimeSeconds / 1000;
       }
 
+      // 데이터셋 이름을 가져와서 로그 이름 생성
+      const datasetName = getDatasetName();
+      const logName = `${datasetName} 학습 로그`;
+
       const logEntry = {
         id: `log_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
         timestamp: new Date().toISOString(),
-        projectName: currentProjectName || "무제 프로젝트",
+        projectName: logName, // 프로젝트 이름 대신 데이터셋 기반 로그 이름 사용
         status: data.isComplete ? "completed" : "failed",
         totalTime: totalTimeSeconds,
         epochs: data.epochs || [],
