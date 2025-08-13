@@ -181,7 +181,8 @@
                     option.filter === "onlyNumbers" ||
                     option.filter === "numbersAndDot"))
               ) {
-                finalValue = value === "" ? null : Number(value);
+                // 빈 문자열일 때는 빈 문자열로 유지 (null로 변환하지 않음)
+                finalValue = value === "" ? "" : Number(value);
               } else if (
                 option.type === "select" &&
                 (option.choices.includes(true) || option.choices.includes(false))
@@ -201,12 +202,20 @@
 
   // 숫자만 입력 가능하도록 필터링
   function filterNumbersOnly(value, min, max, isFocused = false) {
-    // 포커스가 있을 때는 최소값 제한을 적용하지 않음
-    if (isFocused && value === "") {
+    // null이나 undefined 값 처리
+    if (value === null || value === undefined) {
       return "";
     }
 
-    let num = parseInt(value.replace(/[^0-9]/g, ""), 10);
+    // 문자열로 변환
+    const stringValue = String(value);
+
+    // 포커스가 있을 때는 최소값 제한을 적용하지 않음
+    if (isFocused && stringValue === "") {
+      return "";
+    }
+
+    let num = parseInt(stringValue.replace(/[^0-9]/g, ""), 10);
     if (Number.isNaN(num)) {
       num = min ?? 1;
     }
@@ -336,11 +345,15 @@
   // 포커스 이벤트 처리
   function handleFocus(option) {
     focusedInputId = option.key;
+    // 포커스 시작 시 Canvas에 알림
+    dispatch("inputFocus", { blockId: block.id, option: option.key });
   }
 
   // 블러 이벤트 처리 (포커스 해제)
   function handleBlur(option, event) {
     focusedInputId = null;
+    // 포커스 종료 시 Canvas에 알림
+    dispatch("inputBlur", { blockId: block.id, option: option.key });
     let value = event.target.value;
 
     // 빈 값이면 최소값으로 설정
