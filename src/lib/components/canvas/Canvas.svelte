@@ -1565,7 +1565,7 @@
       return result.errors || [];
     } catch (err) {
       console.error("Error checking project:", err);
-      toast.error("프로젝트 오류를 확인할 때, 알 수 없는 오류가 발생했습니다!");
+      //toast.error("프로젝트 오류를 확인할 때, 알 수 없는 오류가 발생했습니다!");
       return [`에러 체크 실패: ${err.message}`];
     }
   }
@@ -2318,110 +2318,117 @@
 
         // 서버 에러를 codeErrors에 저장 (사용자 친화적인 메시지로 변환)
         console.log("[DEBUG] 서버에서 받은 원본 에러들:", errors);
-        codeErrors = errors.map((err) => {
-          if (typeof err === "string") return { message: err };
-          if (typeof err === "object" && err !== null) {
-            const errType = (err.type || "").toLowerCase();
-            const blockId = err.block_id !== undefined ? err.block_id : "Unknown";
-            let msg = "";
+        codeErrors = errors
+          .map((err) => {
+            if (typeof err === "string") return { message: err };
+            if (typeof err === "object" && err !== null) {
+              const errType = (err.type || "").toLowerCase();
+              const blockId = err.block_id !== undefined ? err.block_id : "Unknown";
+              let msg = "";
 
-            // 에러 타입별 사용자 친화적인 메시지 생성
-            if (errType === "dimensionerror" && err.data && err.message) {
-              // 차원 에러: 서버 메시지를 정리하여 표시
-              let cleanMessage = err.message
-                .replace(/\n/g, " ")
-                .replace(/Error\s*:\s*/g, "")
-                .replace(/ErrorLine:\s*\d+,?\s*/g, "")
-                .trim();
+              // 에러 타입별 사용자 친화적인 메시지 생성
+              if (errType === "dimensionerror" && err.data && err.message) {
+                // 차원 에러: 서버 메시지를 정리하여 표시
+                let cleanMessage = err.message
+                  .replace(/\n/g, " ")
+                  .replace(/Error\s*:\s*/g, "")
+                  .replace(/ErrorLine:\s*\d+,?\s*/g, "")
+                  .trim();
 
-              // 차원 에러 메시지 변환
-              if (
-                cleanMessage.includes("SendDim") &&
-                cleanMessage.includes("receiveDim") &&
-                cleanMessage.includes("is Different")
-              ) {
-                const sendMatch = cleanMessage.match(/SendDim\[(\d+)\]/);
-                const receiveMatch = cleanMessage.match(/receiveDim\[(\d+)\]/);
-                if (sendMatch && receiveMatch) {
-                  cleanMessage = `출력 차원(${sendMatch[1]})과 입력 차원(${receiveMatch[1]})이 일치하지 않습니다.`;
-                } else {
-                  cleanMessage = "블록 간 차원이 일치하지 않습니다.";
+                // 차원 에러 메시지 변환
+                if (
+                  cleanMessage.includes("SendDim") &&
+                  cleanMessage.includes("receiveDim") &&
+                  cleanMessage.includes("is Different")
+                ) {
+                  const sendMatch = cleanMessage.match(/SendDim\[(\d+)\]/);
+                  const receiveMatch = cleanMessage.match(/receiveDim\[(\d+)\]/);
+                  if (sendMatch && receiveMatch) {
+                    cleanMessage = `출력 차원(${sendMatch[1]})과 입력 차원(${receiveMatch[1]})이 일치하지 않습니다.`;
+                  } else {
+                    cleanMessage = "블록 간 차원이 일치하지 않습니다.";
+                  }
+                } else if (cleanMessage.includes("dimension mismatch")) {
+                  cleanMessage = "차원 불일치가 발생했습니다.";
+                } else if (cleanMessage.includes("shape")) {
+                  cleanMessage = "텐서 형태가 맞지 않습니다.";
                 }
-              } else if (cleanMessage.includes("dimension mismatch")) {
-                cleanMessage = "차원 불일치가 발생했습니다.";
-              } else if (cleanMessage.includes("shape")) {
-                cleanMessage = "텐서 형태가 맞지 않습니다.";
+
+                msg = cleanMessage;
+              } else if (errType === "valueerror" && err.message) {
+                // 값 에러: 서버 메시지를 정리하여 표시
+                let cleanMessage = err.message
+                  .replace(/\n/g, " ")
+                  .replace(/Value Error\.\s*/g, "")
+                  .replace(/Error\s*:\s*/g, "")
+                  .replace(/ErrorLine:\s*\d+,?\s*/g, "")
+                  .trim();
+
+                // 구체적인 에러 메시지 변환
+                if (
+                  cleanMessage.includes("Probably the value of the layer") &&
+                  cleanMessage.includes("is zero")
+                ) {
+                  cleanMessage = "레이어의 값이 0이거나 유효하지 않습니다.";
+                } else if (cleanMessage.includes("kernel_size")) {
+                  cleanMessage = "커널 크기 값이 유효하지 않습니다.";
+                } else if (cleanMessage.includes("filters")) {
+                  cleanMessage = "필터 개수 값이 유효하지 않습니다.";
+                } else if (cleanMessage.includes("strides")) {
+                  cleanMessage = "스트라이드 값이 유효하지 않습니다.";
+                } else if (cleanMessage.includes("units")) {
+                  cleanMessage = "유닛 개수 값이 유효하지 않습니다.";
+                } else if (cleanMessage.includes("activation")) {
+                  cleanMessage = "활성화 함수 값이 유효하지 않습니다.";
+                } else if (cleanMessage.includes("padding")) {
+                  cleanMessage = "패딩 값이 유효하지 않습니다.";
+                }
+
+                msg = cleanMessage;
+              } else if (errType === "tensormergeerror" && err.message) {
+                // 텐서 머지 에러: 서버 메시지를 정리하여 표시
+                const cleanMessage = err.message
+                  .replace(/\n/g, " ")
+                  .replace(/Error\s*:\s*/g, "")
+                  .replace(/ErrorLine:\s*\d+,?\s*/g, "")
+                  .trim();
+                msg = cleanMessage;
+              } else if (errType === "outputdimensionerror" && err.message) {
+                // 출력 차원 에러: 서버 메시지를 정리하여 표시
+                const cleanMessage = err.message
+                  .replace(/\n/g, " ")
+                  .replace(/Error\s*:\s*/g, "")
+                  .replace(/ErrorLine:\s*\d+,?\s*/g, "")
+                  .trim();
+                msg = cleanMessage;
+              } else if (err.message) {
+                // 일반적인 에러 메시지 정리
+                const cleanMessage = err.message
+                  .replace(/\n/g, " ")
+                  .replace(/Error\s*:\s*/g, "")
+                  .replace(/ErrorLine:\s*\d+,?\s*/g, "")
+                  .trim();
+                msg = cleanMessage;
+              } else if (err.type) {
+                msg = `알 수 없는 오류: ${err.type}`;
+              } else {
+                msg = "알 수 없는 오류가 발생했습니다.";
               }
 
-              msg = cleanMessage;
-            } else if (errType === "valueerror" && err.message) {
-              // 값 에러: 서버 메시지를 정리하여 표시
-              let cleanMessage = err.message
-                .replace(/\n/g, " ")
-                .replace(/Value Error\.\s*/g, "")
-                .replace(/Error\s*:\s*/g, "")
-                .replace(/ErrorLine:\s*\d+,?\s*/g, "")
-                .trim();
-
-              // 구체적인 에러 메시지 변환
-              if (
-                cleanMessage.includes("Probably the value of the layer") &&
-                cleanMessage.includes("is zero")
-              ) {
-                cleanMessage = "레이어의 값이 0이거나 유효하지 않습니다.";
-              } else if (cleanMessage.includes("kernel_size")) {
-                cleanMessage = "커널 크기 값이 유효하지 않습니다.";
-              } else if (cleanMessage.includes("filters")) {
-                cleanMessage = "필터 개수 값이 유효하지 않습니다.";
-              } else if (cleanMessage.includes("strides")) {
-                cleanMessage = "스트라이드 값이 유효하지 않습니다.";
-              } else if (cleanMessage.includes("units")) {
-                cleanMessage = "유닛 개수 값이 유효하지 않습니다.";
-              } else if (cleanMessage.includes("activation")) {
-                cleanMessage = "활성화 함수 값이 유효하지 않습니다.";
-              } else if (cleanMessage.includes("padding")) {
-                cleanMessage = "패딩 값이 유효하지 않습니다.";
+              // 빈 문자열이나 null이면 오류 메시지 제거
+              if (!msg || msg.trim() === "") {
+                return null;
               }
 
-              msg = cleanMessage;
-            } else if (errType === "tensormergeerror" && err.message) {
-              // 텐서 머지 에러: 서버 메시지를 정리하여 표시
-              const cleanMessage = err.message
-                .replace(/\n/g, " ")
-                .replace(/Error\s*:\s*/g, "")
-                .replace(/ErrorLine:\s*\d+,?\s*/g, "")
-                .trim();
-              msg = cleanMessage;
-            } else if (errType === "outputdimensionerror" && err.message) {
-              // 출력 차원 에러: 서버 메시지를 정리하여 표시
-              const cleanMessage = err.message
-                .replace(/\n/g, " ")
-                .replace(/Error\s*:\s*/g, "")
-                .replace(/ErrorLine:\s*\d+,?\s*/g, "")
-                .trim();
-              msg = cleanMessage;
-            } else if (err.message) {
-              // 일반적인 에러 메시지 정리
-              const cleanMessage = err.message
-                .replace(/\n/g, " ")
-                .replace(/Error\s*:\s*/g, "")
-                .replace(/ErrorLine:\s*\d+,?\s*/g, "")
-                .trim();
-              msg = cleanMessage;
-            } else if (err.type) {
-              msg = `알 수 없는 오류: ${err.type}`;
-            } else {
-              msg = "알 수 없는 오류가 발생했습니다.";
+              return {
+                ...err,
+                message: msg,
+                line: err.line
+              };
             }
-
-            return {
-              ...err,
-              message: msg,
-              line: err.line
-            };
-          }
-          return { message: "알 수 없는 오류가 발생했습니다." };
-        });
+            return { message: "알 수 없는 오류가 발생했습니다." };
+          })
+          .filter((e) => e !== null); // null 제거
         console.log("[DEBUG] 변환된 codeErrors:", codeErrors);
 
         // 오류 발생 시, 블록 구성 저장
@@ -2488,6 +2495,19 @@
       checkAndClearErrorsOnConfigChange();
     }, 100); // 0.1초 후 저장
     checkInputOutputCount();
+  }
+
+  // 포커스 이벤트 처리
+  function handleInputFocus(event) {
+    const { blockId, option } = event.detail;
+    focusedInputs.add(`${blockId}-${option}`);
+    isAnyInputFocused = true;
+  }
+
+  function handleInputBlur(event) {
+    const { blockId, option } = event.detail;
+    focusedInputs.delete(`${blockId}-${option}`);
+    isAnyInputFocused = focusedInputs.size > 0;
   }
 
   async function handleSaveProject(event) {
@@ -2825,9 +2845,9 @@
   function debounceCheckDimensionErrors() {
     if (dimensionErrorCheckTimeout) clearTimeout(dimensionErrorCheckTimeout);
     dimensionErrorCheckTimeout = setTimeout(() => {
-      // 입출력 개수 에러가 있으면 차원 에러 체크 스킵
-      if (errorConfiguration?.type === "input_output_count") {
-        // 입출력 에러가 있으면 차원 체크를 스킵하지만 완료 상태는 설정
+      // 포커싱 중이거나 입출력 개수 에러가 있으면 차원 에러 체크 스킵
+      if (isAnyInputFocused || errorConfiguration?.type === "input_output_count") {
+        // 포커싱 중이거나 입출력 에러가 있으면 차원 체크를 스킵하지만 완료 상태는 설정
         isDimensionCheckComplete = true;
         updateErrorCheckStatus();
         return;
@@ -2838,7 +2858,7 @@
 
   $: {
     // blocks, connections이 바뀔 때마다 입출력 개수 체크 → 구성 변경 체크 → 차원 에러 체크 순서로 실행
-    if (browser && $blocks && $connections) {
+    if (browser && $blocks && $connections && !isAnyInputFocused) {
       // 에러 체크 상태 초기화
       isErrorCheckInProgress = true;
       isInputOutputCheckComplete = false;
@@ -2854,6 +2874,10 @@
   let isErrorCheckInProgress = false;
   let isInputOutputCheckComplete = false;
   let isDimensionCheckComplete = false;
+
+  // 포커싱 상태 추적 변수
+  let focusedInputs = new Set();
+  let isAnyInputFocused = false;
 
   $: isTrainingDisabled = (() => {
     // 에러 체크가 진행 중이면 비활성화
@@ -3345,6 +3369,8 @@
               hasError={errorBlockIds.has(block.id)}
               on:startConnection={handleStartConnection}
               on:optionChange={handleBlockOptionChange}
+              on:inputFocus={handleInputFocus}
+              on:inputBlur={handleInputBlur}
               isLoggedIn={!!authUser}
             />
           {/each}
