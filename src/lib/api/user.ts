@@ -76,7 +76,7 @@ export const createUser = async (
   req: CreateUserRequest
 ): Promise<UserResponse | SignupErrorResponse> => {
   try {
-    const res = await fetch(`${PUBLIC_APP_API_BASE}/v1/users`, {
+    const res = await fetch(`/api/v1/users`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(req)
