@@ -121,7 +121,16 @@
         </div>
       {/each}
     </div>
-    <div class="text-muted-foreground mt-8 border-t pt-8 text-center text-sm">
+
+    <div
+      class="text-muted-foreground mt-8 flex justify-center gap-12 border-t pt-8 text-center text-sm"
+    >
+      <p>대표: 성원빈</p>
+      <p>전화번호: 010-2088-3023</p>
+      <p>사업자 등록 번호: 452-02-03478</p>
+    </div>
+
+    <div class="text-muted-foreground pt-8 text-center text-sm">
       <p>&copy; 2025 ArkBlock(아크블록). All rights reserved.</p>
     </div>
   </div>
