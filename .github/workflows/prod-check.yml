@@ -1,4 +1,4 @@
-name: check
+name: prod-check
 
 on:
   push:
@@ -10,7 +10,7 @@ env:
 
 jobs:
   check:
-    name: my-job
+    name: check
     runs-on: ubuntu-latest
 
     steps:

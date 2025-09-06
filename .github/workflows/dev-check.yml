@@ -1,0 +1,23 @@
+name: dev-check
+
+on:
+  push:
+    branches: ["dev"]
+
+env:
+  PUBLIC_APP_BASE: https://www.bit41.net
+  PUBLIC_APP_API_BASE: https://api.bit41.net
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+
+      - run: bun install
+
+      - run: bun run check
+      - run: bun run lint
