@@ -1,12 +1,12 @@
 {
   "name": "arkblock-web",
   "version": "0.1.0",
-  "description": "ArkBlock 프로젝트의 웹 서버입니다.",
+  "description": "ArkBlock 웹사이트 프로젝트입니다.",
   "homepage": "https://www.bit41.net",
   "license": "UNLICENSED",
   "repository": {
     "type": "git",
-    "url": "git+https://gitlab.bit41.net/bit41/web.git"
+    "url": "git+https://github.com/ArkBlock/web.git"
   },
   "type": "module",
   "scripts": {
