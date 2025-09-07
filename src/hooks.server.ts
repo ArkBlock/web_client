@@ -18,8 +18,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 };
 
 export const handleFetch: HandleFetch = async ({ event, request, fetch }) => {
-  if (request.url.startsWith(PUBLIC_APP_API_BASE)) {
-    request.headers.set("cookie", event.request.headers.get("cookie") ?? "");
+  request.headers.set("cookie", event.request.headers.get("cookie") ?? "");
+
+  const url = new URL(request.url);
+  if (url.pathname.startsWith("/api/")) {
+    return fetch(`${PUBLIC_APP_API_BASE}${url.pathname.substring(4)}${url.search}`, request);
   }
 
   return fetch(request);
