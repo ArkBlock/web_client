@@ -4,7 +4,7 @@
   import { onMount, onDestroy } from "svelte";
   import { browser } from "$app/environment";
   import { get, writable } from "svelte/store";
-  import ResultModal from "$lib/components/modals/ResultModal.svelte";
+  import Tabs from "$lib/ResultTapMenu/Tabs.svelte";
   import Block from "./Block.svelte";
   import ConnectionLine from "./ConnectionLine.svelte";
   import HelpModal from "$lib/components/modals/HelpModal.svelte";
@@ -3224,7 +3224,7 @@
 <div class="canvas-wrapper">
   <!-- 모든 모달들과 캔버스를 {:else} 블록 안에 넣기 -->
   {#if showResultModal}
-    <ResultModal
+    <Tabs
       open={true}
       bind:liveData={liveTrainingData}
       on:close={handleModalClose}

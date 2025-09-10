@@ -5,7 +5,8 @@
   import Chart from "chart.js/auto";
   import { X } from "@lucide/svelte";
   import { createEventDispatcher } from "svelte";
-  import ConfirmationModal from "./ConfirmationModal.svelte";
+  import ConfirmationModal from "$lib/components/modals/ConfirmationModal.svelte";
+  import * as Tabs from "$lib/components/ui/tabs/index.js";
 
   /**
    * @typedef {object} LiveData
@@ -245,85 +246,116 @@
 
 {#if open}
   <div class="modal-backdrop">
-    <div class="modal-content bg-muted" role="presentation" on:click|stopPropagation>
-      <div class="modal-header">
-        <h2>학습 결과</h2>
-        <button class="close-button" on:click={handleClose}><X /></button>
-      </div>
-      <div class="modal-body">
-        {#if lastLiveData}
-          <div class="status-header">
-            <div class="status-indicator {lastLiveData.status}"></div>
-            <p>{lastLiveData.message}</p>
-            <div class="progress-bar-container">
-              <div class="progress-bar" style="width: {getProgressPercent(lastLiveData)}%;"></div>
+    <Tabs.Root value="result">
+      <Tabs.List>
+        <Tabs.Trigger value="result" class="!bg-[#eb7355]">결과</Tabs.Trigger>
+        <Tabs.Trigger value="analysis" class="!bg-[#f8b443]">분석</Tabs.Trigger>
+        <Tabs.Trigger value="test" class="!bg-[#6bbd8a]">테스트</Tabs.Trigger>
+      </Tabs.List>
+      <Tabs.Content value="result">
+        <div class="modal-content bg-muted" role="presentation" on:click|stopPropagation>
+          <div class="modal-header">
+            <h2>학습 결과</h2>
+            <button class="close-button" on:click={handleClose}><X /></button>
+          </div>
+          <div class="modal-body">
+            {#if lastLiveData}
+              <div class="status-header">
+                <div class="status-indicator {lastLiveData.status}"></div>
+                <p>{lastLiveData.message}</p>
+                <div class="progress-bar-container">
+                  <div
+                    class="progress-bar"
+                    style="width: {getProgressPercent(lastLiveData)}%;"
+                  ></div>
+                </div>
+              </div>
+              {#if lastLiveData.status === "complete"}
+                <div class="summary">
+                  <p>
+                    <strong>총 학습 시간:</strong>
+                    {getTotalTimeSeconds(lastLiveData.total_time)}
+                  </p>
+                  <p>
+                    <strong>최종 학습 정확도:</strong>
+                    {lastLiveData.acc &&
+                    lastLiveData.acc.length > 0 &&
+                    lastLiveData.acc[lastLiveData.acc.length - 1] !== null
+                      ? lastLiveData.acc[lastLiveData.acc.length - 1]?.toFixed(4)
+                      : "N/A"}
+                  </p>
+                  <p>
+                    <strong>최종 검증 정확도:</strong>
+                    {lastLiveData.val_acc &&
+                    lastLiveData.val_acc.length > 0 &&
+                    lastLiveData.val_acc[lastLiveData.val_acc.length - 1] !== null
+                      ? lastLiveData.val_acc[lastLiveData.val_acc.length - 1]?.toFixed(4)
+                      : "N/A"}
+                  </p>
+                </div>
+              {/if}
+            {/if}
+
+            <div class="charts-container">
+              <div class="chart-wrapper">
+                <canvas bind:this={lossCanvas}></canvas>
+              </div>
+              <div class="chart-wrapper">
+                <canvas bind:this={accCanvas}></canvas>
+              </div>
+            </div>
+
+            <div class="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>에포크</th>
+                    <th>학습 손실</th>
+                    <th>학습 정확도</th>
+                    <th>검증 손실</th>
+                    <th>검증 정확도</th>
+                    <th>에포크 소요시간</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {#each tableData as row (row.epoch)}
+                    <tr>
+                      <td>{row.epoch}</td>
+                      <td>{row.loss}</td>
+                      <td>{row.acc}</td>
+                      <td>{row.val_loss}</td>
+                      <td>{row.val_acc}</td>
+                      <td>{row.epoch_time}</td>
+                    </tr>
+                  {:else}
+                    <tr><td colspan="6">학습 완료 시 최종 결과가 표시됩니다.</td></tr>
+                  {/each}
+                </tbody>
+              </table>
             </div>
           </div>
-          {#if lastLiveData.status === "complete"}
-            <div class="summary">
-              <p>
-                <strong>총 학습 시간:</strong>
-                {getTotalTimeSeconds(lastLiveData.total_time)}
-              </p>
-              <p>
-                <strong>최종 학습 정확도:</strong>
-                {lastLiveData.acc &&
-                lastLiveData.acc.length > 0 &&
-                lastLiveData.acc[lastLiveData.acc.length - 1] !== null
-                  ? lastLiveData.acc[lastLiveData.acc.length - 1]?.toFixed(4)
-                  : "N/A"}
-              </p>
-              <p>
-                <strong>최종 검증 정확도:</strong>
-                {lastLiveData.val_acc &&
-                lastLiveData.val_acc.length > 0 &&
-                lastLiveData.val_acc[lastLiveData.val_acc.length - 1] !== null
-                  ? lastLiveData.val_acc[lastLiveData.val_acc.length - 1]?.toFixed(4)
-                  : "N/A"}
-              </p>
-            </div>
-          {/if}
-        {/if}
-
-        <div class="charts-container">
-          <div class="chart-wrapper">
-            <canvas bind:this={lossCanvas}></canvas>
-          </div>
-          <div class="chart-wrapper">
-            <canvas bind:this={accCanvas}></canvas>
-          </div>
         </div>
-
-        <div class="table-container">
-          <table>
-            <thead>
-              <tr>
-                <th>에포크</th>
-                <th>학습 손실</th>
-                <th>학습 정확도</th>
-                <th>검증 손실</th>
-                <th>검증 정확도</th>
-                <th>에포크 소요시간</th>
-              </tr>
-            </thead>
-            <tbody>
-              {#each tableData as row (row.epoch)}
-                <tr>
-                  <td>{row.epoch}</td>
-                  <td>{row.loss}</td>
-                  <td>{row.acc}</td>
-                  <td>{row.val_loss}</td>
-                  <td>{row.val_acc}</td>
-                  <td>{row.epoch_time}</td>
-                </tr>
-              {:else}
-                <tr><td colspan="6">학습 완료 시 최종 결과가 표시됩니다.</td></tr>
-              {/each}
-            </tbody>
-          </table>
+      </Tabs.Content>
+      <Tabs.Content value="analysis">
+        <div class="modal-content bg-muted" role="presentation" on:click|stopPropagation>
+          <div class="modal-header">
+            <h2>학습 분석</h2>
+            <button class="close-button" on:click={handleClose}><X /></button>
+          </div>
+          <div class="modal-body"></div>
         </div>
-      </div>
-    </div>
+      </Tabs.Content>
+      <Tabs.Content value="test">
+        <div class="modal-content bg-muted" role="presentation" on:click|stopPropagation>
+          <div class="modal-header">
+            <h2>테스트</h2>
+            <button class="close-button" on:click={handleClose}><X /></button>
+          </div>
+          <div class="modal-body"></div>
+        </div>
+      </Tabs.Content>
+    </Tabs.Root>
+
     <ConfirmationModal
       open={showConfirm}
       title="정말 학습하기를 종료하시겠습니까?"
