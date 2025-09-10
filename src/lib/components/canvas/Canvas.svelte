@@ -85,7 +85,7 @@
   let apiResponse = "학습하기 버튼을 눌러 시작하세요.";
   let isConnected = false;
   let runId = null;
-  let showResultModal = true;
+  let showResultModal = false;
   let liveTrainingData = null;
   let showHelpModal = false;
   let showLogListModal = false;
