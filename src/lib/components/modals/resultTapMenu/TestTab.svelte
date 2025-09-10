@@ -16,7 +16,7 @@
     width: min(98vw, 1200px);
     max-width: 1200px;
     min-width: 320px;
-    height: min(95vh, 900px);
+    height: min(95vh, 1100px);
     min-height: 320px;
     border-radius: 12px;
     box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);

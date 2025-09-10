@@ -265,6 +265,9 @@
         <canvas bind:this={accCanvas}></canvas>
       </div>
     </div>
+    <div class="detailed-summary-box">
+      <p>{lastLiveData.detailed_summary}</p>
+    </div>
   </div>
 </div>
 
@@ -273,7 +276,7 @@
     width: min(98vw, 1200px);
     max-width: 1200px;
     min-width: 320px;
-    height: min(95vh, 900px);
+    height: min(95vh, 1100px);
     min-height: 320px;
     border-radius: 12px;
     box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
@@ -448,5 +451,13 @@
     .modal-header h2 {
       font-size: 1rem;
     }
+  }
+  .detailed-summary-box {
+    padding: 8px;
+    margin: 10px;
+    border: 3px solid var(--border);
+    border-radius: 8px;
+    display: flex;
+    min-height: 700px;
   }
 </style>

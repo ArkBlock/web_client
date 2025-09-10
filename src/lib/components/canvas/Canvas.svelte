@@ -1109,6 +1109,8 @@
         apiResponse = `✅ 학습 초기화 완료`;
         liveTrainingData = {
           ...liveTrainingData,
+          summary: data.summary,
+          detailed_summary: data.detailed_summary,
           status: "training",
           message: "학습 연결이 시작되었습니다."
         };
