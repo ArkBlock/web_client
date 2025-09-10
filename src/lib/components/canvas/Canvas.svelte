@@ -4,7 +4,7 @@
   import { onMount, onDestroy } from "svelte";
   import { browser } from "$app/environment";
   import { get, writable } from "svelte/store";
-  import Tabs from "$lib/ResultTapMenu/Tabs.svelte";
+  import Tabs from "$lib/components/modals/resultTapMenu/Tabs.svelte";
   import Block from "./Block.svelte";
   import ConnectionLine from "./ConnectionLine.svelte";
   import HelpModal from "$lib/components/modals/HelpModal.svelte";
@@ -85,7 +85,7 @@
   let apiResponse = "학습하기 버튼을 눌러 시작하세요.";
   let isConnected = false;
   let runId = null;
-  let showResultModal = false;
+  let showResultModal = true;
   let liveTrainingData = null;
   let showHelpModal = false;
   let showLogListModal = false;
@@ -1144,13 +1144,6 @@
             }
           };
           saveTrainingLog(trainingDataWithModel);
-        } else {
-          console.log(
-            " 학습 완료 조건 실패 - isComplete:",
-            isComplete,
-            "socket.readyState:",
-            socket?.readyState
-          );
         }
         break;
       }

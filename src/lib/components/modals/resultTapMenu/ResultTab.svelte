@@ -2,11 +2,15 @@
   // @ts-nocheck
   /* eslint-disable */
   import { onMount } from "svelte";
-  import Chart from "chart.js/auto";
   import { X } from "@lucide/svelte";
+  import Chart from "chart.js/auto";
   import { createEventDispatcher } from "svelte";
   import ConfirmationModal from "$lib/components/modals/ConfirmationModal.svelte";
   import * as Tabs from "$lib/components/ui/tabs/index.js";
+
+  export let open = false;
+  export let liveData = null;
+  export let handleClose = null;
 
   /**
    * @typedef {object} LiveData
@@ -23,9 +27,6 @@
    * @property {number} total_epochs
    */
 
-  export let open = false;
-  export let liveData = null;
-
   // 마지막 학습 결과를 캐싱해서 학습이 끝난 후에도 표가 사라지지 않게
   let lastLiveData = null;
 
@@ -36,7 +37,6 @@
   let lossChart;
   let accChart;
   let tableData = [];
-  let showConfirm = false;
 
   onMount(() => {
     initializeCharts();
@@ -46,6 +46,22 @@
       if (accChart) accChart.destroy();
     };
   });
+
+  $: if (liveData) {
+    // 모달이 열린 후 차트 초기화를 위해 약간의 지연
+    setTimeout(() => {
+      updateChartsAndTable(liveData);
+    }, 100);
+    lastLiveData = liveData;
+  }
+
+  // 모달이 열릴 때 차트 초기화 (한 번만)
+  $: if (open && liveData && !lossChart && !accChart) {
+    setTimeout(() => {
+      initializeCharts();
+      updateChartsAndTable(liveData);
+    }, 200);
+  }
 
   function initializeCharts() {
     // 기존 차트가 있으면 먼저 제거
@@ -143,22 +159,6 @@
     }
   }
 
-  $: if (liveData) {
-    // 모달이 열린 후 차트 초기화를 위해 약간의 지연
-    setTimeout(() => {
-      updateChartsAndTable(liveData);
-    }, 100);
-    lastLiveData = liveData;
-  }
-
-  // 모달이 열릴 때 차트 초기화 (한 번만)
-  $: if (open && liveData && !lossChart && !accChart) {
-    setTimeout(() => {
-      initializeCharts();
-      updateChartsAndTable(liveData);
-    }, 200);
-  }
-
   function updateChartsAndTable(data) {
     const epochs = data.epochs || [];
     const epoch_times = data.epoch_time || [];
@@ -195,23 +195,6 @@
         : [];
   }
 
-  function handleClose() {
-    if (lastLiveData && lastLiveData.status === "complete") {
-      dispatch("close");
-    } else {
-      showConfirm = true;
-    }
-  }
-
-  function handleConfirmClose() {
-    showConfirm = false;
-    dispatch("close");
-  }
-
-  function handleCancelClose() {
-    showConfirm = false;
-  }
-
   // 총 학습 시간 표시 함수 (분, 초 단위)
   function getTotalTimeSeconds(totalSec) {
     if (typeof totalSec !== "number" || isNaN(totalSec)) return "N/A";
@@ -244,141 +227,87 @@
   }
 </script>
 
-{#if open}
-  <div class="modal-backdrop">
-    <Tabs.Root value="result">
-      <Tabs.List>
-        <Tabs.Trigger value="result" class="!bg-[#eb7355]">결과</Tabs.Trigger>
-        <Tabs.Trigger value="analysis" class="!bg-[#f8b443]">분석</Tabs.Trigger>
-        <Tabs.Trigger value="test" class="!bg-[#6bbd8a]">테스트</Tabs.Trigger>
-      </Tabs.List>
-      <Tabs.Content value="result">
-        <div class="modal-content bg-muted" role="presentation" on:click|stopPropagation>
-          <div class="modal-header">
-            <h2>학습 결과</h2>
-            <button class="close-button" on:click={handleClose}><X /></button>
-          </div>
-          <div class="modal-body">
-            {#if lastLiveData}
-              <div class="status-header">
-                <div class="status-indicator {lastLiveData.status}"></div>
-                <p>{lastLiveData.message}</p>
-                <div class="progress-bar-container">
-                  <div
-                    class="progress-bar"
-                    style="width: {getProgressPercent(lastLiveData)}%;"
-                  ></div>
-                </div>
-              </div>
-              {#if lastLiveData.status === "complete"}
-                <div class="summary">
-                  <p>
-                    <strong>총 학습 시간:</strong>
-                    {getTotalTimeSeconds(lastLiveData.total_time)}
-                  </p>
-                  <p>
-                    <strong>최종 학습 정확도:</strong>
-                    {lastLiveData.acc &&
-                    lastLiveData.acc.length > 0 &&
-                    lastLiveData.acc[lastLiveData.acc.length - 1] !== null
-                      ? lastLiveData.acc[lastLiveData.acc.length - 1]?.toFixed(4)
-                      : "N/A"}
-                  </p>
-                  <p>
-                    <strong>최종 검증 정확도:</strong>
-                    {lastLiveData.val_acc &&
-                    lastLiveData.val_acc.length > 0 &&
-                    lastLiveData.val_acc[lastLiveData.val_acc.length - 1] !== null
-                      ? lastLiveData.val_acc[lastLiveData.val_acc.length - 1]?.toFixed(4)
-                      : "N/A"}
-                  </p>
-                </div>
-              {/if}
-            {/if}
-
-            <div class="charts-container">
-              <div class="chart-wrapper">
-                <canvas bind:this={lossCanvas}></canvas>
-              </div>
-              <div class="chart-wrapper">
-                <canvas bind:this={accCanvas}></canvas>
-              </div>
-            </div>
-
-            <div class="table-container">
-              <table>
-                <thead>
-                  <tr>
-                    <th>에포크</th>
-                    <th>학습 손실</th>
-                    <th>학습 정확도</th>
-                    <th>검증 손실</th>
-                    <th>검증 정확도</th>
-                    <th>에포크 소요시간</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {#each tableData as row (row.epoch)}
-                    <tr>
-                      <td>{row.epoch}</td>
-                      <td>{row.loss}</td>
-                      <td>{row.acc}</td>
-                      <td>{row.val_loss}</td>
-                      <td>{row.val_acc}</td>
-                      <td>{row.epoch_time}</td>
-                    </tr>
-                  {:else}
-                    <tr><td colspan="6">학습 완료 시 최종 결과가 표시됩니다.</td></tr>
-                  {/each}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </Tabs.Content>
-      <Tabs.Content value="analysis">
-        <div class="modal-content bg-muted" role="presentation" on:click|stopPropagation>
-          <div class="modal-header">
-            <h2>학습 분석</h2>
-            <button class="close-button" on:click={handleClose}><X /></button>
-          </div>
-          <div class="modal-body"></div>
-        </div>
-      </Tabs.Content>
-      <Tabs.Content value="test">
-        <div class="modal-content bg-muted" role="presentation" on:click|stopPropagation>
-          <div class="modal-header">
-            <h2>테스트</h2>
-            <button class="close-button" on:click={handleClose}><X /></button>
-          </div>
-          <div class="modal-body"></div>
-        </div>
-      </Tabs.Content>
-    </Tabs.Root>
-
-    <ConfirmationModal
-      open={showConfirm}
-      title="정말 학습하기를 종료하시겠습니까?"
-      message="정보는 저장되지 않습니다."
-      on:confirm={handleConfirmClose}
-      on:cancel={handleCancelClose}
-    />
+<div class="modal-content bg-muted" role="presentation" on:click|stopPropagation>
+  <div class="modal-header">
+    <h2>학습 결과</h2>
+    <button class="close-button" on:click={handleClose}><X /></button>
   </div>
-{/if}
+  <div class="modal-body">
+    {#if lastLiveData}
+      <div class="status-header">
+        <div class="status-indicator {lastLiveData.status}"></div>
+        <p>{lastLiveData.message}</p>
+        <div class="progress-bar-container">
+          <div class="progress-bar" style="width: {getProgressPercent(lastLiveData)}%;"></div>
+        </div>
+      </div>
+      {#if lastLiveData.status === "complete"}
+        <div class="summary">
+          <p>
+            <strong>총 학습 시간:</strong>
+            {getTotalTimeSeconds(lastLiveData.total_time)}
+          </p>
+          <p>
+            <strong>최종 학습 정확도:</strong>
+            {lastLiveData.acc &&
+            lastLiveData.acc.length > 0 &&
+            lastLiveData.acc[lastLiveData.acc.length - 1] !== null
+              ? lastLiveData.acc[lastLiveData.acc.length - 1]?.toFixed(4)
+              : "N/A"}
+          </p>
+          <p>
+            <strong>최종 검증 정확도:</strong>
+            {lastLiveData.val_acc &&
+            lastLiveData.val_acc.length > 0 &&
+            lastLiveData.val_acc[lastLiveData.val_acc.length - 1] !== null
+              ? lastLiveData.val_acc[lastLiveData.val_acc.length - 1]?.toFixed(4)
+              : "N/A"}
+          </p>
+        </div>
+      {/if}
+    {/if}
+
+    <div class="charts-container">
+      <div class="chart-wrapper">
+        <canvas bind:this={lossCanvas}></canvas>
+      </div>
+      <div class="chart-wrapper">
+        <canvas bind:this={accCanvas}></canvas>
+      </div>
+    </div>
+
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>에포크</th>
+            <th>학습 손실</th>
+            <th>학습 정확도</th>
+            <th>검증 손실</th>
+            <th>검증 정확도</th>
+            <th>에포크 소요시간</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each tableData as row (row.epoch)}
+            <tr>
+              <td>{row.epoch}</td>
+              <td>{row.loss}</td>
+              <td>{row.acc}</td>
+              <td>{row.val_loss}</td>
+              <td>{row.val_acc}</td>
+              <td>{row.epoch_time}</td>
+            </tr>
+          {:else}
+            <tr><td colspan="6">학습 완료 시 최종 결과가 표시됩니다.</td></tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
 
 <style>
-  .modal-backdrop {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background-color: rgba(0, 0, 0, 0.6);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 2000;
-  }
   .modal-content {
     width: min(98vw, 1200px);
     max-width: 1200px;
