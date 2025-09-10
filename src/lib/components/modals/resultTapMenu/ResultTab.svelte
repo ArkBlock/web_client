@@ -36,7 +36,6 @@
   let accCanvas;
   let lossChart;
   let accChart;
-  let tableData = [];
 
   onMount(() => {
     initializeCharts();
@@ -182,17 +181,6 @@
       accChart.data.datasets[1].data = data.val_acc || [];
       accChart.update("none"); // 애니메이션 없이 즉시 업데이트
     }
-    tableData =
-      epochs.length > 0
-        ? epochs.map((epochVal, i) => ({
-            epoch: epochVal,
-            loss: data.loss[i] !== null ? data.loss[i]?.toFixed(4) : "N/A",
-            acc: data.acc[i] !== null ? data.acc[i]?.toFixed(4) : "N/A",
-            val_loss: data.val_loss[i] !== null ? data.val_loss[i]?.toFixed(4) : "N/A",
-            val_acc: data.val_acc[i] !== null ? data.val_acc[i]?.toFixed(4) : "N/A",
-            epoch_time: epoch_times[i] != null ? formatDuration(epoch_times[i]) : "N/A"
-          }))
-        : [];
   }
 
   // 총 학습 시간 표시 함수 (분, 초 단위)
@@ -274,35 +262,6 @@
       <div class="chart-wrapper">
         <canvas bind:this={accCanvas}></canvas>
       </div>
-    </div>
-
-    <div class="table-container">
-      <table>
-        <thead>
-          <tr>
-            <th>에포크</th>
-            <th>학습 손실</th>
-            <th>학습 정확도</th>
-            <th>검증 손실</th>
-            <th>검증 정확도</th>
-            <th>에포크 소요시간</th>
-          </tr>
-        </thead>
-        <tbody>
-          {#each tableData as row (row.epoch)}
-            <tr>
-              <td>{row.epoch}</td>
-              <td>{row.loss}</td>
-              <td>{row.acc}</td>
-              <td>{row.val_loss}</td>
-              <td>{row.val_acc}</td>
-              <td>{row.epoch_time}</td>
-            </tr>
-          {:else}
-            <tr><td colspan="6">학습 완료 시 최종 결과가 표시됩니다.</td></tr>
-          {/each}
-        </tbody>
-      </table>
     </div>
   </div>
 </div>
@@ -422,38 +381,6 @@
     position: relative;
     overflow-x: auto;
   }
-  .table-container {
-    max-height: 500px;
-    min-height: 200px;
-    overflow-y: auto;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    min-width: 0;
-    margin-top: 12px;
-  }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.9rem;
-    min-width: 500px;
-  }
-  th,
-  td {
-    padding: 10px 12px;
-    text-align: left;
-    border-bottom: 1px solid var(--border);
-  }
-  th {
-    background-color: var(--accent);
-    position: sticky;
-    top: 0;
-  }
-  tbody tr:nth-child(even) {
-    background-color: var(--accent);
-  }
-  tbody tr:hover {
-    background-color: var(--muted-foreground);
-  }
   @media (max-width: 900px) {
     .modal-content {
       width: 98vw;
@@ -475,13 +402,6 @@
       min-height: 180px;
       min-width: 0;
       width: 100%;
-    }
-    .table-container {
-      max-height: 150px;
-    }
-    table {
-      font-size: 0.8rem;
-      min-width: 350px;
     }
     .summary {
       gap: 10px;
@@ -514,13 +434,6 @@
     .chart-wrapper {
       min-height: 120px;
       width: 100%;
-    }
-    .table-container {
-      max-height: 90px;
-    }
-    table {
-      font-size: 0.7rem;
-      min-width: 220px;
     }
     .summary {
       gap: 4px;
