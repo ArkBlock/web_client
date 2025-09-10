@@ -11,6 +11,7 @@
   export let open = false;
   export let liveData = null;
   export let handleClose = null;
+  export let projectName = null;
 
   /**
    * @typedef {object} LiveData
@@ -217,7 +218,8 @@
 
 <div class="modal-content bg-muted" role="presentation" on:click|stopPropagation>
   <div class="modal-header">
-    <h2>학습 결과</h2>
+    <h2>{projectName === "임시 저장" ? "학습 결과" : projectName}</h2>
+    <!-- 현재 프로젝트 이름, 없다면 학습 결과 -->
     <button class="close-button" on:click={handleClose}><X /></button>
   </div>
   <div class="modal-body">

@@ -3228,6 +3228,7 @@
     <Tabs
       open={true}
       bind:liveData={liveTrainingData}
+      projectName={currentProjectName}
       on:close={handleModalClose}
       {errorMessages}
     />

@@ -9,6 +9,7 @@
 
   export let open = false;
   export let liveData = null;
+  export let projectName = null;
 
   const dispatch = createEventDispatcher();
 
@@ -46,7 +47,7 @@
         >
       </Tabs.List>
       <Tabs.Content value="result">
-        <ResultTab {liveData} {open} {handleClose} />
+        <ResultTab {liveData} {open} {projectName} {handleClose} />
       </Tabs.Content>
       <Tabs.Content value="analysis">
         <AnalyzeTab {handleClose} />
