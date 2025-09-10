@@ -85,6 +85,8 @@
   let apiResponse = "학습하기 버튼을 눌러 시작하세요.";
   let isConnected = false;
   let runId = null;
+  let summary = null;
+  let detailed_summary = null;
   let showResultModal = false;
   let liveTrainingData = null;
   let showHelpModal = false;
@@ -1049,6 +1051,8 @@
       socket.onclose = (event) => {
         isConnected = false;
         runId = null;
+        summary = null;
+        detailed_summary = null;
         apiResponse = `학습을 재시작해주세요. `;
         if (
           event.code !== 1000 &&
@@ -1100,6 +1104,8 @@
     switch (data.id) {
       case "InitAck":
         runId = data.run_id;
+        summary = data.summary;
+        detailed_summary = data.detailed_summary;
         apiResponse = `✅ 학습 초기화 완료`;
         liveTrainingData = {
           ...liveTrainingData,
@@ -1403,6 +1409,8 @@
 
       const logEntry = {
         id: `log_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        summary: summary,
+        detailed_summary: detailed_summary,
         timestamp: new Date().toISOString(),
         projectName: logName, // 프로젝트 이름 대신 데이터셋 기반 로그 이름 사용
         status: data.isComplete ? "completed" : "failed",
