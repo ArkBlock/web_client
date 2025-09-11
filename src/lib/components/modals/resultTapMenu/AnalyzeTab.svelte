@@ -74,10 +74,7 @@
         {:else}
           <Dialog.Root>
             <Dialog.Trigger class="h-full">
-              <Card.Content
-                class="flex h-full cursor-pointer items-center justify-center"
-                on:click={handleOpenSelect}
-              >
+              <Card.Content class="flex h-full cursor-pointer items-center justify-center">
                 <div class="flex flex-col items-center gap-4">
                   <LucidePlus size={40} />
                   <p class="opacity-70">비교할 로그를 선택해 주세요.</p>
