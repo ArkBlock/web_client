@@ -32,20 +32,27 @@
 {#if open}
   <div class="modal-backdrop">
     <Tabs.Root value="result">
-      <Tabs.List class="ml-4 gap-1 bg-transparent">
+      <Tabs.List class="ml-4 gap-2 bg-transparent">
         <Tabs.Trigger
           value="result"
-          class="mb-[-2rem] !bg-[#eb7355] !p-4 data-[state=active]:scale-105">결과</Tabs.Trigger
+          class="!text-foreground mb-[-2rem] !bg-[#eb7355] !p-4 text-xl data-[state=active]:scale-105"
         >
+          결과
+        </Tabs.Trigger>
         <Tabs.Trigger
           value="analysis"
-          class="mb-[-2rem] !bg-[#f8b443] !p-4 data-[state=active]:scale-105">분석</Tabs.Trigger
+          class="!text-foreground mb-[-2rem] !bg-[#f8b443] !p-4 text-xl data-[state=active]:scale-105"
         >
+          분석
+        </Tabs.Trigger>
         <Tabs.Trigger
           value="test"
-          class="mb-[-2rem] !bg-[#6bbd8a] !p-4 data-[state=active]:scale-105">테스트</Tabs.Trigger
+          class="!text-foreground3 mb-[-2rem] !bg-[#6bbd8a] !p-4 text-xl data-[state=active]:scale-105"
         >
+          테스트
+        </Tabs.Trigger>
       </Tabs.List>
+
       <Tabs.Content value="result">
         <ResultTab {liveData} {open} {projectName} {handleClose} />
       </Tabs.Content>
@@ -59,8 +66,8 @@
 
     <ConfirmationModal
       open={showConfirm}
-      title="정말 학습하기를 종료하시겠습니까?"
-      message="정보는 저장되지 않습니다."
+      title="정말로 닫겠습니까?"
+      message="닫으려면 예를 눌러주세요."
       on:confirm={handleConfirmClose}
       on:cancel={handleCancelClose}
     />

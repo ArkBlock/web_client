@@ -266,7 +266,7 @@
       </div>
     </div>
     <div class="detailed-summary-box">
-      <p>{lastLiveData.detailed_summary}</p>
+      <p>{lastLiveData?.detailed_summary ?? "불러오는 중..."}</p>
     </div>
   </div>
 </div>
