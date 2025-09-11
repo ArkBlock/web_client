@@ -10,7 +10,8 @@ export function convertToServerFormat(
   name,
   description,
   compile = undefined,
-  fit = undefined
+  fit = undefined,
+  optimizedBlocks = []
 ) {
   // 1. 블록 연결 정보를 위한 nextIdMap 생성
   const nextIdMap = {};
@@ -47,6 +48,11 @@ export function convertToServerFormat(
           options.custom_id = b.apiData.custom_id;
         }
       }
+      // 최적화 상태를 옵션에 포함 (임시로 주석 처리)
+      // if (b.apiData?.isOptimized) {
+      //   options.isOptimized = true;
+      // }
+
       return {
         id: b.id,
         type: inputType,
@@ -95,6 +101,11 @@ export function convertToServerFormat(
           }
         });
       }
+      // 최적화 상태를 옵션에 포함 (임시로 주석 처리)
+      // if (b.apiData?.isOptimized) {
+      //   options.isOptimized = true;
+      // }
+
       return {
         id: b.id,
         type: b.apiData?.type || b.type,
@@ -120,6 +131,11 @@ export function convertToServerFormat(
     block_pos
   };
 
+  // 최적화된 블록이 있을 때 metadata에 추가
+  if (optimizedBlocks && optimizedBlocks.length > 0) {
+    metadata.optimized_blocks = optimizedBlocks;
+  }
+
   // 5. compile/fit 정보
   const compileObj = compile || {
     optimizer: {
@@ -132,7 +148,7 @@ export function convertToServerFormat(
   const fitObj = fit || { epochs: 10, batch_size: 128 };
 
   // 6. 최종 JSON 객체 조립 (서버 명세)
-  return {
+  const result = {
     version: 1,
     inputs,
     layers,
@@ -140,6 +156,8 @@ export function convertToServerFormat(
     fit: fitObj,
     metadata
   };
+
+  return result;
 }
 
 // 블록 id를 생성하는 유틸리티 함수 (항상 int 반환)
@@ -237,6 +255,9 @@ function getBlockTitleFromType(type) {
 // blocks 복원: inputs+layers를 모두 합쳐서 blocks로 변환
 export function restoreBlocksFromServer(data) {
   const blocks = [];
+  // 최적화된 블록 ID 목록 가져오기 (metadata에서 optimized_blocks 필드 사용)
+  const optimizedBlockIds = data.metadata?.optimized_blocks || [];
+
   // 블록 타입별 옵션 템플릿 맵 생성
   const blockOptionTemplateMap = {};
   for (const block of availableBlocks) {
@@ -276,8 +297,10 @@ export function restoreBlocksFromServer(data) {
         };
       });
 
+      const blockId = typeof b.id === "number" ? b.id : parseInt(b.id, 10);
+      const isOptimized = optimizedBlockIds.includes(blockId);
       blocks.push({
-        id: typeof b.id === "number" ? b.id : parseInt(b.id, 10),
+        id: blockId,
         type: blockType,
         // title: title.replace(/_/g, " "),
         title: title,
@@ -289,6 +312,7 @@ export function restoreBlocksFromServer(data) {
           options: mergedOptions,
           custom_id: serverOptions.custom_id,
           image_size: b.type === "custom" ? b.image_size : null
+          // isOptimized: optimizedBlockIds.includes(blockId) || serverOptions.isOptimized === true
         },
         parameterChild: null,
         isSelected: false,
@@ -296,7 +320,8 @@ export function restoreBlocksFromServer(data) {
         color: color,
         isSettingsOpen: false,
         isRunning: false,
-        hotkey: null
+        hotkey: null,
+        isOptimized: optimizedBlockIds.includes(blockId)
       });
     });
   }
@@ -324,8 +349,10 @@ export function restoreBlocksFromServer(data) {
           value: serverOptions[opt.key] !== undefined ? serverOptions[opt.key] : opt.value
         };
       });
+      const blockId = typeof b.id === "number" ? b.id : parseInt(b.id, 10);
+      const isOptimized = optimizedBlockIds.includes(blockId);
       blocks.push({
-        id: typeof b.id === "number" ? b.id : parseInt(b.id, 10),
+        id: blockId,
         type: b.type ?? "unknown",
         title: title,
         x,
@@ -334,6 +361,7 @@ export function restoreBlocksFromServer(data) {
         apiData: {
           type: b.type ?? "unknown",
           options: mergedOptions
+          // isOptimized: optimizedBlockIds.includes(blockId) || serverOptions.isOptimized === true
         },
         parameterChild: null,
         isSelected: false,
@@ -341,7 +369,8 @@ export function restoreBlocksFromServer(data) {
         color: "#f3f6fa",
         isSettingsOpen: false,
         isRunning: false,
-        hotkey: null
+        hotkey: null,
+        isOptimized: optimizedBlockIds.includes(blockId)
       });
     });
   }

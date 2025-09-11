@@ -110,6 +110,8 @@
   let copiedBlocks = [];
   // 오류가 있는 블록 ID들 저장용
   let errorBlockIds = new Set();
+  // 최적화된 블록 ID들 저장용
+  let optimizedBlockIds = new Set();
   // 오류 말풍선 표시 여부
   let showErrorblocks = false;
 
@@ -139,6 +141,45 @@
   let historyIndex = -1;
 
   const MAX_HISTORY = 50; // 최대 히스토리 개수
+
+  // 블록 값이 변경되었는지 확인하는 함수
+  function hasBlockValueChanged(oldBlock, newBlock) {
+    // 블록 타입이 다르면 변경된 것으로 간주
+    if (oldBlock.apiData?.type !== newBlock.apiData?.type) {
+      return true;
+    }
+
+    // 옵션이 없는 경우 (dataset 등)는 변경되지 않은 것으로 간주
+    if (!oldBlock.apiData?.options || !newBlock.apiData?.options) {
+      return false;
+    }
+
+    const oldOptions = oldBlock.apiData.options;
+    const newOptions = newBlock.apiData.options;
+
+    // 옵션 개수가 다르면 변경된 것으로 간주
+    if (oldOptions.length !== newOptions.length) {
+      return true;
+    }
+
+    // 각 옵션의 값을 비교
+    for (let i = 0; i < oldOptions.length; i++) {
+      const oldOption = oldOptions[i];
+      const newOption = newOptions[i];
+
+      // 옵션 키가 다르면 변경된 것으로 간주
+      if (oldOption.key !== newOption.key) {
+        return true;
+      }
+
+      // 옵션 값이 다르면 변경된 것으로 간주
+      if (oldOption.value !== newOption.value) {
+        return true;
+      }
+    }
+
+    return false;
+  }
 
   // 캔버스 상태를 저장하는 함수
   function saveCanvasState(action = "") {
@@ -425,6 +466,10 @@
       const restoredBlocks = restoreBlocksFromServer(project.data);
       const restoredConnections = restoreConnectionsFromServer(project.data);
 
+      // 최적화된 블록 ID 복원 (metadata에서 optimized_blocks 필드 사용)
+      const serverOptimizedIds = project.data.metadata?.optimized_blocks || [];
+      optimizedBlockIds = new Set(serverOptimizedIds);
+
       blocks.set(restoredBlocks);
       connections.set(restoredConnections);
       canvasView.set({
@@ -464,6 +509,10 @@
 
       const restoredBlocks = restoreBlocksFromServer(localProject);
       const restoredConnections = restoreConnectionsFromServer(localProject);
+
+      // 최적화된 블록 ID 복원 (metadata에서 optimized_blocks 필드 사용)
+      const serverOptimizedIds = localProject.metadata?.optimized_blocks || [];
+      optimizedBlockIds = new Set(serverOptimizedIds);
 
       blocks.set(restoredBlocks);
       connections.set(restoredConnections);
@@ -521,7 +570,8 @@
         "임시 저장",
         "임시 저장 프로젝트입니다.",
         compile,
-        fit
+        fit,
+        Array.from(optimizedBlockIds)
       );
 
       localStorage.setItem("temp.project", JSON.stringify(projectData));
@@ -2490,6 +2540,11 @@
 
   // 블록 설정 변경 시 히스토리 저장
   function handleBlockOptionChange(event) {
+    const { blockId } = event.detail;
+
+    // 블록이 수정되면 최적화 상태에서 제거
+    optimizedBlockIds.delete(blockId);
+
     // 설정 변경 전 상태 저장 (디바운스 적용)
     if (optionChangeTimeout) {
       clearTimeout(optionChangeTimeout);
@@ -2536,6 +2591,7 @@
     };
 
     // 새 포맷으로 변환
+    console.log("프로젝트 저장 시 최적화된 블록 ID:", Array.from(optimizedBlockIds));
     const projectData = convertToServerFormat(
       blockList,
       connectionList,
@@ -2543,7 +2599,8 @@
       name,
       description,
       compile,
-      fit
+      fit,
+      Array.from(optimizedBlockIds)
     );
 
     if (!currentProjectId) {
@@ -2606,7 +2663,8 @@
       currentProjectName,
       currentProjectDescription,
       compile,
-      fit
+      fit,
+      Array.from(optimizedBlockIds)
     );
 
     try {
@@ -3034,10 +3092,19 @@
         const mergedBlocks = oldBlocks.map((oldBlock) => {
           const optBlock = optimizedBlocks.find((b) => b.id === oldBlock.id);
           if (optBlock) {
+            // 블록 값이 실제로 변경되었는지 확인
+            const hasValueChanged = hasBlockValueChanged(oldBlock, optBlock);
+
+            // 값이 변경된 블록만 최적화된 블록 ID에 추가
+            if (hasValueChanged) {
+              optimizedBlockIds.add(oldBlock.id);
+            }
+
             return {
               ...oldBlock,
               apiData: optBlock.apiData,
-              parameterChild: optBlock.parameterChild
+              parameterChild: optBlock.parameterChild,
+              isOptimized: hasValueChanged
             };
           }
           return oldBlock;
@@ -3374,6 +3441,7 @@
               {selectedBlocks}
               selected={$selectedBlocks.has(block.id)}
               hasError={errorBlockIds.has(block.id)}
+              isOptimized={optimizedBlockIds.has(block.id)}
               on:startConnection={handleStartConnection}
               on:optionChange={handleBlockOptionChange}
               on:inputFocus={handleInputFocus}

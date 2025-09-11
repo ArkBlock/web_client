@@ -93,6 +93,7 @@ export const createProject = async (
 
     if (res.status !== 201) {
       console.error(`프로젝트 생성 실패: ${res.status} ${res.statusText}`);
+
       if (res.status === 401) {
         console.error("인증이 필요합니다. 로그인 상태를 확인해주세요.");
       }

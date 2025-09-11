@@ -13,6 +13,7 @@ const projects: Array<{
         zoom: number;
       };
       block_pos: any[];
+      optimized_blocks: number[];
     };
   };
 }> = [
@@ -28,7 +29,8 @@ const projects: Array<{
           pos: [0, 0],
           zoom: 1
         },
-        block_pos: []
+        block_pos: [],
+        optimized_blocks: []
       }
     }
   }
@@ -46,6 +48,7 @@ interface ProjectData {
         zoom: number;
       };
       block_pos: any[];
+      optimized_blocks: number[];
     };
   };
 }
@@ -77,7 +80,8 @@ export function createProject(projectData: ProjectData) {
           pos: [0, 0],
           zoom: 1
         },
-        block_pos: []
+        block_pos: [],
+        optimized_blocks: []
       }
     }
   };

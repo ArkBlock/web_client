@@ -13,6 +13,8 @@
   export let selected = false;
   // 블록 오류 표시
   export let hasError = false;
+  // 최적화된 블록 표시
+  export let isOptimized = false;
 
   const dispatch = createEventDispatcher();
 
@@ -398,12 +400,19 @@
   class="block-wrapper"
   class:selected
   class:hasError
+  class:isOptimized
   style="left: {block.x}px; top: {block.y}px; position: absolute; z-index: {selected ? 100 : 1};"
   on:mousedown={handleMouseDown}
   data-block-id={block.id}
   data-type={block.apiData.type}
 >
-  <div class="layer-block block" class:selected class:hasError style="background: {block.color};">
+  <div
+    class="layer-block block"
+    class:selected
+    class:hasError
+    class:isOptimized
+    style="background: {block.color};"
+  >
     <div class="block-header bg-accent dark:bg-[#343434]">
       {#if block.apiData.type !== "dataset" && block.apiData.type !== "custom_dataset"}
         <button
@@ -587,6 +596,22 @@
     }
     50% {
       background-color: #ff9595;
+    }
+  }
+
+  /* 최적화된 블록 강조 표시 - 뿌옇게 퍼지는 초록색 그림자만 */
+  .block-wrapper.isOptimized {
+    box-shadow: 0 0 25px rgba(46, 204, 113, 0.4);
+    animation: optimizePulse 3s ease-in-out infinite;
+  }
+
+  @keyframes optimizePulse {
+    0%,
+    100% {
+      box-shadow: 0 0 25px #6bbd8a;
+    }
+    50% {
+      box-shadow: 0 0 35px #6bbd8a;
     }
   }
 
