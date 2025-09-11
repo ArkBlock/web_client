@@ -1,11 +1,13 @@
 <script>
   import { X } from "@lucide/svelte";
+
   export let handleClose = null;
+  export let projectName = "테스트";
 </script>
 
 <div class="modal-content bg-muted" role="presentation" on:click|stopPropagation>
   <div class="modal-header">
-    <h2>테스트</h2>
+    <h2>{projectName}</h2>
     <button class="close-button" on:click={handleClose}><X /></button>
   </div>
   <div class="modal-body"></div>

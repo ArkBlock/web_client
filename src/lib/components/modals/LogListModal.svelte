@@ -6,6 +6,7 @@
   import { browser } from "$app/environment";
   import LayerHistory from "./LayerHistory.svelte";
   import ConfirmationModal from "./ConfirmationModal.svelte";
+  import LogHeader from "$lib/components/modals/log/LogHeader.svelte";
 
   export let open = false;
   export let userId = "";
@@ -21,9 +22,7 @@
   let savedLogs = [];
 
   onMount(() => {
-    if (browser) {
-      loadSavedLogs();
-    }
+    loadSavedLogs();
   });
 
   function loadSavedLogs() {
@@ -122,32 +121,6 @@
     const remainingSeconds = Math.floor(seconds % 60);
     return `${minutes}분 ${remainingSeconds}초`;
   }
-
-  function getStatusColor(status) {
-    switch (status) {
-      case "completed":
-        return "text-green-600";
-      case "failed":
-        return "text-red-600";
-      case "running":
-        return "text-blue-600";
-      default:
-        return "text-gray-600";
-    }
-  }
-
-  function getStatusText(status) {
-    switch (status) {
-      case "completed":
-        return "완료";
-      case "failed":
-        return "실패";
-      case "running":
-        return "진행중";
-      default:
-        return "알 수 없음";
-    }
-  }
 </script>
 
 {#if open}
@@ -191,12 +164,7 @@
                 }}
               >
                 <div class="log-content">
-                  <div class="log-header">
-                    <h4 class="log-title">{log.projectName}</h4>
-                    <span class="log-status {getStatusColor(log.status)}">
-                      {getStatusText(log.status)}
-                    </span>
-                  </div>
+                  <LogHeader projectName={log.projectName} statusList={[log.status]} />
 
                   <div class="log-details">
                     <div class="detail-item">
@@ -369,10 +337,6 @@
     font-size: 0.875rem;
   }
 
-  .logs-container {
-    padding: 16px;
-  }
-
   .log-item {
     display: flex;
     align-items: center;
@@ -403,38 +367,9 @@
     outline-offset: 2px;
   }
 
-  .log-icon {
-    flex-shrink: 0;
-  }
-
   .log-content {
     flex: 1;
     min-width: 0;
-  }
-
-  .log-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 8px;
-  }
-
-  .log-title {
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--foreground);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .log-status {
-    font-size: 0.75rem;
-    font-weight: 500;
-    padding: 2px 8px;
-    border-radius: 12px;
-    background-color: var(--muted);
   }
 
   .log-details {
@@ -486,49 +421,5 @@
   .delete-button:hover {
     background-color: var(--destructive);
     color: white;
-  }
-
-  .text-green-600 {
-    color: #059669;
-  }
-
-  .text-red-600 {
-    color: #dc2626;
-  }
-
-  .text-blue-600 {
-    color: #2563eb;
-  }
-
-  .text-gray-600 {
-    color: #4b5563;
-  }
-
-  .text-primary {
-    color: var(--primary);
-  }
-
-  .text-muted-foreground {
-    color: var(--muted-foreground);
-  }
-
-  .bg-background {
-    background-color: var(--background);
-  }
-
-  .bg-muted {
-    background-color: var(--muted);
-  }
-
-  .border-border {
-    border-color: var(--border);
-  }
-
-  .border-primary {
-    border-color: var(--primary);
-  }
-
-  .border-destructive {
-    border-color: var(--destructive);
   }
 </style>

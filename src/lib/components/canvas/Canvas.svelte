@@ -3231,6 +3231,8 @@
       open={true}
       bind:liveData={liveTrainingData}
       projectName={currentProjectName}
+      {projectId}
+      userId={authUser.email}
       on:close={handleModalClose}
       {errorMessages}
     />

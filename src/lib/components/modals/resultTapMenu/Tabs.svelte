@@ -10,6 +10,8 @@
   export let open = false;
   export let liveData = null;
   export let projectName = null;
+  export let projectId = null;
+  export let userId = null;
 
   const dispatch = createEventDispatcher();
 
@@ -35,32 +37,32 @@
       <Tabs.List class="ml-4 gap-2 bg-transparent">
         <Tabs.Trigger
           value="result"
-          class="!text-foreground mb-[-2rem] !bg-[#eb7355] !p-4 text-xl data-[state=active]:scale-105"
+          class="!text-foreground mb-[-1.6rem] !bg-[#eb7355] !p-4 text-xl data-[state=active]:scale-105"
         >
           결과
         </Tabs.Trigger>
         <Tabs.Trigger
           value="analysis"
-          class="!text-foreground mb-[-2rem] !bg-[#f8b443] !p-4 text-xl data-[state=active]:scale-105"
+          class="!text-foreground mb-[-1.6rem] !bg-[#f8b443] !p-4 text-xl data-[state=active]:scale-105"
         >
           분석
         </Tabs.Trigger>
-        <Tabs.Trigger
+        <!-- <Tabs.Trigger
           value="test"
-          class="!text-foreground3 mb-[-2rem] !bg-[#6bbd8a] !p-4 text-xl data-[state=active]:scale-105"
+          class="!text-foreground mb-[-1.6rem] !bg-[#6bbd8a] !p-4 text-xl data-[state=active]:scale-105"
         >
           테스트
-        </Tabs.Trigger>
+        </Tabs.Trigger> -->
       </Tabs.List>
 
       <Tabs.Content value="result">
         <ResultTab {liveData} {open} {projectName} {handleClose} />
       </Tabs.Content>
       <Tabs.Content value="analysis">
-        <AnalyzeTab {handleClose} />
+        <AnalyzeTab {projectName} {projectId} {userId} {handleClose} />
       </Tabs.Content>
       <Tabs.Content value="test">
-        <TestTab {handleClose} />
+        <TestTab {projectName} {handleClose} />
       </Tabs.Content>
     </Tabs.Root>
 
