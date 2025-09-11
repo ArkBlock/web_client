@@ -59,7 +59,7 @@
         <ResultTab {liveData} {open} {projectName} {handleClose} />
       </Tabs.Content>
       <Tabs.Content value="analysis">
-        <AnalyzeTab {projectName} {projectId} {userId} {handleClose} />
+        <AnalyzeTab {liveData} {projectName} {projectId} {userId} {handleClose} />
       </Tabs.Content>
       <Tabs.Content value="test">
         <TestTab {projectName} {handleClose} />

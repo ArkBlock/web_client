@@ -1,22 +1,25 @@
 <script>
   // @ts-nocheck
   import LogHeader from "$lib/components/modals/log/LogHeader.svelte";
-  import LogLayerHistory from "$lib/components/modals/log/LogLayerHistory.svelte";
+  import LogOverview from "$lib/components/modals/log/LogOverview.svelte";
+  import { Button } from "$lib/components/ui/button/index.js";
   import * as Card from "$lib/components/ui/card/index.js";
-  import { onMount } from "svelte";
-  import { LucidePlus, X } from "@lucide/svelte";
+  import * as Dialog from "$lib/components/ui/dialog/index.js";
+  import { LucidePlus, LucideTrash2, X } from "@lucide/svelte";
+  import { browser } from "$app/environment";
 
   export let handleClose = null;
   export let projectName = "학습 분석";
   export let projectId = null;
   export let userId = null;
+  export let liveData = null;
 
   let savedLogs = [];
   let selectedLog = null;
 
-  onMount(() => {
+  $: if (browser && liveData?.status === "complete") {
     loadSavedLogs();
-  });
+  }
 
   function loadSavedLogs() {
     if (!userId) return;
@@ -41,7 +44,9 @@
     }
   }
 
-  const handleOpenSelect = () => {};
+  const handleSelect = (id) => {
+    selectedLog = savedLogs.find((l) => l.id === id);
+  };
 </script>
 
 <div class="modal-content bg-muted" role="presentation" on:click|stopPropagation>
@@ -51,43 +56,64 @@
   </div>
 
   <div class="modal-body">
-    <Card.Root>
-      <Card.Header>
-        <Card.Title>
-          <LogHeader {projectName} statusList={[savedLogs[0]?.status]} />
-        </Card.Title>
-      </Card.Header>
+    {#if savedLogs.length > 0}
+      <Card.Root>
+        <LogOverview log={savedLogs[0]} />
+      </Card.Root>
 
-      <Card.Content class="flex h-full flex-col gap-4">
-        <div class="border-border h-1/2 overflow-y-auto rounded-2xl border-2 p-4">
-          <LogLayerHistory layerData={savedLogs[0]?.data?.model_summary} />
-        </div>
+      <Card.Root>
+        {#if selectedLog}
+          <LogOverview log={selectedLog} />
 
-        <p class="text-wrap break-all">{savedLogs[0]?.summary}</p>
-      </Card.Content>
-    </Card.Root>
+          <Card.Footer class="flex-row-reverse">
+            <Button variant="destructive" onclick={() => (selectedLog = null)}>
+              <LucideTrash2 />
+              제거
+            </Button>
+          </Card.Footer>
+        {:else}
+          <Dialog.Root>
+            <Dialog.Trigger class="h-full">
+              <Card.Content
+                class="flex h-full cursor-pointer items-center justify-center"
+                on:click={handleOpenSelect}
+              >
+                <div class="flex flex-col items-center gap-4">
+                  <LucidePlus size={40} />
+                  <p class="opacity-70">비교할 로그를 선택해 주세요.</p>
+                </div>
+              </Card.Content>
+            </Dialog.Trigger>
 
-    <Card.Root>
-      {#if selectedLog}
-        <Card.Header>
-          <Card.Title>Card Title</Card.Title>
-          <Card.Description>Card Description</Card.Description>
-        </Card.Header>
-        <Card.Content>
-          <p>Card Content</p>
-        </Card.Content>
-      {:else}
-        <Card.Content
-          class="flex h-full cursor-pointer items-center justify-center"
-          on:click={handleOpenSelect}
-        >
-          <div class="flex flex-col items-center gap-4">
-            <LucidePlus size={40} />
-            <p class="opacity-70">비교할 로그를 선택해 주세요.</p>
-          </div>
-        </Card.Content>
-      {/if}
-    </Card.Root>
+            <Dialog.Content class="z-[2000]">
+              <Dialog.Header>
+                <Dialog.Title>로그 목록</Dialog.Title>
+                <Dialog.Description>비교할 로그를 선택해 주세요.</Dialog.Description>
+              </Dialog.Header>
+
+              <div class="flex flex-col gap-4">
+                {#if savedLogs.length > 1}
+                  {#each savedLogs.slice(1) as log (log.id)}
+                    <button
+                      class="bg-card cursor-pointer rounded-2xl p-6 hover:brightness-125"
+                      on:click={() => handleSelect(log.id)}
+                    >
+                      <LogHeader projectName={log.projectName} statusList={[log.status]} />
+                    </button>
+                  {/each}
+                {:else}
+                  <h3 class="text-md p-8 text-center opacity-70">
+                    비교할 로그가 없습니다. 학습을 진행해 보세요.
+                  </h3>
+                {/if}
+              </div>
+            </Dialog.Content>
+          </Dialog.Root>
+        {/if}
+      </Card.Root>
+    {:else}
+      <h3 class="text-lg opacity-70">학습 진행 중...</h3>
+    {/if}
   </div>
 </div>
 
