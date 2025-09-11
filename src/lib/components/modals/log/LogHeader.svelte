@@ -2,9 +2,10 @@
   interface Props {
     projectName: string;
     statusList: string[];
+    isOptimized?: boolean;
   }
 
-  let { projectName, statusList }: Props = $props();
+  let { projectName, statusList, isOptimized = false }: Props = $props();
 
   function getStatusColor(status: string) {
     switch (status) {
@@ -34,7 +35,12 @@
 </script>
 
 <div class="log-header">
-  <h4 class="log-title">{projectName}</h4>
+  <div class="log-title-container">
+    <h4 class="log-title">{projectName}</h4>
+    {#if isOptimized}
+      <span class="optimized-badge">최적화된 프로젝트</span>
+    {/if}
+  </div>
   <div class="flex gap-4">
     {#each statusList as status (status)}
       <span class="log-status {getStatusColor(status)}">
@@ -52,6 +58,14 @@
     margin-bottom: 8px;
   }
 
+  .log-title-container {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+  }
+
   .log-title {
     margin: 0;
     font-size: 1.2rem;
@@ -60,6 +74,17 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .optimized-badge {
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 12px;
+    background-color: #10b981;
+    color: white;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
   .log-status {

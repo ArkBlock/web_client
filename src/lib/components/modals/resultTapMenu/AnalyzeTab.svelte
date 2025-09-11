@@ -95,7 +95,11 @@
                       class="bg-card cursor-pointer rounded-2xl p-6 hover:brightness-125"
                       on:click={() => handleSelect(log.id)}
                     >
-                      <LogHeader projectName={log.projectName} statusList={[log.status]} />
+                      <LogHeader
+                        projectName={log.projectName}
+                        statusList={[log.status]}
+                        isOptimized={log.isOptimized}
+                      />
                     </button>
                   {/each}
                 {:else}

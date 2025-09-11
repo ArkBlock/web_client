@@ -9,7 +9,11 @@
 
 <Card.Header>
   <Card.Title>
-    <LogHeader projectName={log?.projectName} statusList={[log?.status]} />
+    <LogHeader
+      projectName={log?.projectName}
+      statusList={[log?.status]}
+      isOptimized={log?.isOptimized}
+    />
   </Card.Title>
 </Card.Header>
 

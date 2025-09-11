@@ -1372,7 +1372,8 @@
       acc: log.data.acc || [],
       val_loss: log.data.val_loss || [],
       val_acc: log.data.val_acc || [],
-      epoch_time: log.data.epoch_time || []
+      epoch_time: log.data.epoch_time || [],
+      isOptimized: log.isOptimized || false // 최적화 상태 추가
     };
 
     liveTrainingData = resultData;
@@ -1460,6 +1461,9 @@
       const datasetName = getDatasetName();
       const logName = `${datasetName} 학습 로그`;
 
+      // 최적화 상태 확인 - 최적화된 블록이 있고 설정이 변경되지 않았는지 체크
+      const isOptimized = optimizedBlockIds.size > 0;
+
       const logEntry = {
         id: `log_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
         summary: summary,
@@ -1470,6 +1474,7 @@
         totalTime: totalTimeSeconds,
         epochs: data.epochs || [],
         totalEpochs: data.total_epochs || 0,
+        isOptimized: isOptimized, // 최적화 상태 추가
         data: {
           ...data,
           epochs: data.epochs || [],

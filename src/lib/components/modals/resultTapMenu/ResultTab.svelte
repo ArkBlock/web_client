@@ -218,8 +218,12 @@
 
 <div class="modal-content bg-muted" role="presentation" on:click|stopPropagation>
   <div class="modal-header">
-    <h2>{projectName === "임시 저장" ? "학습 결과" : projectName}</h2>
-    <!-- 현재 프로젝트 이름, 없다면 학습 결과 -->
+    <div class="header-title-container">
+      <h2>{projectName === "임시 저장" ? "학습 결과" : projectName}</h2>
+      {#if liveData?.isOptimized}
+        <span class="optimized-badge">최적화된 프로젝트</span>
+      {/if}
+    </div>
     <button class="close-button" on:click={handleClose}><X /></button>
   </div>
   <div class="modal-body">
@@ -292,9 +296,23 @@
     align-items: center;
     flex-shrink: 0;
   }
+  .header-title-container {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
   .modal-header h2 {
     margin: 0;
     font-size: 1.5rem;
+  }
+  .optimized-badge {
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 4px 12px;
+    border-radius: 12px;
+    background-color: #10b981;
+    color: white;
+    white-space: nowrap;
   }
   .close-button {
     background: none;

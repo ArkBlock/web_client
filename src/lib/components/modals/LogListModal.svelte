@@ -164,7 +164,11 @@
                 }}
               >
                 <div class="log-content">
-                  <LogHeader projectName={log.projectName} statusList={[log.status]} />
+                  <LogHeader
+                    projectName={log.projectName}
+                    statusList={[log.status]}
+                    isOptimized={log.isOptimized}
+                  />
 
                   <div class="log-details">
                     <div class="detail-item">
