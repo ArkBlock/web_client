@@ -85,7 +85,7 @@
               </Card.Content>
             </Dialog.Trigger>
 
-            <Dialog.Content class="z-[2000]">
+            <Dialog.Content class="z-[2000] max-h-[80vh] overflow-y-auto">
               <Dialog.Header>
                 <Dialog.Title>로그 목록</Dialog.Title>
                 <Dialog.Description>비교할 로그를 선택해 주세요.</Dialog.Description>

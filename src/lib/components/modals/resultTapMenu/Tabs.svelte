@@ -37,22 +37,24 @@
       <Tabs.List class="ml-4 gap-2 bg-transparent">
         <Tabs.Trigger
           value="result"
-          class="!text-foreground mb-[-1.6rem] !bg-[#eb7355] !p-4 text-xl data-[state=active]:scale-105"
+          class="!text-foreground mb-[-2rem] !bg-[#eb7355] !px-4 !pb-2 text-xl data-[state=active]:scale-105"
         >
           결과
         </Tabs.Trigger>
         <Tabs.Trigger
           value="analysis"
-          class="!text-foreground mb-[-1.6rem] !bg-[#f8b443] !p-4 text-xl data-[state=active]:scale-105"
+          class="!text-foreground mb-[-2rem] !bg-[#f8b443] !px-4 !pb-2 text-xl data-[state=active]:scale-105"
         >
           분석
         </Tabs.Trigger>
-        <!-- <Tabs.Trigger
-          value="test"
-          class="!text-foreground mb-[-1.6rem] !bg-[#6bbd8a] !p-4 text-xl data-[state=active]:scale-105"
-        >
-          테스트
-        </Tabs.Trigger> -->
+        {#if !liveData?.isLog}
+          <Tabs.Trigger
+            value="test"
+            class="!text-foreground mb-[-2rem] !bg-[#6bbd8a] !px-4 !pb-2 text-xl data-[state=active]:scale-105"
+          >
+            테스트
+          </Tabs.Trigger>
+        {/if}
       </Tabs.List>
 
       <Tabs.Content value="result">
@@ -61,9 +63,11 @@
       <Tabs.Content value="analysis">
         <AnalyzeTab {liveData} {projectName} {projectId} {userId} {handleClose} />
       </Tabs.Content>
-      <Tabs.Content value="test">
-        <TestTab {projectName} {handleClose} />
-      </Tabs.Content>
+      {#if !liveData?.isLog}
+        <Tabs.Content value="test">
+          <TestTab {projectName} {handleClose} />
+        </Tabs.Content>
+      {/if}
     </Tabs.Root>
 
     <ConfirmationModal

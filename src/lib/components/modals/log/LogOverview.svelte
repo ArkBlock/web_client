@@ -14,7 +14,7 @@
 </Card.Header>
 
 <Card.Content class="flex h-full flex-col gap-4">
-  <div class="border-border h-[30vh] overflow-y-auto rounded-2xl border-2 p-4">
+  <div class="border-border h-[50vh] overflow-y-auto rounded-2xl border-2 p-4">
     <LogLayerHistory layerData={log?.data?.model_summary} />
   </div>
 

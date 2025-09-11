@@ -1307,6 +1307,7 @@
     // 저장된 데이터를 ResultModal에서 사용할 수 있는 형태로 변환
     const resultData = {
       ...log.data,
+      isLog: true,
       status: log.status === "completed" ? "complete" : "error",
       message:
         log.status === "completed"
