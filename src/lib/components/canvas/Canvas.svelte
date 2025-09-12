@@ -1092,13 +1092,15 @@
         try {
           handleWebSocketMessage(JSON.parse(event.data)); //진행, 완료, 에러메세지 처리
         } catch (e) {
+          console.error("수신된 데이터 파싱 실패", e);
+
           const msg = "수신된 데이터 파싱 실패";
           if (liveTrainingData)
             liveTrainingData = { ...liveTrainingData, status: "error", message: msg };
           apiResponse = "메시지 파싱 오류";
           errorMessages = [...errorMessages, msg];
           showResultModal = false;
-          if (socket?.readyState === WebSocket.OPEN) socket.close(1001, "Invalid Data");
+          if (socket?.readyState === WebSocket.OPEN) socket.close(3000, "Invalid Data");
         }
       };
       socket.onclose = (event) => {
@@ -1128,32 +1130,58 @@
     });
   }
 
-  function optimizeAndCleanData(rawData, prevEpochTime = []) {
-    const epoch_total_durations = rawData.epoch_total_durations ?? prevEpochTime;
-    const epochDataMap = new Map();
-    const rawEpochs = Array.from({ length: (rawData.loss || []).length }, (_, i) => i + 1);
-    rawEpochs.forEach((epoch, i) => {
-      const loss = rawData.loss[i] !== -1 ? rawData.loss[i] : null;
-      const acc = rawData.acc[i] !== -1 ? rawData.acc[i] : null;
-      const val_loss = rawData.val_loss[i] !== -1 ? rawData.val_loss[i] : null;
-      const val_acc = rawData.val_acc[i] !== -1 ? rawData.val_acc[i] : null;
-      const epoch_time = epoch_total_durations ? epoch_total_durations[i] : null;
-      epochDataMap.set(epoch, { loss, acc, val_loss, val_acc, epoch_time });
-    });
-    const epochs = Array.from(epochDataMap.keys()).sort((a, b) => a - b);
-    const values = Array.from(epochDataMap.values());
-    return {
-      epochs,
-      loss: values.map((v) => v.loss),
-      acc: values.map((v) => v.acc),
-      val_loss: values.map((v) => v.val_loss),
-      val_acc: values.map((v) => v.val_acc),
-      epoch_time: values.map((v) => v.epoch_time)
-    };
+  function optimizeAndCleanData(rawData, prevData, isComplete) {
+    const total_epochs_batches = rawData.total_batches * rawData.total_epochs;
+    const raw_loss = rawData.loss[rawData.epoch - 1];
+    const raw_val_loss = rawData.val_loss.filter((v) => v).pop();
+    const raw_acc = rawData.acc[rawData.epoch - 1];
+    const raw_val_acc = rawData.val_acc.filter((v) => v).pop();
+
+    let loss = [...prevData.loss];
+    let val_loss = [...prevData.val_loss];
+    let acc = [...prevData.acc];
+    let val_acc = [...prevData.val_acc];
+
+    if (rawData.batch > 0) {
+      if (loss.length < 1) {
+        loss = Array(rawData.total_epochs_batches);
+        val_loss = Array(rawData.total_epochs_batches);
+
+        acc = Array(rawData.total_epochs_batches);
+        val_acc = Array(rawData.total_epochs_batches);
+      }
+
+      const idx = rawData.total_batches * (rawData.epoch - 1) + rawData.batch - 1;
+
+      loss[idx] = raw_loss;
+      acc[idx] = raw_acc;
+    } else {
+      const idx = rawData.total_batches * rawData.epoch + Math.max(0, rawData.batch) - 1;
+
+      val_loss[idx] = raw_val_loss;
+      val_acc[idx] = raw_val_acc;
+    }
+
+    if (!isComplete) {
+      return {
+        epoch: rawData.epoch,
+        total_epoch: rawData.total_epochs,
+        total_batches: rawData.total_batches,
+        total_epochs_batches,
+
+        loss,
+        val_loss,
+        acc,
+        val_acc
+      };
+    } else {
+      return {};
+    }
   }
 
   function handleWebSocketMessage(data) {
     if (!liveTrainingData && data.id !== "RuntimeErrorAck" && data.id !== "BlockErrorAck") return;
+
     switch (data.id) {
       case "InitAck":
         runId = data.run_id;
@@ -1172,10 +1200,8 @@
       case "ProgressAck":
       case "EndAck": {
         const isComplete = data.id === "EndAck";
-        const cleanedData = optimizeAndCleanData(
-          data,
-          liveTrainingData && liveTrainingData.epoch_time ? liveTrainingData.epoch_time : []
-        );
+
+        const cleanedData = optimizeAndCleanData(data, liveTrainingData, isComplete);
         liveTrainingData = {
           ...liveTrainingData,
           status: isComplete ? "complete" : "training",
@@ -1184,7 +1210,7 @@
           total_time: isComplete ? data.duration : null,
           ...cleanedData
         };
-        apiResponse = isComplete ? "🎉 학습 완료!" : `📊 에포크 ${cleanedData.epochs.length} 완료.`;
+        apiResponse = isComplete ? "🎉 학습 완료!" : `📊 에포크 ${cleanedData.epoch} 완료.`;
 
         if (isComplete && socket?.readyState === WebSocket.OPEN) {
           socket.close(1000, "Training completed");
@@ -3314,7 +3340,7 @@
       bind:liveData={liveTrainingData}
       projectName={currentProjectName}
       {projectId}
-      userId={authUser.email}
+      userId={authUser?.email}
       on:close={handleModalClose}
       {errorMessages}
     />

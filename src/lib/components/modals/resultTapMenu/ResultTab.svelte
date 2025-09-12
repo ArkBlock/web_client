@@ -7,6 +7,7 @@
   import { createEventDispatcher } from "svelte";
   import ConfirmationModal from "$lib/components/modals/ConfirmationModal.svelte";
   import * as Tabs from "$lib/components/ui/tabs/index.js";
+  import { mode } from "mode-watcher";
 
   export let open = false;
   export let liveData = null;
@@ -48,10 +49,8 @@
   });
 
   $: if (liveData) {
-    // 모달이 열린 후 차트 초기화를 위해 약간의 지연
-    setTimeout(() => {
-      updateChartsAndTable(liveData);
-    }, 100);
+    updateChartsAndTable(liveData);
+
     lastLiveData = liveData;
   }
 
@@ -74,6 +73,8 @@
       accChart = null;
     }
 
+    const borderColor = mode.current === "light" ? "#444" : "#ddd";
+
     const lossCtx = lossCanvas?.getContext("2d");
     if (lossCtx) {
       lossChart = new Chart(lossCtx, {
@@ -85,18 +86,18 @@
               label: "학습 손실",
               data: [],
               borderColor: "rgba(231, 76, 60, 1)",
-              backgroundColor: "rgba(231, 76, 60, 0.2)",
+              backgroundColor: "rgba(231, 76, 60, 0.5)",
               fill: false,
-              yAxisID: "y",
-              borderDash: [5, 5]
+              yAxisID: "y"
             },
             {
               label: "검증 손실",
               data: [],
               borderColor: "rgba(241, 196, 15, 1)",
-              backgroundColor: "rgba(241, 196, 15, 0.2)",
+              backgroundColor: "rgba(241, 196, 15, 0.5)",
               fill: false,
-              yAxisID: "y"
+              yAxisID: "y",
+              borderDash: [3, 3]
             }
           ]
         },
@@ -105,12 +106,40 @@
           maintainAspectRatio: false,
           animation: false,
           scales: {
-            x: { title: { display: true, text: "에포크" } },
-            y: { min: 0, title: { display: true, text: "손실(Loss)" } }
+            x: {
+              title: {
+                display: true,
+                text: "에포크",
+                color: borderColor
+              },
+              ticks: {
+                display: true,
+                autoSkip: false,
+                color: borderColor
+              },
+              grid: {
+                display: false
+              },
+              border: {
+                color: borderColor
+              }
+            },
+            y: {
+              min: 0,
+              title: { display: true, text: "손실 (Loss)", color: borderColor },
+              ticks: { color: borderColor },
+              grid: {
+                display: false
+              },
+              border: {
+                color: borderColor
+              }
+            }
           },
+          spanGaps: true,
           plugins: {
-            legend: { position: "top" },
-            title: { display: true, text: "손실 그래프" }
+            legend: { position: "top", labels: { color: borderColor } },
+            title: { display: true, text: "손실 그래프", color: borderColor }
           }
         }
       });
@@ -127,18 +156,18 @@
               label: "학습 정확도",
               data: [],
               borderColor: "rgba(52, 152, 219, 1)",
-              backgroundColor: "rgba(52, 152, 219, 0.2)",
+              backgroundColor: "rgba(52, 152, 219, 0.5)",
               fill: false,
-              yAxisID: "y",
-              borderDash: [5, 5]
+              yAxisID: "y"
             },
             {
               label: "검증 정확도",
               data: [],
               borderColor: "rgba(46, 204, 113, 1)",
-              backgroundColor: "rgba(46, 204, 113, 0.2)",
+              backgroundColor: "rgba(46, 204, 113, 0.5)",
               fill: false,
-              yAxisID: "y"
+              yAxisID: "y",
+              borderDash: [3, 3]
             }
           ]
         },
@@ -147,12 +176,40 @@
           maintainAspectRatio: false,
           animation: false,
           scales: {
-            x: { title: { display: true, text: "에포크" } },
-            y: { min: 0, max: 1, title: { display: true, text: "정확도(Accuracy)" } }
+            x: {
+              title: {
+                display: true,
+                text: "에포크",
+                color: borderColor
+              },
+              ticks: {
+                display: true,
+                autoSkip: false,
+                color: borderColor
+              },
+              grid: {
+                display: false
+              },
+              border: {
+                color: borderColor
+              }
+            },
+            y: {
+              min: 0,
+              title: { display: true, text: "정확도 (Accuracy)", color: borderColor },
+              ticks: { color: borderColor },
+              grid: {
+                display: false
+              },
+              border: {
+                color: borderColor
+              }
+            }
           },
+          spanGaps: true,
           plugins: {
-            legend: { position: "top" },
-            title: { display: true, text: "정확도 그래프" }
+            legend: { position: "top", labels: { color: borderColor } },
+            title: { display: true, text: "정확도 그래프", color: borderColor }
           }
         }
       });
@@ -160,27 +217,43 @@
   }
 
   function updateChartsAndTable(data) {
-    const epochs = data.epochs || [];
-    const epoch_times = data.epoch_time || [];
-
     // 차트가 없으면 초기화 (한 번만)
     if ((!lossChart || !accChart) && lossCanvas && accCanvas) {
       initializeCharts();
     }
 
-    if (lossChart && epochs.length > 0) {
-      lossChart.data.labels = epochs;
-      lossChart.data.datasets[0].data = data.loss || [];
-      lossChart.data.datasets[1].data = data.val_loss || [];
-      lossChart.update("none"); // 애니메이션 없이 즉시 업데이트
-    } else {
+    if (lossChart) {
+      if (lossChart.data.labels.length < 1 && data.total_epochs_batches > 0) {
+        lossChart.data.labels = Array(data.total_epochs_batches)
+          .fill("")
+          .map((v, i) =>
+            i % data.total_batches === 0 || i === data.total_epochs_batches - 1
+              ? `${Math.ceil(i / data.total_batches)}`
+              : v
+          );
+      }
+
+      lossChart.data.datasets[0].data = data.loss;
+      lossChart.data.datasets[1].data = data.val_loss;
+
+      lossChart.update("none");
     }
 
-    if (accChart && epochs.length > 0) {
-      accChart.data.labels = epochs;
-      accChart.data.datasets[0].data = data.acc || [];
-      accChart.data.datasets[1].data = data.val_acc || [];
-      accChart.update("none"); // 애니메이션 없이 즉시 업데이트
+    if (accChart) {
+      if (accChart.data.labels.length < 1 && data.total_epochs_batches > 0) {
+        accChart.data.labels = Array(data.total_epochs_batches)
+          .fill("")
+          .map((v, i) =>
+            i % data.total_batches === 0 || i === data.total_epochs_batches - 1
+              ? `${Math.ceil(i / data.total_batches)}`
+              : v
+          );
+      }
+
+      accChart.data.datasets[0].data = data.acc;
+      accChart.data.datasets[1].data = data.val_acc;
+
+      accChart.update("none");
     }
   }
 
@@ -221,7 +294,7 @@
     <div class="header-title-container">
       <h2>{projectName === "임시 저장" ? "학습 결과" : projectName}</h2>
       {#if liveData?.isOptimized}
-        <span class="optimized-badge">최적화된 모델</span>
+        <span class="optimized-badge">최적화된 프로젝트</span>
       {/if}
     </div>
     <button class="close-button" on:click={handleClose}><X /></button>
