@@ -38,7 +38,7 @@
   <div class="log-title-container">
     <h4 class="log-title">{projectName}</h4>
     {#if isOptimized}
-      <span class="optimized-badge">최적화된 프로젝트</span>
+      <span class="optimized-badge">최적화된 모델</span>
     {/if}
   </div>
   <div class="flex gap-4">

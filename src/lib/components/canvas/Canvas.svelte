@@ -188,6 +188,7 @@
       connections: JSON.parse(JSON.stringify(get(connections))),
       canvasView: JSON.parse(JSON.stringify(get(canvasView))),
       selectedBlocks: JSON.parse(JSON.stringify(Array.from(get(selectedBlocks)))),
+      optimizedBlockIds: JSON.parse(JSON.stringify(Array.from(optimizedBlockIds))),
       action: action,
       timestamp: Date.now()
     };
@@ -215,6 +216,7 @@
     connections.set(state.connections);
     canvasView.set(state.canvasView);
     selectedBlocks.set(new Set(state.selectedBlocks));
+    optimizedBlockIds = new Set(state.optimizedBlockIds);
     historyIndex = index;
   }
 
@@ -2547,8 +2549,8 @@
   function handleBlockOptionChange(event) {
     const { blockId } = event.detail;
 
-    // 블록이 수정되면 최적화 상태에서 제거
-    optimizedBlockIds.delete(blockId);
+    // 블록이 수정되면 모든 최적화 상태에 제거
+    optimizedBlockIds.clear();
 
     // 설정 변경 전 상태 저장 (디바운스 적용)
     if (optionChangeTimeout) {

@@ -221,7 +221,7 @@
     <div class="header-title-container">
       <h2>{projectName === "임시 저장" ? "학습 결과" : projectName}</h2>
       {#if liveData?.isOptimized}
-        <span class="optimized-badge">최적화된 프로젝트</span>
+        <span class="optimized-badge">최적화된 모델</span>
       {/if}
     </div>
     <button class="close-button" on:click={handleClose}><X /></button>

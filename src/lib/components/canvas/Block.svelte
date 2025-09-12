@@ -601,7 +601,7 @@
 
   /* 최적화된 블록 강조 표시 - 뿌옇게 퍼지는 초록색 그림자만 */
   .block-wrapper.isOptimized {
-    box-shadow: 0 0 25px rgba(46, 204, 113, 0.4);
+    box-shadow: 0 0 35px rgba(46, 204, 113, 0.99);
     animation: optimizePulse 3s ease-in-out infinite;
   }
 
