@@ -396,6 +396,7 @@
             (c) => !selected.includes(Number(c.from)) && !selected.includes(Number(c.to))
           )
         );
+        selected.forEach((b) => optimizedBlockIds.delete(b));
         selectedBlocks.set(new Set());
         checkAndClearErrorsOnConfigChange();
       }
@@ -2147,6 +2148,8 @@
           { id: `conn_${Date.now()}`, from: fromBlockId, to: toBlockId }
         ]);
         checkAndClearErrorsOnConfigChange();
+
+        optimizedBlockIds.clear();
       }
     }
     connecting = null;
@@ -2228,6 +2231,7 @@
     blocks.set([]);
     connections.set([]);
     selectedBlocks.set(new Set());
+    optimizedBlockIds = new Set();
     errorBlockIds = new Set(); // 전체 삭제 시에만 오류 표시도 초기화
     clearErrorHighlights(); // 오류 표시와 구성 정보 모두 초기화
     errorMessages = [];
@@ -2527,6 +2531,7 @@
       newSet.delete(blockId);
       return newSet;
     });
+    optimizedBlockIds.delete(blockId);
     checkInputOutputCount();
 
     // 블록 구성 변경 체크
@@ -2534,11 +2539,13 @@
   }
 
   // 연결선 삭제 시 구성 변경 체크 (ConnectionLine.svelte에서 호출)
-  function handleConnectionDelete(connectionId) {
+  function handleConnectionDelete(event) {
     // 연결선 삭제 전 상태 저장
     saveCanvasState("delete_connection");
 
-    connections.update((list) => list.filter((c) => c.id !== connectionId));
+    connections.update((list) => list.filter((c) => c.id !== event.detail.id));
+
+    optimizedBlockIds.clear();
 
     // 블록 구성 변경 체크
     checkAndClearErrorsOnConfigChange();
@@ -3418,16 +3425,7 @@
         >
           <svg class="connection-svg">
             {#each $connections as conn (conn.id)}
-              <ConnectionLine
-                {blocks}
-                {conn}
-                on:deleteConnection={(e) => {
-                  connections.update((list) => list.filter((c) => c.id !== e.detail.id));
-
-                  // 블록 구성 변경 체크
-                  checkAndClearErrorsOnConfigChange();
-                }}
-              />
+              <ConnectionLine {blocks} {conn} on:deleteConnection={handleConnectionDelete} />
             {/each}
             {#if connecting}
               <line
