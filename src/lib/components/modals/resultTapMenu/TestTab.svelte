@@ -7,7 +7,7 @@
 
 <div class="modal-content bg-muted" role="presentation" on:click|stopPropagation>
   <div class="modal-header">
-    <h2>{projectName}</h2>
+    <h2>{projectName === "임시 저장" ? "테스트" : projectName}</h2>
     <button class="close-button" on:click={handleClose}><X /></button>
   </div>
   <div class="modal-body"></div>

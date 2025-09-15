@@ -41,16 +41,20 @@
         >
           결과
         </Tabs.Trigger>
-        <Tabs.Trigger
-          value="analysis"
-          class="!text-foreground mb-[-2rem] !bg-[#f8b443] !px-4 !pb-2 text-xl data-[state=active]:scale-105"
-        >
-          분석
-        </Tabs.Trigger>
+        {#if userId}
+          <Tabs.Trigger
+            value="analysis"
+            class="!text-foreground mb-[-2rem] !bg-[#f8b443] !px-4 !pb-2 text-xl data-[state=active]:scale-105"
+            disabled={liveData.status !== "complete"}
+          >
+            분석
+          </Tabs.Trigger>
+        {/if}
         {#if !liveData?.isLog}
           <Tabs.Trigger
             value="test"
             class="!text-foreground mb-[-2rem] !bg-[#6bbd8a] !px-4 !pb-2 text-xl data-[state=active]:scale-105"
+            disabled={liveData.status !== "complete"}
           >
             테스트
           </Tabs.Trigger>
@@ -60,9 +64,11 @@
       <Tabs.Content value="result">
         <ResultTab {liveData} {open} {projectName} {handleClose} />
       </Tabs.Content>
-      <Tabs.Content value="analysis">
-        <AnalyzeTab {liveData} {projectName} {projectId} {userId} {handleClose} />
-      </Tabs.Content>
+      {#if userId}
+        <Tabs.Content value="analysis">
+          <AnalyzeTab {liveData} {projectName} {projectId} {userId} {handleClose} />
+        </Tabs.Content>
+      {/if}
       {#if !liveData?.isLog}
         <Tabs.Content value="test">
           <TestTab {projectName} {handleClose} />
