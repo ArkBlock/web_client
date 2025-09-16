@@ -1122,6 +1122,10 @@
           errorMessages = [...errorMessages, msg];
           // showResultModal = false; // 에러 발생시 결과창은 유지하지 않음
         }
+
+        if (event.code !== 1000 && liveTrainingData.testStatus !== "complete") {
+          liveTrainingData = { ...liveTrainingData, testStatus: "error" };
+        }
       };
       socket.onerror = (err) => {
         console.error("WebSocket error:", err);
@@ -1242,7 +1246,7 @@
           setTimeout(() => {
             const testInitPacket = { id: "TestInit" };
             socket.send(JSON.stringify(testInitPacket));
-          }, 5_000);
+          }, 8_000);
         }
         break;
       }
