@@ -1,14 +1,34 @@
 <script>
   // @ts-nocheck
-  import * as Carousel from "$lib/components/ui/carousel/index.js";
   import { X } from "@lucide/svelte";
-  import Autoplay from "embla-carousel-autoplay";
+  import { onMount } from "svelte";
 
   export let liveData = null;
   export let handleClose = null;
   export let projectName = "테스트";
 
-  const plugin = Autoplay({ delay: 1_000, stopOnInteraction: true });
+  let image = null;
+  let imageIdx = 0;
+
+  onMount(() => {
+    const timer = setInterval(() => {
+      if (liveData?.testStatus !== "complete") {
+        return;
+      }
+
+      image = liveData.testImages[imageIdx];
+
+      if (imageIdx >= liveData.testImages.length - 1) {
+        imageIdx = 0;
+      } else {
+        imageIdx++;
+      }
+    }, 2_000);
+
+    return () => {
+      clearInterval(timer);
+    };
+  });
 </script>
 
 <div class="modal-content bg-muted" role="presentation" on:click|stopPropagation>
@@ -22,28 +42,11 @@
     {:else if liveData?.testStatus !== "complete"}
       <p class="text-2xl">테스트 진행 중 오류가 발생했습니다.</p>
     {:else}
-      <Carousel.Root
-        class="w-4/5"
-        opts={{
-          align: "center",
-          loop: true
-        }}
-        plugins={[plugin]}
-      >
-        <Carousel.Content>
-          {#each liveData.testImages as image (image.slice(0, 500))}
-            <Carousel.Item>
-              <img
-                class="border-border rounded-2xl border-4"
-                src={`data:image/png;base64,${image}`}
-                alt="테스트 결과 이미지"
-              />
-            </Carousel.Item>
-          {/each}
-        </Carousel.Content>
-        <Carousel.Previous />
-        <Carousel.Next />
-      </Carousel.Root>
+      <img
+        class="w-4/5 rounded-2xl"
+        src={`data:image/png;base64,${image}`}
+        alt="테스트 결과 이미지"
+      />
     {/if}
   </div>
 </div>
