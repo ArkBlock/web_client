@@ -113,7 +113,7 @@
         {/if}
       </Card.Root>
     {:else}
-      <h3 class="text-lg opacity-70">학습 진행 중...</h3>
+      <h3 class="text-lg opacity-70">아직 로그가 없습니다.</h3>
     {/if}
   </div>
 </div>

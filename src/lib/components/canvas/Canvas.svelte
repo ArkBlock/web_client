@@ -1104,6 +1104,8 @@
         }
       };
       socket.onclose = (event) => {
+        console.log("학습 웹소켓 종료:", event);
+
         isConnected = false;
         runId = null;
         summary = null;
@@ -1213,7 +1215,6 @@
         apiResponse = isComplete ? "🎉 학습 완료!" : `📊 에포크 ${cleanedData.epoch} 완료.`;
 
         if (isComplete && socket?.readyState === WebSocket.OPEN) {
-          socket.close(1000, "Training completed");
           isTraining = false;
 
           // 모델 구조 정보 추가 (연결 순서대로)
@@ -1231,9 +1232,32 @@
             }
           };
           saveTrainingLog(trainingDataWithModel);
+
+          // 테스트 시작
+          liveTrainingData = {
+            ...liveTrainingData,
+            testStatus: "progress"
+          };
+
+          setTimeout(() => {
+            const testInitPacket = { id: "TestInit" };
+            socket.send(JSON.stringify(testInitPacket));
+          }, 5_000);
         }
         break;
       }
+      case "TestProgressAck":
+        console.log("Test Progress Ack:", data);
+
+        liveTrainingData = {
+          ...liveTrainingData,
+          testStatus: "complete",
+          testImages: data.images
+        };
+
+        socket.close(1000, "Training test completed.");
+
+        break;
       case "RuntimeErrorAck":
         //콘솔에서 런타임에러 떴을때 확인하려면 아래 주석 해제!!
         //console.log("런타임 에러패킷:", data.message);

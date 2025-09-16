@@ -1,8 +1,14 @@
 <script>
+  // @ts-nocheck
+  import * as Carousel from "$lib/components/ui/carousel/index.js";
   import { X } from "@lucide/svelte";
+  import Autoplay from "embla-carousel-autoplay";
 
+  export let liveData = null;
   export let handleClose = null;
   export let projectName = "테스트";
+
+  const plugin = Autoplay({ delay: 1_000, stopOnInteraction: true });
 </script>
 
 <div class="modal-content bg-muted" role="presentation" on:click|stopPropagation>
@@ -10,7 +16,36 @@
     <h2>{projectName === "임시 저장" ? "테스트" : projectName}</h2>
     <button class="close-button" on:click={handleClose}><X /></button>
   </div>
-  <div class="modal-body"></div>
+  <div class="modal-body items-center justify-center">
+    {#if liveData?.testStatus === "progress"}
+      <p class="text-2xl">테스트 진행 중...</p>
+    {:else if liveData?.testStatus !== "complete"}
+      <p class="text-2xl">테스트 진행 중 오류가 발생했습니다.</p>
+    {:else}
+      <Carousel.Root
+        class="w-4/5"
+        opts={{
+          align: "center",
+          loop: true
+        }}
+        plugins={[plugin]}
+      >
+        <Carousel.Content>
+          {#each liveData.testImages as image (image.slice(0, 500))}
+            <Carousel.Item>
+              <img
+                class="border-border rounded-2xl border-4"
+                src={`data:image/png;base64,${image}`}
+                alt="테스트 결과 이미지"
+              />
+            </Carousel.Item>
+          {/each}
+        </Carousel.Content>
+        <Carousel.Previous />
+        <Carousel.Next />
+      </Carousel.Root>
+    {/if}
+  </div>
 </div>
 
 <style>

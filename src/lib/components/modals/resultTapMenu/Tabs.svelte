@@ -71,7 +71,7 @@
       {/if}
       {#if !liveData?.isLog}
         <Tabs.Content value="test">
-          <TestTab {projectName} {handleClose} />
+          <TestTab {liveData} {projectName} {handleClose} />
         </Tabs.Content>
       {/if}
     </Tabs.Root>
