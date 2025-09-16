@@ -23,7 +23,7 @@
       } else {
         imageIdx++;
       }
-    }, 2_000);
+    }, 3_000);
 
     return () => {
       clearInterval(timer);
