@@ -1038,7 +1038,14 @@
         epoch_time: [],
         total_time: null,
         isComplete: false,
-        total_epochs: trainingEpochs
+        total_epochs: trainingEpochs,
+        optimizer: {
+          type: trainingOptimizer,
+          learningRate: trainingLearningRate
+        },
+        trainingLoss: trainingLoss,
+        metrics: ["accuracy"],
+        trainingBatchSize: trainingBatchSize
       };
 
       try {

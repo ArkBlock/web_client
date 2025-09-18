@@ -342,8 +342,18 @@
         <canvas bind:this={accCanvas}></canvas>
       </div>
     </div>
+
     <div class="detailed-summary-box">
-      <p>{lastLiveData?.detailed_summary ?? "불러오는 중..."}</p>
+      <p>학습률: {lastLiveData.optimizer.learningRate}</p>
+      <p>옵티마이저 함수: {lastLiveData.optimizer.type}</p>
+      <p>손실 함수: {lastLiveData.trainingLoss}</p>
+      <p>배치 크기: {lastLiveData.trainingBatchSize}</p>
+
+      {#if lastLiveData?.detailed_summary}
+        <p>{lastLiveData?.detailed_summary}</p>
+      {:else}
+        <p class="text-foreground/70">추가 정보 불러오는 중...</p>
+      {/if}
     </div>
   </div>
 </div>
@@ -549,6 +559,8 @@
     border: 3px solid var(--border);
     border-radius: 8px;
     display: flex;
+    flex-direction: column;
     min-height: 700px;
+    font-size: 1.3rem;
   }
 </style>
