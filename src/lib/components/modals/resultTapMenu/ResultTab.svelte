@@ -349,11 +349,12 @@
       <p>손실 함수: {lastLiveData.trainingLoss}</p>
       <p>배치 크기: {lastLiveData.trainingBatchSize}</p>
 
-      {#if lastLiveData?.detailed_summary}
+      <!-- TODO: 나중에 서버 정보 추가되면 주석 해제 -->
+      <!-- {#if lastLiveData?.detailed_summary}
         <p>{lastLiveData?.detailed_summary}</p>
       {:else}
         <p class="text-foreground/70">추가 정보 불러오는 중...</p>
-      {/if}
+      {/if} -->
     </div>
   </div>
 </div>
@@ -560,7 +561,7 @@
     border-radius: 8px;
     display: flex;
     flex-direction: column;
-    min-height: 700px;
+    /* min-height: 700px; */
     font-size: 1.3rem;
   }
 </style>
