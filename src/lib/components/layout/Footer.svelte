@@ -130,6 +130,12 @@
       <p>사업자 등록 번호: 452-02-03478</p>
     </div>
 
+    <div class="text-muted-foreground flex justify-center gap-12 pt-4 text-center text-sm">
+      <p>이름: 정찬호</p>
+      <p>전화번호: 010-2819-6867</p>
+      <p>이메일: <a href="mailto:hello@chungchan.dev">hello@chungchan.dev</a></p>
+    </div>
+
     <div class="text-muted-foreground pt-8 text-center text-sm">
       <p>&copy; 2025 ArkBlock(아크블록). All rights reserved.</p>
     </div>
